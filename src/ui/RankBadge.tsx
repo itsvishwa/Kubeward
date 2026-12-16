@@ -61,14 +61,14 @@ export function RankBadge({ xp, compact = false }: { xp: number; compact?: boole
   if (compact) {
     return (
       <span
-        className="border-line bg-surface/70 flex w-72 items-center gap-3 rounded-2xl border px-4 py-2"
+        className="border-line bg-surface/70 flex w-44 items-center gap-3 rounded-2xl border px-4 py-2 xl:w-60 2xl:w-72"
         title={label}
       >
         <RankEmblem />
         <span className="min-w-0 flex-1" aria-hidden="true">
           <span className="flex items-baseline justify-between gap-2">
             <span className="font-semibold">{rank.name}</span>
-            <span className="text-muted font-mono text-xs">
+            <span className="text-muted hidden font-mono text-xs xl:inline">
               {fmt(xp)}
               {next ? ` / ${fmt(next.minXp)}` : ''} XP
             </span>

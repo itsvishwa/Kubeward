@@ -83,9 +83,9 @@ export function AppShell() {
       </a>
 
       <header className="border-line/60 bg-bg-raised/75 sticky top-0 z-40 border-b backdrop-blur-md">
-        <div className="mx-auto flex h-20 max-w-[90rem] items-stretch gap-8 px-8">
+        <div className="mx-auto flex h-20 max-w-[90rem] items-stretch gap-4 px-8 xl:gap-8">
           <NavLink to="/" aria-label="Kubeward home" className="self-center rounded-lg">
-            <Logo size="lg" />
+            <Logo size="lg" wordmarkClassName="hidden xl:inline" />
           </NavLink>
 
           <nav aria-label="Main" className="flex-1">
@@ -96,7 +96,7 @@ export function AppShell() {
                     to={item.to}
                     end={item.to === '/'}
                     className={({ isActive }) =>
-                      `relative flex h-full items-center gap-2.5 px-5 text-[15px] transition ${
+                      `relative flex h-full items-center gap-2.5 px-3 text-[15px] whitespace-nowrap transition 2xl:px-5 ${
                         isActive
                           ? 'from-accent/0 to-accent/12 text-text bg-gradient-to-b'
                           : 'text-muted hover:text-text'
@@ -130,7 +130,7 @@ export function AppShell() {
             </ul>
           </nav>
 
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-3">
             <NavLink to="/profile" className="rounded-2xl">
               <RankBadge xp={xp} compact />
             </NavLink>

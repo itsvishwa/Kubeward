@@ -64,7 +64,7 @@ export function MapPage() {
 
   return (
     <div>
-      <section className="flex items-center justify-between gap-10">
+      <section className="flex flex-col gap-8 xl:flex-row xl:items-center xl:justify-between xl:gap-10">
         <div className="max-w-3xl">
           <p className="text-muted font-mono text-base">kubectl get regions</p>
           <h1 className="mt-3 text-6xl font-bold tracking-tight">
@@ -97,7 +97,7 @@ export function MapPage() {
         </div>
       </section>
 
-      <div className="mt-10 grid grid-cols-[1fr_430px] items-start gap-8">
+      <div className="mt-10 grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_clamp(380px,28vw,430px)]">
         <WorldMap islands={islands} selected={selected} onSelect={setSelected} />
         <RegionPanel island={islands.find((i) => i.region.id === selected)!} save={save} />
       </div>

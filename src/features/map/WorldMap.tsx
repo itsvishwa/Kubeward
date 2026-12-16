@@ -9,12 +9,14 @@
  *   4. one label per region: a mastery ring, name, stars and boss. The label is
  *      the real button, so the map works with the keyboard and screen readers.
  *
- * Everything is placed in percentages of a 16:10 box, so the chart scales as one.
+ * The chart is laid out once on a fixed 1000×625 stage and the whole stage is
+ * scaled to the width it gets, so islands, labels, routes and ships always line
+ * up the same way, whatever the screen size.
  * The chart always uses the dark palette (data-theme="dark"), like a night sea,
  * because the island art is painted for it.
  */
 import { motion } from 'motion/react'
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { DomainId, Region } from '@/content/regions'
 import { AnchorIcon, LockIcon } from '@/ui/icons'
 import { Ring } from '@/ui/Ring'
@@ -43,11 +45,11 @@ const LAYOUT: Record<
   DomainId,
   { island: { x: number; y: number; w: number }; label: { x: number; y: number } }
 > = {
-  architecture: { island: { x: 20, y: 23, w: 19 }, label: { x: 7, y: 39 } },
-  workloads: { island: { x: 76, y: 20, w: 23 }, label: { x: 65, y: 37 } },
+  architecture: { island: { x: 20, y: 23.5, w: 19 }, label: { x: 7, y: 37.5 } },
+  workloads: { island: { x: 76, y: 22, w: 23 }, label: { x: 65, y: 37 } },
   networking: { island: { x: 49, y: 45, w: 21 }, label: { x: 39.5, y: 61 } },
-  storage: { island: { x: 22, y: 70, w: 17 }, label: { x: 13, y: 84 } },
-  troubleshooting: { island: { x: 78, y: 68, w: 21 }, label: { x: 66, y: 84 } },
+  storage: { island: { x: 22, y: 69, w: 16 }, label: { x: 13, y: 81 } },
+  troubleshooting: { island: { x: 78, y: 65, w: 21 }, label: { x: 66, y: 79 } },
 }
 
 /**
@@ -74,12 +76,12 @@ const ROUTES: Route[] = [
     ship: true,
   },
   { from: 'workloads', to: 'networking', start: [67, 33], end: [59.5, 45], bend: -40 },
-  { from: 'networking', to: 'storage', start: [39, 52], end: [27, 60], bend: 30 },
+  { from: 'networking', to: 'storage', start: [39, 52], end: [27, 61], bend: 30 },
   {
     from: 'storage',
     to: 'troubleshooting',
-    start: [30.5, 72],
-    end: [67.5, 69],
+    start: [30, 70],
+    end: [67.5, 66],
     bend: 95,
     ship: true,
   },
@@ -114,6 +116,25 @@ function routeGeometry(route: Route) {
 
 const pct = (n: number) => `${n}%`
 
+/** The design size of the chart; it is scaled to fit its container. */
+const STAGE = { w: 1000, h: 625 }
+
+/** Scale factor that fits the stage into the element's current width. */
+function useStageScale() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [scale, setScale] = useState<number | null>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setScale(entry.contentRect.width / STAGE.w)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  return { ref, scale }
+}
+
 /** Colour for a region on the chart: its own colour, or slate while locked. */
 const LOCKED_COLOR = '#56618c'
 
@@ -123,41 +144,55 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
     IslandState
   >
 
+  const { ref, scale } = useStageScale()
+
   return (
     <div
+      ref={ref}
       data-theme="dark"
       className="sea-chart border-line text-text relative aspect-[16/10] overflow-hidden rounded-3xl border"
     >
-      <ChartOverlay byId={byId} />
+      <div
+        className="absolute top-0 left-0 origin-top-left"
+        style={{
+          width: STAGE.w,
+          height: STAGE.h,
+          transform: `scale(${scale ?? 1})`,
+          // Hidden until measured, so the chart never flashes at the wrong size.
+          visibility: scale === null ? 'hidden' : 'visible',
+        }}
+      >
+        <ChartOverlay byId={byId} />
 
-      {islands.map((island, i) => (
-        <IslandArt
-          key={island.region.id}
-          island={island}
-          selected={island.region.id === selected}
-          delay={0.06 * i}
-          onSelect={() => onSelect(island.region.id)}
-        />
-      ))}
-
-      <ul aria-label="Regions">
-        {islands.map((island) => (
-          <li
+        {islands.map((island, i) => (
+          <IslandArt
             key={island.region.id}
-            className="absolute"
-            style={{
-              left: pct(LAYOUT[island.region.id].label.x),
-              top: pct(LAYOUT[island.region.id].label.y),
-            }}
-          >
-            <IslandLabel
-              island={island}
-              selected={island.region.id === selected}
-              onSelect={() => onSelect(island.region.id)}
-            />
-          </li>
+            island={island}
+            selected={island.region.id === selected}
+            delay={0.06 * i}
+            onSelect={() => onSelect(island.region.id)}
+          />
         ))}
-      </ul>
+
+        <ul aria-label="Regions">
+          {islands.map((island) => (
+            <li
+              key={island.region.id}
+              className="absolute"
+              style={{
+                left: pct(LAYOUT[island.region.id].label.x),
+                top: pct(LAYOUT[island.region.id].label.y),
+              }}
+            >
+              <IslandLabel
+                island={island}
+                selected={island.region.id === selected}
+                onSelect={() => onSelect(island.region.id)}
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   )
 }
@@ -285,9 +320,6 @@ function IslandArt({
       {selected && (
         <>
           <span className="island-ring absolute inset-x-[2%] top-[40%] bottom-[6%] rounded-[50%] border-[3px] border-[var(--region)]" />
-          <span className="absolute top-[52%] left-[-7%] grid size-10 place-items-center rounded-full border-2 border-[var(--region)] bg-[#081129] text-xl text-[var(--region)]">
-            <AnchorIcon />
-          </span>
         </>
       )}
       <div
@@ -302,6 +334,12 @@ function IslandArt({
           <IslandPlaceholder region={region} />
         )}
       </div>
+      {/* The anchor sits on the left of the ring, in front of the island. */}
+      {selected && (
+        <span className="absolute top-[56%] left-[-4%] grid size-10 place-items-center rounded-full border-2 border-[var(--region)] bg-[#081129] text-xl text-[var(--region)] shadow-[0_0_12px_var(--region)]">
+          <AnchorIcon />
+        </span>
+      )}
     </motion.div>
   )
 }

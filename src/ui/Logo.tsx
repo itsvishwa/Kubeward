@@ -9,10 +9,17 @@ interface LogoProps {
   withWordmark?: boolean
   /** "lg" is the header size. */
   size?: 'md' | 'lg'
+  /** Extra classes for the wordmark, e.g. to hide it on narrow screens. */
+  wordmarkClassName?: string
   className?: string
 }
 
-export function Logo({ withWordmark = true, size = 'md', className = '' }: LogoProps) {
+export function Logo({
+  withWordmark = true,
+  size = 'md',
+  wordmarkClassName = '',
+  className = '',
+}: LogoProps) {
   const large = size === 'lg'
   // Unique gradient id: several logos on one page must not share an SVG id.
   const gradientId = useId()
@@ -39,7 +46,9 @@ export function Logo({ withWordmark = true, size = 'md', className = '' }: LogoP
         />
       </svg>
       {withWordmark && (
-        <span className={`${large ? 'text-2xl' : 'text-lg'} font-semibold tracking-tight`}>
+        <span
+          className={`${large ? 'text-2xl' : 'text-lg'} font-semibold tracking-tight ${wordmarkClassName}`}
+        >
           Kubeward
         </span>
       )}
