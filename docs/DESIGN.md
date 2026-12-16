@@ -101,7 +101,9 @@ accepted answer with a **diff** (missing or extra tokens highlighted).
 ## 6. Learning engine
 
 - **Spaced repetition:** a simple Leitner system with boxes 0–5 for each item. Correct → up one
-  box, wrong → back to box 0. Review intervals are 0, 1, 2, 4, 8 and 16 days.
+  box, wrong → back to box 0, correct with a hint → stays in its box (at least box 1). Flashcard
+  ratings map the same way (Again / Hard / Good / Easy = 0 / stay / +1 / +2). Review intervals
+  are 0, 1, 2, 4, 8 and 16 days.
 - **Mastery:** topic mastery = average box / 5. Domain mastery = mean over its topics.
   Overall readiness = domain mastery weighted by exam weight.
 - **Explanation after every answer:** 1–3 sentences plus a link to the relevant **kubernetes.io** page.

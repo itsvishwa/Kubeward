@@ -1,0 +1,74 @@
+[
+  {
+    "id": "work-create-deployment",
+    "domain": "workloads",
+    "topic": "deployments",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Create a Deployment named web using the image nginx:1.27 with 3 replicas.",
+    "data": {
+      "answers": ["kubectl create deployment web --image=nginx:1.27 --replicas=3"],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["kubectl create deployment NAME --image=..."],
+    "explanation": "kubectl create deployment builds the Deployment imperatively. --replicas sets spec.replicas, which is much faster in the exam than writing YAML.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_deployment/"
+  },
+  {
+    "id": "work-scale-deployment",
+    "domain": "workloads",
+    "topic": "deployments",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Scale the Deployment web to 5 replicas.",
+    "data": {
+      "answers": ["kubectl scale deployment web --replicas=5"]
+    },
+    "hints": ["The verb is scale."],
+    "explanation": "kubectl scale updates the replica count of a Deployment, ReplicaSet or StatefulSet. deploy/web and deployment web are equivalent.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/"
+  },
+  {
+    "id": "work-rollout-undo",
+    "domain": "workloads",
+    "topic": "rollouts",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "A bad image was rolled out to the Deployment web. Roll it back to the previous revision.",
+    "data": {
+      "answers": ["kubectl rollout undo deployment web"]
+    },
+    "hints": ["It's a kubectl rollout subcommand."],
+    "explanation": "kubectl rollout undo reverts to the previous revision. Add --to-revision=N to go to a specific one, as listed by kubectl rollout history.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+  },
+  {
+    "id": "work-toleration-yaml",
+    "domain": "workloads",
+    "topic": "taints-tolerations",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Node gpu-1 has the taint dedicated=gpu:NoSchedule. Complete the Pod toleration so the Pod may be scheduled there.",
+    "data": {
+      "template": "tolerations:\n- key: \"dedicated\"\n  operator: \"{{0}}\"\n  value: \"gpu\"\n  effect: \"{{1}}\"",
+      "blanks": [{ "answers": ["Equal"] }, { "answers": ["NoSchedule"] }]
+    },
+    "hints": ["The operator for matching a key and a value is not Exists."],
+    "explanation": "operator: Equal matches both the key and the value, and the effect must match the taint's effect. Equal is also the default operator.",
+    "docs": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/"
+  },
+  {
+    "id": "work-taint-effect-noexecute",
+    "domain": "workloads",
+    "topic": "taints-tolerations",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "Which taint effect also evicts Pods that are already running on the node and don't tolerate the taint?",
+    "data": {
+      "choices": ["NoSchedule", "PreferNoSchedule", "NoExecute", "NoEvict"],
+      "answer": [2]
+    },
+    "explanation": "NoExecute both blocks new Pods and evicts existing ones without a matching toleration. NoSchedule only affects new scheduling, and NoEvict does not exist.",
+    "docs": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/#concepts"
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "stor-access-mode-rwx",
+    "domain": "storage",
+    "topic": "access-modes",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "Which access mode lets a volume be mounted read-write by many nodes at the same time?",
+    "data": {
+      "choices": ["ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany", "ReadWriteOncePod"],
+      "answer": [2]
+    },
+    "explanation": "ReadWriteMany (RWX) allows read-write mounts from many nodes. ReadWriteOnce limits it to one node, and ReadWriteOncePod to a single Pod.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes"
+  },
+  {
+    "id": "stor-default-reclaim-dynamic",
+    "domain": "storage",
+    "topic": "reclaim-policy",
+    "format": "flashcard",
+    "difficulty": 2,
+    "prompt": "Default reclaim policy of a dynamically provisioned PersistentVolume?",
+    "data": {
+      "back": "Delete (inherited from the StorageClass, whose reclaimPolicy defaults to Delete)"
+    },
+    "explanation": "Dynamically provisioned PVs inherit the StorageClass reclaimPolicy, which defaults to Delete. Manually created PVs default to Retain.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/storage-classes/#reclaim-policy"
+  },
+  {
+    "id": "stor-pvc-yaml",
+    "domain": "storage",
+    "topic": "pvc",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Complete the PersistentVolumeClaim: 1Gi, mountable read-write by a single node, from StorageClass fast.",
+    "data": {
+      "template": "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: data\nspec:\n  accessModes:\n  - {{0}}\n  storageClassName: fast\n  resources:\n    requests:\n      {{1}}: 1Gi",
+      "blanks": [{ "answers": ["ReadWriteOnce"] }, { "answers": ["storage"] }]
+    },
+    "hints": ["The size is requested under resources.requests, like CPU for a container."],
+    "explanation": "ReadWriteOnce means read-write by one node. The requested size goes in spec.resources.requests.storage.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#persistentvolumeclaims"
+  }
+]
