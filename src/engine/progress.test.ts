@@ -1,6 +1,6 @@
 /** Tests for saved-progress rules: unlocks, applying sessions, badges and import validation. */
 import { describe, expect, it } from 'vitest'
-import { getRegion } from '../content/regions'
+import { getRegion, REGIONS } from '../content/regions'
 import type { Question } from '../content/schema'
 import { BADGES } from './badges'
 import {
@@ -53,27 +53,49 @@ function withCleared(...domains: Parameters<typeof levelKey>[0][]): SaveData {
   return save
 }
 
-describe('unlock rules', () => {
-  const abyss = getRegion('troubleshooting')
-  const storage = getRegion('storage')
+/** A save where the boss (level 3) of the given regions is beaten. */
+function withFreed(...domains: Parameters<typeof levelKey>[0][]): SaveData {
+  const save = emptySave()
+  for (const d of domains) {
+    for (const n of [1, 2, 3] as const) {
+      save.levels[levelKey(d, n)] = { cleared: true, bestStars: 1, bestAccuracy: 0.8, plays: 1 }
+    }
+  }
+  return save
+}
 
-  it('opens regions with an open rule from the start', () => {
-    expect(isRegionUnlocked(storage, emptySave())).toBe(true)
-    expect(isRegionUnlocked(abyss, emptySave())).toBe(false)
+describe('unlock rules', () => {
+  const citadel = getRegion('architecture')
+  const shoals = getRegion('workloads')
+  const straits = getRegion('networking')
+  const abyss = getRegion('troubleshooting')
+
+  it('opens only the first region at the start', () => {
+    expect(REGIONS.filter((r) => isRegionUnlocked(r, emptySave())).map((r) => r.id)).toEqual([
+      'architecture',
+    ])
   })
 
-  it('opens Crashloop Abyss after level 1 of two other regions', () => {
-    expect(isRegionUnlocked(abyss, withCleared('storage'))).toBe(false)
-    expect(isRegionUnlocked(abyss, withCleared('storage', 'networking'))).toBe(true)
+  it('opens the next region only when the previous boss is beaten', () => {
+    expect(isRegionUnlocked(shoals, withCleared('architecture'))).toBe(false)
+    expect(isRegionUnlocked(shoals, withFreed('architecture'))).toBe(true)
+    expect(isRegionUnlocked(straits, withFreed('architecture'))).toBe(false)
+    expect(
+      isRegionUnlocked(abyss, withFreed('architecture', 'workloads', 'networking', 'storage')),
+    ).toBe(true)
+  })
+
+  it('keeps a region open once the player has played in it (older saves)', () => {
+    expect(isRegionUnlocked(straits, withCleared('networking'))).toBe(true)
   })
 
   it('opens each level after the previous one is cleared', () => {
-    const save = withCleared('storage')
-    expect(isLevelUnlocked(storage, 1, emptySave())).toBe(true)
-    expect(isLevelUnlocked(storage, 2, emptySave())).toBe(false)
-    expect(isLevelUnlocked(storage, 2, save)).toBe(true)
-    expect(isLevelUnlocked(storage, 3, save)).toBe(false)
-    expect(isLevelUnlocked(abyss, 1, save)).toBe(false)
+    const save = withCleared('architecture')
+    expect(isLevelUnlocked(citadel, 1, emptySave())).toBe(true)
+    expect(isLevelUnlocked(citadel, 2, emptySave())).toBe(false)
+    expect(isLevelUnlocked(citadel, 2, save)).toBe(true)
+    expect(isLevelUnlocked(citadel, 3, save)).toBe(false)
+    expect(isLevelUnlocked(shoals, 1, save)).toBe(false)
   })
 })
 
@@ -111,9 +133,20 @@ describe('applySession', () => {
     expect(save.stats.reviewSessions).toBe(1)
   })
 
-  it('reports newly unlocked regions', () => {
-    const { rewards } = applySession(withCleared('networking'), summary(), ctx)
-    expect(rewards.unlockedRegions).toEqual(['troubleshooting'])
+  it('reports the next region as unlocked when a boss is beaten', () => {
+    const save = withCleared('architecture')
+    save.levels[levelKey('architecture', 2)] = {
+      cleared: true,
+      bestStars: 1,
+      bestAccuracy: 0.8,
+      plays: 1,
+    }
+    const { rewards } = applySession(
+      save,
+      summary({ campaign: { domain: 'architecture', number: 3 }, boss: true, outcome: 'victory' }),
+      ctx,
+    )
+    expect(rewards.unlockedRegions).toEqual(['workloads'])
   })
 
   it('reports a rank-up', () => {

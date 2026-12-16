@@ -20,12 +20,11 @@ describe('REGIONS', () => {
     expect(new Set(REGIONS.map((r) => r.name)).size).toBe(REGIONS.length)
   })
 
-  it('never requires more regions than exist', () => {
-    for (const r of REGIONS) {
-      if (r.unlock.kind === 'afterRegions') {
-        expect(r.unlock.count).toBeLessThan(REGIONS.length)
-      }
-    }
+  it('forms one path: the first region is open, each other opens after the one before it', () => {
+    expect(REGIONS[0]!.unlock).toEqual({ kind: 'open' })
+    REGIONS.slice(1).forEach((r, i) => {
+      expect(r.unlock).toEqual({ kind: 'afterBoss', region: REGIONS[i]!.id })
+    })
   })
 })
 
@@ -38,6 +37,8 @@ describe('getRegion', () => {
 describe('describeUnlock', () => {
   it('explains each unlock rule', () => {
     expect(describeUnlock({ kind: 'open' })).toBe('Open')
-    expect(describeUnlock({ kind: 'afterRegions', count: 2 })).toContain('2 other regions')
+    expect(describeUnlock({ kind: 'afterBoss', region: 'architecture' })).toBe(
+      'Beat The etcd Leviathan in Control Plane Citadel to unlock',
+    )
   })
 })

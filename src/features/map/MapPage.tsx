@@ -112,8 +112,8 @@ export function MapPage() {
           </span>
         </h1>
         <p className="text-muted mt-4 max-w-3xl text-lg leading-relaxed">
-          Five monsters have taken over your cluster. Win quizzes to attack them, free all five
-          regions, and get ready for the final battle: the real CKA exam.
+          Five monsters have taken over your cluster. Win quizzes to attack them, free the regions
+          one by one, and get ready for the final battle: the real CKA exam.
         </p>
         <Hud xp={save.xp} streak={streak} due={due} />
       </section>

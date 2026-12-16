@@ -8,7 +8,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { NotFound } from '@/app/NotFound'
-import { getRegion, REGIONS, type DomainId } from '@/content/regions'
+import { describeUnlock, getRegion, REGIONS, type DomainId } from '@/content/regions'
 import { isLevelUnlocked, isRegionUnlocked } from '@/engine/progress'
 import { useProgress } from '@/store/progressStore'
 import { LockIcon } from '@/ui/icons'
@@ -40,7 +40,7 @@ export function LevelPage() {
         <p className="text-muted mt-2">
           {isRegionUnlocked(region, save)
             ? `Clear stage ${levelNumber - 1} of ${region.name} first.`
-            : `${region.name} is still locked. Clear the Scout stage in two other regions.`}
+            : `${region.name} is still locked. ${describeUnlock(region.unlock)}.`}
         </p>
         <Link to="/" className="text-accent mt-6 inline-block hover:underline">
           Back to the map

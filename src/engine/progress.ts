@@ -101,17 +101,24 @@ export function levelKey(domain: DomainId, number: LevelNumber): string {
 
 // ---------- Unlock rules (design spec §2) ----------
 
-/** Has level 1 of this region been cleared? That's what unlocks other regions. */
-function firstLevelCleared(save: SaveData, domain: DomainId): boolean {
-  return save.levels[levelKey(domain, 1)]?.cleared ?? false
+/** Is this region freed, i.e. its boss (level 3) beaten? */
+export function isRegionFreed(domain: DomainId, save: SaveData): boolean {
+  return save.levels[levelKey(domain, 3)]?.cleared ?? false
 }
 
+/** Has the player already played any level of this region? */
+function regionStarted(domain: DomainId, save: SaveData): boolean {
+  return ([1, 2, 3] as const).some((n) => (save.levels[levelKey(domain, n)]?.plays ?? 0) > 0)
+}
+
+/**
+ * A region opens when the region before it on the path is freed. A region the
+ * player has already played in stays open, so saves from before this rule
+ * (when most regions were open from the start) never lose access.
+ */
 export function isRegionUnlocked(region: Region, save: SaveData): boolean {
   if (region.unlock.kind === 'open') return true
-  const clearedOthers = REGIONS.filter(
-    (r) => r.id !== region.id && firstLevelCleared(save, r.id),
-  ).length
-  return clearedOthers >= region.unlock.count
+  return isRegionFreed(region.unlock.region, save) || regionStarted(region.id, save)
 }
 
 /** Level 1 opens with its region; each later level needs the one before it cleared. */

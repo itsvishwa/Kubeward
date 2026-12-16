@@ -16,13 +16,23 @@ welcome guide on your first visit.
 
 Each region is one part of the CKA exam, and each is held by a monster:
 
-| Region                | CKA domain                                         | Held by                | What went wrong                                                                           |
-| --------------------- | -------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------- |
-| Control Plane Citadel | Cluster Architecture, Installation & Configuration | The etcd Leviathan     | It is eating the cluster's memory.                                                        |
-| Scheduler Shoals      | Workloads & Scheduling                             | The Evicted Hydra      | It throws pods off their nodes.                                                           |
-| Network Straits       | Services & Networking                              | The DNS Siren          | It sends traffic the wrong way.                                                           |
-| Volume Depths         | Storage                                            | The Unbound Kraken     | It broke the claims that hold volumes.                                                    |
-| Crashloop Abyss       | Troubleshooting                                    | The CrashLoop Behemoth | It keeps everything crashing. Opens after you clear the Scout stage in two other regions. |
+| Region                | CKA domain                                         | Held by                | What went wrong                        |
+| --------------------- | -------------------------------------------------- | ---------------------- | -------------------------------------- |
+| Control Plane Citadel | Cluster Architecture, Installation & Configuration | The etcd Leviathan     | It is eating the cluster's memory.     |
+| Scheduler Shoals      | Workloads & Scheduling                             | The Evicted Hydra      | It throws pods off their nodes.        |
+| Network Straits       | Services & Networking                              | The DNS Siren          | It sends traffic the wrong way.        |
+| Volume Depths         | Storage                                            | The Unbound Kraken     | It broke the claims that hold volumes. |
+| Crashloop Abyss       | Troubleshooting                                    | The CrashLoop Behemoth | It keeps everything crashing.          |
+
+## One region at a time
+
+You free the regions **one by one**, in the order of the sea route on the map
+(the table above). At the start only Control Plane Citadel is open. Beating a
+region's boss frees it and opens the next region; the others stay locked.
+Crashloop Abyss comes last, because troubleshooting needs everything else.
+
+A region the player has already played in stays open, so saves from before
+this rule keep their access.
 
 ## How you attack a region
 

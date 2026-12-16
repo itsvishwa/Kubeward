@@ -55,7 +55,7 @@ const STEPS: Step[] = [
     title: 'Five regions have fallen',
     lines: [
       'Five monsters have taken over the five regions of our cluster.',
-      'Each region is one part of the CKA exam. Win them all back, and you will know the whole exam.',
+      "Each region is one part of the CKA exam. You free them one by one, along the sea route. Beat a region's boss, and the next region opens.",
     ],
     art: (
       <div className="grid grid-cols-5 items-end gap-1">

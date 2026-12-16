@@ -12,8 +12,12 @@ export type DomainId = 'architecture' | 'workloads' | 'networking' | 'storage' |
 /** How a region becomes playable. */
 export type UnlockRule =
   | { kind: 'open' }
-  /** Unlocks after stage 1 (Scout) of at least `count` *other* regions has been cleared. */
-  | { kind: 'afterRegions'; count: number }
+  /**
+   * Unlocks once the boss of `region` is beaten (that region is freed). The
+   * regions form one path along the painted route, so the Warden frees them
+   * one after another (docs/STORY.md).
+   */
+  | { kind: 'afterBoss'; region: DomainId }
 
 export interface Region {
   id: DomainId
@@ -37,7 +41,11 @@ export interface Region {
   unlock: UnlockRule
 }
 
-/** Regions in map order. Crashloop Abyss comes last because troubleshooting builds on everything else. */
+/**
+ * Regions in story order: the path the Warden sails, each region opening when
+ * the one before it is freed. Crashloop Abyss comes last because
+ * troubleshooting builds on everything else.
+ */
 export const REGIONS: readonly Region[] = [
   {
     id: 'architecture',
@@ -61,7 +69,7 @@ export const REGIONS: readonly Region[] = [
       'This is where pods are born and find a home. The Evicted Hydra keeps throwing pods off their nodes. Win back control of rollouts, taints and scheduling.',
     color: '#3dd6c6',
     boss: 'The Evicted Hydra',
-    unlock: { kind: 'open' },
+    unlock: { kind: 'afterBoss', region: 'architecture' },
   },
   {
     id: 'networking',
@@ -73,7 +81,7 @@ export const REGIONS: readonly Region[] = [
       'Every message in the cluster sails through these waters. The DNS Siren sings false names and sends traffic the wrong way. Fix Services, DNS and network policies to clear the routes.',
     color: '#4fa8ff',
     boss: 'The DNS Siren',
-    unlock: { kind: 'open' },
+    unlock: { kind: 'afterBoss', region: 'workloads' },
   },
   {
     id: 'storage',
@@ -85,7 +93,7 @@ export const REGIONS: readonly Region[] = [
       'Deep below, the cluster keeps its data safe. The Unbound Kraken has broken the claims that hold the volumes in place. Bind them again before the data is lost.',
     color: '#ffb44f',
     boss: 'The Unbound Kraken',
-    unlock: { kind: 'open' },
+    unlock: { kind: 'afterBoss', region: 'networking' },
   },
   {
     id: 'troubleshooting',
@@ -97,7 +105,7 @@ export const REGIONS: readonly Region[] = [
       'Broken clusters sink here and never come back up. The CrashLoop Behemoth keeps everything crashing and restarting. Only a Warden who knows the other regions can bring them back.',
     color: '#ff5d73',
     boss: 'The CrashLoop Behemoth',
-    unlock: { kind: 'afterRegions', count: 2 },
+    unlock: { kind: 'afterBoss', region: 'storage' },
   },
 ]
 
@@ -113,7 +121,9 @@ export function describeUnlock(rule: UnlockRule): string {
   switch (rule.kind) {
     case 'open':
       return 'Open'
-    case 'afterRegions':
-      return `Clear the Scout stage in any ${rule.count} other regions to unlock`
+    case 'afterBoss': {
+      const before = getRegion(rule.region)
+      return `Beat ${before.boss} in ${before.name} to unlock`
+    }
   }
 }
