@@ -100,6 +100,13 @@ export const LockIcon = (p: IconProps) => (
   </Icon>
 )
 
+/** An ×, for closing popups. */
+export const CloseIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Icon>
+)
+
 export const AnchorIcon = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="12" cy="5" r="2.5" />
