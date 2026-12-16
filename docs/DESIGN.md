@@ -1,5 +1,7 @@
 # Kubeward — Design Spec (v1 / MVP)
 
+> **Story:** the game is told as a story (five monsters, three stages per region, a final battle). See [STORY.md](STORY.md) for the story and the words to use; it takes precedence over older wording in this spec (Survey, Deep Dive, Boss Incident).
+
 > Status: **Approved.** Built from the answers in
 > [REQUIREMENTS_QUESTIONS.md](REQUIREMENTS_QUESTIONS.md). Nothing is built until this is approved.
 

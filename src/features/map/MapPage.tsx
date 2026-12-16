@@ -1,16 +1,21 @@
 /**
- * MapPage: the Campaign hub, laid out like a game's world screen.
+ * MapPage: the Campaign hub, laid out like a game's world screen, and told
+ * as a story (docs/STORY.md): five monsters hold the five regions, and the
+ * player attacks them stage by stage to take the cluster back.
  *
  * Top to bottom:
  *   1. the title, centred, with a HUD bar under it: rank and XP, day streak
  *      and reviews due,
  *   2. the world map, centred and as wide as the page,
- *   3. the mission briefing for the selected region: its domain, exam weight
- *      and mastery on the left, and its three stages (two levels and the
- *      boss) side by side as a path on the right.
+ *   3. the mission briefing for the selected region: its story, exam weight
+ *      and mastery on the left, and its three stages (Scout, Raid, Boss) side
+ *      by side as a path on the right,
+ *   4. the final battle: the real CKA exam, which opens once every region is
+ *      freed.
  *
  * Picking an island scrolls the briefing into view, so the player sees what
- * they picked without hunting for it.
+ * they picked without hunting for it. On a first visit the welcome guide
+ * tells the story before anything else.
  */
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -18,7 +23,7 @@ import { QUESTIONS } from '@/content/bank'
 import { describeUnlock, REGIONS, type DomainId, type Region } from '@/content/regions'
 import { toDay } from '@/engine/dates'
 import { reviewQueue } from '@/engine/leitner'
-import { domainMastery } from '@/engine/mastery'
+import { domainMastery, readiness } from '@/engine/mastery'
 import {
   isLevelUnlocked,
   isRegionUnlocked,
@@ -29,13 +34,16 @@ import {
 import { rankFor } from '@/engine/ranks'
 import { displayedStreak } from '@/engine/streak'
 import { LEVEL_NUMBERS, type LevelNumber } from '@/features/level/levels'
+import { WelcomeGuide } from '@/features/welcome/WelcomeGuide'
 import { useProgress } from '@/store/progressStore'
+import { useSettings } from '@/store/settingsStore'
 import { ArrowRightIcon, FlameIcon, LockIcon, RepeatIcon, SkullIcon } from '@/ui/icons'
 import { RankEmblem } from '@/ui/RankBadge'
 import { Ring } from '@/ui/Ring'
 import { WorldMap, type IslandState } from './WorldMap'
 
-const LEVEL_NAMES = { 1: 'Survey', 2: 'Deep Dive', 3: 'Boss Incident' } as const
+/** Story names of the three stages of an attack. */
+const LEVEL_NAMES = { 1: 'Scout', 2: 'Raid', 3: 'Boss battle' } as const
 
 /**
  * Text in a region's colour, readable in both themes: the colour is mixed
@@ -57,6 +65,8 @@ export function MapPage() {
   const save = useProgress((s) => s.save)
   const [selected, setSelected] = useState<DomainId>(() => suggestedRegion(save))
   const briefingRef = useRef<HTMLElement>(null)
+  const seenWelcome = useSettings((s) => s.seenWelcome)
+  const setSeenWelcome = useSettings((s) => s.setSeenWelcome)
 
   const islands: IslandState[] = useMemo(
     () =>
@@ -65,6 +75,7 @@ export function MapPage() {
         unlocked: isRegionUnlocked(region, save),
         stars: regionStars(region.id, save),
         mastery: domainMastery(QUESTIONS, region.id, save.items),
+        freed: Boolean(save.levels[levelKey(region.id, 3)]?.cleared),
       })),
     [save],
   )
@@ -95,14 +106,14 @@ export function MapPage() {
           kubectl get regions
         </p>
         <h1 className="mt-3 text-6xl font-bold tracking-tight">
-          Keep the{' '}
+          Take back{' '}
           <span className="from-accent to-accent-2 bg-gradient-to-r bg-clip-text text-transparent">
-            cluster alive.
+            the cluster.
           </span>
         </h1>
-        <p className="text-muted mt-4 max-w-2xl text-lg leading-relaxed">
-          Five regions, one for each CKA domain. Recall the commands, flags and paths the exam
-          expects, then beat the incident guarding each region.
+        <p className="text-muted mt-4 max-w-3xl text-lg leading-relaxed">
+          Five monsters have taken over your cluster. Win quizzes to attack them, free all five
+          regions, and get ready for the final battle: the real CKA exam.
         </p>
         <Hud xp={save.xp} streak={streak} due={due} />
       </section>
@@ -116,6 +127,10 @@ export function MapPage() {
         island={islands.find((i) => i.region.id === selected)!}
         save={save}
       />
+
+      <FinalBattle islands={islands} save={save} />
+
+      {!seenWelcome && <WelcomeGuide onClose={() => setSeenWelcome(true)} />}
     </div>
   )
 }
@@ -208,7 +223,17 @@ function Briefing({
             {region.name}
           </h2>
           <p className="text-muted mt-1 text-sm">{region.domain}</p>
-          <p className="mt-3 italic">{region.tagline}</p>
+          <p className="mt-3 leading-relaxed">{region.story}</p>
+          <p className="mt-3 flex items-center gap-2 text-sm font-semibold">
+            {island.freed ? (
+              <span className="text-success">✓ Freed. You beat {region.boss}.</span>
+            ) : (
+              <>
+                <SkullIcon className="text-muted" />
+                <span>Held by {region.boss}</span>
+              </>
+            )}
+          </p>
 
           <dl className="mt-6 flex items-center gap-6">
             <div>
@@ -253,7 +278,7 @@ function Briefing({
             ))}
           </ol>
           <p className="text-muted mt-4 text-center text-sm">
-            Clear a stage with 70% to open the next one.
+            Score 70% in a stage to open the next one.
           </p>
         </div>
       </div>
@@ -297,7 +322,7 @@ function StageCard({ region, n, save }: { region: Region; n: LevelNumber; save: 
   const head = (
     <>
       <span className="text-muted font-mono text-xs tracking-widest uppercase">
-        {boss ? 'Boss stage' : `Stage 0${n}`}
+        {boss ? 'Stage 03 · Boss' : `Stage 0${n}`}
       </span>
       <span
         className="mt-1 block text-lg font-semibold"
@@ -329,7 +354,7 @@ function StageCard({ region, n, save }: { region: Region; n: LevelNumber; save: 
     return (
       <Link
         to={`/play/${region.id}/${n}`}
-        aria-label={`Boss stage: ${region.boss}. ${cleared ? 'Rematch' : 'Start boss'}`}
+        aria-label={`Boss battle: ${region.boss}. ${cleared ? 'Rematch' : 'Attack'}`}
         className={`${base} group border-2 transition hover:-translate-y-0.5`}
         style={{
           borderColor: 'color-mix(in oklab, var(--region) 70%, transparent)',
@@ -349,7 +374,7 @@ function StageCard({ region, n, save }: { region: Region; n: LevelNumber; save: 
             className="shrink-0 rounded-lg px-3 py-2 text-xs font-bold tracking-wider whitespace-nowrap uppercase transition group-hover:brightness-110"
             style={{ background: 'var(--region)', color: '#060a1a' }}
           >
-            {cleared ? 'Rematch' : 'Fight'}
+            {cleared ? 'Rematch' : 'Attack'}
           </span>
         </span>
       </Link>
@@ -373,10 +398,96 @@ function StageCard({ region, n, save }: { region: Region; n: LevelNumber; save: 
             className="flex items-center gap-1.5 text-sm font-bold tracking-wider whitespace-nowrap uppercase"
             style={{ color: REGION_INK }}
           >
-            {played ? 'Retry' : 'Play'} <ArrowRightIcon />
+            {played ? 'Attack again' : 'Attack'} <ArrowRightIcon />
           </span>
         )}
       </span>
     </Link>
+  )
+}
+
+/** Exam readiness (%) at which the game tells a player to book the real exam. */
+const EXAM_READY_AT = 80
+
+/**
+ * The final battle: the real CKA exam. It stays sealed until every region is
+ * freed. Freeing the regions means the player has seen everything; the
+ * readiness score says how much they remember, so the game only says "book
+ * your exam" once that is high too, and points to the Stats page either way.
+ */
+function FinalBattle({ islands, save }: { islands: IslandState[]; save: SaveData }) {
+  const freed = islands.filter((i) => i.freed).length
+  const open = freed === islands.length
+  const score = Math.round(readiness(QUESTIONS, save.items) * 100)
+  const ready = open && score >= EXAM_READY_AT
+
+  return (
+    <section
+      aria-labelledby="final-title"
+      className="hud-frame border-line bg-surface/80 relative mt-8 mb-4 w-full max-w-[76rem] overflow-hidden rounded-3xl border p-8 backdrop-blur-md"
+      style={{ ['--region' as string]: '#f5c451' }}
+    >
+      <div
+        aria-hidden="true"
+        className="absolute -right-24 -bottom-32 h-72 w-72 rounded-full opacity-20 blur-3xl"
+        style={{ background: 'var(--region)' }}
+      />
+      <div className="relative flex items-center justify-between gap-8">
+        <div className="max-w-2xl">
+          <p
+            className="text-xs font-bold tracking-[0.25em] uppercase"
+            style={{ color: REGION_INK }}
+          >
+            Final battle
+          </p>
+          <h2 id="final-title" className="mt-2 text-3xl font-bold tracking-tight">
+            The CKA exam
+          </h2>
+          <p className="mt-3 leading-relaxed">
+            {ready
+              ? 'Every region is free, and you remember what you learned. You are ready for the real fight. Book your CKA exam, and go win it!'
+              : open
+                ? `Every region is free! Keep reviewing until you are ${EXAM_READY_AT}% exam ready, then book your CKA exam.`
+                : 'This is the real fight. When all five regions are free, you will know everything the exam asks you to remember.'}
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-8">
+          <dl className="flex items-center gap-8">
+            <div className="flex flex-col items-center">
+              <dt className="text-muted order-2 mt-2 text-xs tracking-widest uppercase">
+                Regions freed
+              </dt>
+              <dd className="font-mono text-3xl font-bold">
+                {freed}/{islands.length}
+              </dd>
+            </div>
+            <div className="flex flex-col items-center">
+              <dt className="text-muted order-2 mt-2 text-xs tracking-widest uppercase">
+                Exam ready
+              </dt>
+              <dd>
+                <Ring value={score / 100} size={72} thickness={5} color="var(--region)">
+                  <span className="font-mono text-base font-bold">{score}%</span>
+                </Ring>
+              </dd>
+            </div>
+          </dl>
+          {open ? (
+            <Link
+              to="/stats"
+              className="rounded-xl px-5 py-3 text-sm font-bold tracking-wider whitespace-nowrap uppercase transition hover:brightness-110"
+              style={{ background: 'var(--region)', color: '#060a1a' }}
+            >
+              {ready ? 'Check your readiness' : 'See what to review'}
+            </Link>
+          ) : (
+            <span className="text-muted flex items-center gap-1.5 text-xs font-bold tracking-wider whitespace-nowrap uppercase">
+              <LockIcon /> Sealed
+            </span>
+          )}
+        </div>
+      </div>
+    </section>
   )
 }

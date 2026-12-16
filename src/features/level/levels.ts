@@ -36,7 +36,7 @@ export const BOSS_HINT_TOKENS = 2
 
 export interface SessionDef {
   kind: SessionKind
-  /** Main heading, e.g. "Level 1 · Survey" or the boss's name. */
+  /** Main heading, e.g. "Stage 1 · Scout" or the boss's name. */
   title: string
   /** Context line above the title, e.g. the region name or "Practice". */
   subtitle: string
@@ -50,7 +50,8 @@ export interface SessionDef {
   campaign?: { domain: DomainId; number: LevelNumber }
 }
 
-const LEVEL_TITLES: Record<1 | 2, string> = { 1: 'Survey', 2: 'Deep Dive' }
+/** Story names of the two stages before the boss (see docs/STORY.md). */
+const LEVEL_TITLES: Record<1 | 2, string> = { 1: 'Scout', 2: 'Raid' }
 
 /**
  * Builds a playable level, with questions in a fresh random order each attempt.
@@ -82,7 +83,7 @@ export function buildLevel(
     subtitle: region.name,
     color: region.color,
     boss,
-    title: boss ? region.boss : `Level ${number} · ${LEVEL_TITLES[number]}`,
+    title: boss ? region.boss : `Stage ${number} · ${LEVEL_TITLES[number]}`,
     questions,
     timeLimitSeconds: boss
       ? Math.round(parSecondsFor(questions.map((q) => q.format)) * BOSS_TIME_FACTOR)

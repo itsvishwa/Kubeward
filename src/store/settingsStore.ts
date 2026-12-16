@@ -20,9 +20,15 @@ export interface SettingsState {
   soundEnabled: boolean
   /** Background music. Off by default, as agreed in the design spec. */
   musicEnabled: boolean
+  /**
+   * Whether the player has seen the story intro (the welcome guide). Missing
+   * from older saves, so they get the default (false) and see it once.
+   */
+  seenWelcome: boolean
   toggleTheme: () => void
   setSoundEnabled: (enabled: boolean) => void
   setMusicEnabled: (enabled: boolean) => void
+  setSeenWelcome: (seen: boolean) => void
 }
 
 export const useSettings = create<SettingsState>()(
@@ -31,19 +37,22 @@ export const useSettings = create<SettingsState>()(
       theme: 'dark',
       soundEnabled: true,
       musicEnabled: false,
+      seenWelcome: false,
       toggleTheme: () => set((s) => ({ theme: otherTheme(s.theme) })),
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
       setMusicEnabled: (musicEnabled) => set({ musicEnabled }),
+      setSeenWelcome: (seenWelcome) => set({ seenWelcome }),
     }),
     {
       name: SETTINGS_STORAGE_KEY,
       version: 1,
       storage: createJSONStorage(() => localStorage),
       // Only persist data, never the action functions.
-      partialize: ({ theme, soundEnabled, musicEnabled }) => ({
+      partialize: ({ theme, soundEnabled, musicEnabled, seenWelcome }) => ({
         theme,
         soundEnabled,
         musicEnabled,
+        seenWelcome,
       }),
     },
   ),

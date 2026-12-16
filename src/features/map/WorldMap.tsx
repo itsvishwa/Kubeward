@@ -31,6 +31,8 @@ export interface IslandState {
   stars: number
   /** Mastery of the region's questions, 0–1. */
   mastery: number
+  /** The region's boss is beaten: the region is freed (story term). */
+  freed: boolean
 }
 
 interface WorldMapProps {
@@ -304,7 +306,7 @@ function IslandLabel({
   selected: boolean
   onSelect: () => void
 }) {
-  const { region, unlocked, stars, mastery } = island
+  const { region, unlocked, stars, mastery, freed } = island
   const percent = Math.round(mastery * 100)
   const color = unlocked ? region.color : LOCKED_COLOR
   // A gated region that has just opened gets an "Unlocked" tag until its first star.
@@ -322,16 +324,16 @@ function IslandLabel({
         <span className="text-muted mt-0.5 text-[9px]">Mastered</span>
       </Ring>
       <span className="min-w-0">
-        {(selected || !unlocked || fresh) && (
+        {(selected || !unlocked || fresh || freed) && (
           <span
             className="mb-1 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wider uppercase [text-shadow:none]"
             style={{
-              background: unlocked ? color : '#24305c',
+              background: freed && !selected ? 'var(--success)' : unlocked ? color : '#24305c',
               color: unlocked ? '#060a1a' : '#c9d2f0',
             }}
           >
             {!unlocked && <LockIcon />}
-            {selected ? 'Selected' : unlocked ? 'Unlocked' : 'Locked'}
+            {selected ? 'Selected' : freed ? 'Freed' : unlocked ? 'Unlocked' : 'Locked'}
           </span>
         )}
         <span className="block text-lg leading-tight font-semibold whitespace-nowrap group-hover:underline">
@@ -341,7 +343,12 @@ function IslandLabel({
           {stars}/9 <span className="text-warning">★</span>
           <span className="sr-only"> stars</span>
         </span>
-        <span className="text-muted block text-sm whitespace-nowrap">{region.boss}</span>
+        <span
+          className={`text-muted block text-sm whitespace-nowrap ${freed ? 'line-through' : ''}`}
+        >
+          {region.boss}
+          {freed && <span className="sr-only"> (beaten)</span>}
+        </span>
       </span>
     </button>
   )

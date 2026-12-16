@@ -241,3 +241,19 @@
   border-bottom: 2px solid;
   border-bottom-right-radius: inherit;
 }
+
+/* Soft night-sea glow behind the welcome guide's pictures. */
+.sea-glow {
+  background:
+    radial-gradient(
+      60% 80% at 50% 100%,
+      color-mix(in oklab, var(--accent) 18%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 70% at 20% 0%,
+      color-mix(in oklab, var(--accent-2) 16%, transparent),
+      transparent 70%
+    ),
+    var(--bg);
+}

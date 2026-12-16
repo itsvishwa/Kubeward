@@ -3,6 +3,7 @@
  * progress data tools (export to a JSON file, import one, or reset).
  */
 import { useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { toDay } from '@/engine/dates'
 import { BADGES } from '@/engine/badges'
 import { displayedStreak } from '@/engine/streak'
@@ -120,8 +121,16 @@ function Stat({ label, value, detail }: { label: string; value: string; detail?:
 }
 
 function SettingsPanel() {
-  const { theme, toggleTheme, soundEnabled, setSoundEnabled, musicEnabled, setMusicEnabled } =
-    useSettings()
+  const {
+    theme,
+    toggleTheme,
+    soundEnabled,
+    setSoundEnabled,
+    musicEnabled,
+    setMusicEnabled,
+    setSeenWelcome,
+  } = useSettings()
+  const navigate = useNavigate()
 
   return (
     <Panel as="section" aria-labelledby="settings-heading">
@@ -147,6 +156,22 @@ function SettingsPanel() {
           checked={musicEnabled}
           onChange={setMusicEnabled}
         />
+      </div>
+      <div className="border-line mt-2 flex items-center justify-between gap-4 border-t pt-4">
+        <div>
+          <p className="font-medium">Welcome guide</p>
+          <p className="text-muted text-sm">Hear Nova tell the story again.</p>
+        </div>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            // The map shows the guide whenever it hasn't been seen.
+            setSeenWelcome(false)
+            void navigate('/')
+          }}
+        >
+          Replay the welcome guide
+        </Button>
       </div>
     </Panel>
   )
