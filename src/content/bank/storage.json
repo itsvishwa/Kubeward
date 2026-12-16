@@ -16,7 +16,7 @@
   {
     "id": "stor-default-reclaim-dynamic",
     "domain": "storage",
-    "topic": "reclaim-policy",
+    "topic": "reclaim-policies",
     "format": "flashcard",
     "difficulty": 2,
     "prompt": "Default reclaim policy of a dynamically provisioned PersistentVolume?",
@@ -29,16 +29,534 @@
   {
     "id": "stor-pvc-yaml",
     "domain": "storage",
-    "topic": "pvc",
+    "topic": "pv-pvc",
     "format": "yaml",
     "difficulty": 2,
     "prompt": "Complete the PersistentVolumeClaim: 1Gi, mountable read-write by a single node, from StorageClass fast.",
     "data": {
       "template": "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: data\nspec:\n  accessModes:\n  - {{0}}\n  storageClassName: fast\n  resources:\n    requests:\n      {{1}}: 1Gi",
-      "blanks": [{ "answers": ["ReadWriteOnce"] }, { "answers": ["storage"] }]
+      "blanks": [
+        {
+          "answers": ["ReadWriteOnce"]
+        },
+        {
+          "answers": ["storage"]
+        }
+      ]
     },
     "hints": ["The size is requested under resources.requests, like CPU for a container."],
     "explanation": "ReadWriteOnce means read-write by one node. The requested size goes in spec.resources.requests.storage.",
     "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#persistentvolumeclaims"
+  },
+  {
+    "id": "stor-sc-yaml-wffc",
+    "domain": "storage",
+    "topic": "storage-classes",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Complete the StorageClass: claims using it can be resized later, and volumes are provisioned only once a Pod uses the claim.",
+    "data": {
+      "template": "apiVersion: {{0}}\nkind: StorageClass\nmetadata:\n  name: fast-local\nprovisioner: csi.example.com\nreclaimPolicy: Retain\n{{1}}: true\nvolumeBindingMode: {{2}}",
+      "blanks": [
+        {
+          "answers": ["storage.k8s.io/v1"]
+        },
+        {
+          "answers": ["allowVolumeExpansion"]
+        },
+        {
+          "answers": ["WaitForFirstConsumer"]
+        }
+      ]
+    },
+    "hints": [
+      "StorageClass lives in the storage.k8s.io API group.",
+      "The binding mode either binds at once or waits for the first consumer."
+    ],
+    "explanation": "StorageClass is storage.k8s.io/v1. A PVC can only be expanded if its class sets allowVolumeExpansion: true, and WaitForFirstConsumer delays binding and provisioning until a Pod that uses the PVC is created, so the volume matches the Pod's scheduling constraints.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode"
+  },
+  {
+    "id": "stor-sc-binding-mode-default",
+    "domain": "storage",
+    "topic": "storage-classes",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "StorageClass volumeBindingMode when the field is not set?",
+    "data": {
+      "back": "Immediate: binding and dynamic provisioning happen as soon as the PVC is created"
+    },
+    "explanation": "Immediate ignores where the Pod will run, which can leave Pods unschedulable with topology-constrained storage. WaitForFirstConsumer avoids that by waiting for a Pod that uses the claim.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode"
+  },
+  {
+    "id": "stor-sc-wffc-nodename",
+    "domain": "storage",
+    "topic": "storage-classes",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "A PVC uses a StorageClass with volumeBindingMode: WaitForFirstConsumer. The Pod that uses it sets spec.nodeName: node01, and the PVC stays Pending. What fixes it?",
+    "data": {
+      "choices": [
+        "Replace nodeName with a nodeSelector on kubernetes.io/hostname: node01",
+        "Change the PVC access mode to ReadWriteMany",
+        "Set allowVolumeExpansion: true on the StorageClass",
+        "Set the PVC's storageClassName to an empty string"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Which component normally triggers WaitForFirstConsumer binding?"],
+    "explanation": "nodeName bypasses the scheduler, and WaitForFirstConsumer binding is driven by scheduling, so the PVC never binds. A nodeSelector on kubernetes.io/hostname pins the Pod to the same node while still going through the scheduler.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode"
+  },
+  {
+    "id": "stor-sc-set-default",
+    "domain": "storage",
+    "topic": "storage-classes",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "Mark the StorageClass gold as the cluster's default StorageClass. It has no annotations yet.",
+    "data": {
+      "answers": [
+        "kubectl annotate storageclass gold storageclass.kubernetes.io/is-default-class=true",
+        "kubectl patch storageclass gold -p '{\"metadata\":{\"annotations\":{\"storageclass.kubernetes.io/is-default-class\":\"true\"}}}'"
+      ],
+      "ignoreFlags": ["overwrite"],
+      "context": "$ kubectl get sc\nNAME                 PROVISIONER       AGE\nstandard (default)   csi.example.com   12d\ngold                 csi.example.com   2d"
+    },
+    "hints": [
+      "The default is set by an annotation on the StorageClass.",
+      "The annotation key is storageclass.kubernetes.io/is-default-class."
+    ],
+    "explanation": "The default StorageClass is the one annotated storageclass.kubernetes.io/is-default-class=true; kubectl annotate or kubectl patch both set it. If several classes are marked default, new PVCs without a class get the most recently created one, so also set the old default's annotation to false.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/change-default-storage-class/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "stor-sc-empty-class",
+    "domain": "storage",
+    "topic": "storage-classes",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "A PVC sets storageClassName: \"\" in a cluster that has a default StorageClass. What happens?",
+    "data": {
+      "choices": [
+        "It binds only to a PV that has no class, and nothing is dynamically provisioned for it",
+        "The default StorageClass is filled in and a volume is provisioned from it",
+        "The API server rejects the PVC because storageClassName is empty",
+        "It binds to any Available PV whatever that PV's class is"
+      ],
+      "answer": [0]
+    },
+    "hints": ["An empty string is not the same as leaving the field out."],
+    "explanation": "storageClassName: \"\" explicitly asks for a PV with no class, which opts the claim out of dynamic provisioning. Only a PVC that omits the field gets the default class filled in.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1"
+  },
+  {
+    "id": "stor-sc-default-annotation",
+    "domain": "storage",
+    "topic": "storage-classes",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "Annotation that marks a StorageClass as the cluster default?",
+    "data": {
+      "back": "storageclass.kubernetes.io/is-default-class: \"true\""
+    },
+    "explanation": "Any other value or no annotation means not default; kubectl get sc shows the default with (default) next to its name. PVCs that leave out storageClassName get the default class.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/storage-classes/#default-storageclass"
+  },
+  {
+    "id": "stor-sc-dynamic-provisioning-order",
+    "domain": "storage",
+    "topic": "storage-classes",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "Put the steps of dynamic provisioning with a WaitForFirstConsumer StorageClass in order.",
+    "data": {
+      "steps": [
+        "An administrator creates a StorageClass that names a provisioner",
+        "A user creates a PVC whose storageClassName is that class",
+        "The PVC waits in Pending while no Pod uses it",
+        "A Pod that uses the PVC is created",
+        "The provisioner creates a PV and it is bound to the PVC",
+        "The kubelet mounts the volume into the Pod's containers"
+      ]
+    },
+    "explanation": "With WaitForFirstConsumer, nothing is provisioned until a Pod needs the claim, so the PV is created where the Pod can run. With the default Immediate mode, the PV would be provisioned and bound as soon as the PVC was created.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/dynamic-provisioning/"
+  },
+  {
+    "id": "stor-vol-emptydir-memory",
+    "domain": "storage",
+    "topic": "volumes",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Complete the Pod: a RAM-backed (tmpfs) scratch volume, capped at 256Mi, mounted at /cache.",
+    "data": {
+      "template": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: cache\nspec:\n  containers:\n  - name: app\n    image: redis\n    volumeMounts:\n    - name: scratch\n      mountPath: /cache\n  volumes:\n  - name: scratch\n    {{0}}:\n      medium: {{1}}\n      {{2}}: 256Mi",
+      "blanks": [
+        {
+          "answers": ["emptyDir"]
+        },
+        {
+          "answers": ["Memory"]
+        },
+        {
+          "answers": ["sizeLimit"]
+        }
+      ]
+    },
+    "hints": ["It is the volume type that starts empty and lives as long as the Pod."],
+    "explanation": "emptyDir with medium: Memory mounts a tmpfs, and files written there count against the writing container's memory limit. sizeLimit caps the volume; without it a memory-backed emptyDir is sized to the node's allocatable memory.",
+    "docs": "https://kubernetes.io/docs/reference/storage/volume-types/#emptydir"
+  },
+  {
+    "id": "stor-vol-hostpath-directoryorcreate",
+    "domain": "storage",
+    "topic": "volumes",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "Which hostPath type creates an empty directory at the path if nothing exists there?",
+    "data": {
+      "choices": [
+        "DirectoryOrCreate",
+        "Directory",
+        "FileOrCreate",
+        "\"\" (empty string, the default)"
+      ],
+      "answer": [0]
+    },
+    "explanation": "DirectoryOrCreate creates the directory with mode 0755 and the kubelet's owner and group. Directory requires it to exist already, and the default empty type performs no checks at all before mounting.",
+    "docs": "https://kubernetes.io/docs/reference/storage/volume-types/#hostpath-volume-types"
+  },
+  {
+    "id": "stor-vol-hostpath-fileorcreate-parent",
+    "domain": "storage",
+    "topic": "volumes",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "A Pod mounts a hostPath volume with path /var/log/app/app.log and type FileOrCreate. The directory /var/log/app does not exist on the node. What happens?",
+    "data": {
+      "choices": [
+        "The Pod fails to start, because FileOrCreate does not create parent directories",
+        "The kubelet creates /var/log/app and an empty app.log inside it",
+        "The kubelet creates app.log as a directory instead of a file",
+        "The volume is mounted and the file appears on the first write"
+      ],
+      "answer": [0]
+    },
+    "hints": ["FileOrCreate creates the file, but only the file."],
+    "explanation": "FileOrCreate creates an empty file (mode 0644) only if its parent directory exists. To be safe, mount the directory with DirectoryOrCreate as a separate volume, or mount the directory itself.",
+    "docs": "https://kubernetes.io/docs/reference/storage/volume-types/#hostpath-volume-types"
+  },
+  {
+    "id": "stor-vol-emptydir-lifetime",
+    "domain": "storage",
+    "topic": "volumes",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "When is the data in an emptyDir volume deleted?",
+    "data": {
+      "back": "When the Pod is removed from its node. It survives container crashes and restarts."
+    },
+    "explanation": "An emptyDir is created when the Pod is assigned to a node and shared by all its containers. A crashing container does not remove the Pod, so the data stays until the Pod itself goes away.",
+    "docs": "https://kubernetes.io/docs/reference/storage/volume-types/#emptydir"
+  },
+  {
+    "id": "stor-vol-pvc-subpath-readonly",
+    "domain": "storage",
+    "topic": "volumes",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Mount only the html directory of PVC site-data at /usr/share/nginx/html, read-only for this container.",
+    "data": {
+      "template": "spec:\n  containers:\n  - name: web\n    image: nginx\n    volumeMounts:\n    - name: site\n      mountPath: /usr/share/nginx/html\n      {{0}}: html\n      {{1}}: true\n  volumes:\n  - name: site\n    persistentVolumeClaim:\n      {{2}}: site-data",
+      "blanks": [
+        {
+          "answers": ["subPath"]
+        },
+        {
+          "answers": ["readOnly"]
+        },
+        {
+          "answers": ["claimName"]
+        }
+      ]
+    },
+    "hints": ["The first two keys belong to volumeMounts; the last one names the PVC."],
+    "explanation": "subPath mounts a path inside the volume instead of its root, and readOnly: true stops only this container from writing; other containers may still mount it read-write. The Pod refers to the PVC by persistentVolumeClaim.claimName.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/volumes/#using-subpath"
+  },
+  {
+    "id": "stor-vol-projected-sources",
+    "domain": "storage",
+    "topic": "volumes",
+    "format": "flashcard",
+    "difficulty": 2,
+    "prompt": "Which volume sources can a projected volume combine into one directory?",
+    "data": {
+      "back": "secret, configMap, downwardAPI and serviceAccountToken (recent versions add clusterTrustBundle and podCertificate)"
+    },
+    "explanation": "A projected volume lists these under projected.sources and maps them into a single mount. All the sources must be in the same namespace as the Pod.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/projected-volumes/"
+  },
+  {
+    "id": "stor-vol-configmap-subpath-updates",
+    "domain": "storage",
+    "topic": "volumes",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "Container A mounts ConfigMap app-conf as a whole volume at /etc/app. Container B mounts only its key app.yaml using subPath. The ConfigMap is then edited. What do the containers see?",
+    "data": {
+      "choices": [
+        "A eventually sees the new content; B keeps the old file",
+        "Both see the new content after the kubelet's next sync",
+        "Neither sees the change until the Pod is restarted",
+        "B sees the change at once; A only after a Pod restart"
+      ],
+      "answer": [0]
+    },
+    "hints": ["One of these mount styles is a known exception to automatic updates."],
+    "explanation": "The kubelet refreshes ConfigMap volumes on its periodic sync, so A is updated after a delay. A subPath mount never receives ConfigMap (or Secret) updates; B needs a Pod restart.",
+    "docs": "https://kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically"
+  },
+  {
+    "id": "stor-access-mode-abbreviations",
+    "domain": "storage",
+    "topic": "access-modes",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "What do RWO, ROX, RWX and RWOP stand for?",
+    "data": {
+      "back": "ReadWriteOnce, ReadOnlyMany, ReadWriteMany, ReadWriteOncePod"
+    },
+    "explanation": "kubectl get pv and kubectl get pvc show the short forms; YAML must use the full names. A volume is mounted with only one access mode at a time, even if it supports several.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes"
+  },
+  {
+    "id": "stor-access-mode-rwo-same-node",
+    "domain": "storage",
+    "topic": "access-modes",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "Two Pods scheduled on the same node both mount the same ReadWriteOnce PVC read-write. What happens?",
+    "data": {
+      "choices": [
+        "Both Pods run and can write: RWO limits the volume to one node, not one Pod",
+        "The second Pod stays Pending until the first one is deleted",
+        "The second Pod gets the volume mounted read-only",
+        "The API server rejects the second Pod"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Read the definition carefully: once per what?"],
+    "explanation": "ReadWriteOnce means read-write by a single node, so several Pods on that node may share it. Use ReadWriteOncePod when exactly one Pod may use the volume.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes"
+  },
+  {
+    "id": "stor-access-mode-rwop",
+    "domain": "storage",
+    "topic": "access-modes",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "You must guarantee that only one Pod in the whole cluster can read or write a PVC. Which access mode do you request?",
+    "data": {
+      "choices": ["ReadWriteOncePod", "ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany"],
+      "answer": [0]
+    },
+    "explanation": "ReadWriteOncePod (RWOP) restricts the volume to a single Pod, cluster-wide. It is stable since v1.29 and works only with CSI volumes.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes"
+  },
+  {
+    "id": "stor-reclaim-patch-retain",
+    "domain": "storage",
+    "topic": "reclaim-policies",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Change the reclaim policy of PersistentVolume pv-db to Retain with a single non-interactive command.",
+    "data": {
+      "answers": [
+        "kubectl patch pv pv-db -p '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Retain\"}}'",
+        "kubectl patch pv pv-db --type=merge -p '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Retain\"}}'"
+      ],
+      "context": "$ kubectl get pv pv-db\nNAME    CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM          STORAGECLASS   AGE\npv-db   10Gi       RWO            Delete           Bound    prod/db-data   fast           40d"
+    },
+    "hints": [
+      "kubectl patch pv NAME -p '<json>'",
+      "The field is spec.persistentVolumeReclaimPolicy."
+    ],
+    "explanation": "Switching a dynamically provisioned PV from Delete to Retain keeps the volume and its data when the PVC is deleted; the PV moves to Released instead. The third policy, Recycle, is deprecated in favour of dynamic provisioning.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "stor-reclaim-released-available",
+    "domain": "storage",
+    "topic": "reclaim-policies",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "A PV with reclaim policy Retain shows Released after its PVC was deleted. Its data has been dealt with. What makes the same PV Available to a new claim?",
+    "data": {
+      "choices": [
+        "Remove spec.claimRef from the PV",
+        "Create a new PVC with the same name and namespace as the deleted one",
+        "Restart kube-controller-manager so it reconciles the PV",
+        "Use kubectl edit to set the PV's status.phase to Available"
+      ],
+      "answer": [0]
+    },
+    "hints": ["The PV still remembers the claim it was bound to."],
+    "explanation": "A Released PV keeps a claimRef pointing at the old claim (including its UID), so no new PVC can bind, not even one with the same name. Removing claimRef makes it Available again; the other documented route is to delete the PV and create a new one for the same storage.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes"
+  },
+  {
+    "id": "stor-pv-yaml-hostpath",
+    "domain": "storage",
+    "topic": "pv-pvc",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Complete the PersistentVolume: 2Gi, kept after its claim is deleted, backed by the node directory /mnt/log.",
+    "data": {
+      "template": "apiVersion: v1\nkind: PersistentVolume\nmetadata:\n  name: pv-log\nspec:\n  {{0}}:\n    storage: 2Gi\n  accessModes:\n  - ReadWriteOnce\n  {{1}}: Retain\n  storageClassName: manual\n  {{2}}:\n    path: /mnt/log",
+      "blanks": [
+        {
+          "answers": ["capacity"]
+        },
+        {
+          "answers": ["persistentVolumeReclaimPolicy"]
+        },
+        {
+          "answers": ["hostPath"]
+        }
+      ]
+    },
+    "hints": ["A PVC requests storage; a PV offers it under a different key."],
+    "explanation": "A PV states its size under spec.capacity.storage, while a PVC uses spec.resources.requests.storage. The reclaim policy field on a PV is persistentVolumeReclaimPolicy, unlike reclaimPolicy on a StorageClass.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#persistent-volumes"
+  },
+  {
+    "id": "stor-pv-static-lifecycle-order",
+    "domain": "storage",
+    "topic": "pv-pvc",
+    "format": "order",
+    "difficulty": 1,
+    "prompt": "Put the lifecycle of a statically provisioned PersistentVolume with reclaim policy Retain in order.",
+    "data": {
+      "steps": [
+        "An administrator creates the PV, which shows Available",
+        "A user creates a matching PVC and both become Bound",
+        "A Pod mounts the claim through persistentVolumeClaim.claimName",
+        "The Pod is deleted, then the PVC is deleted",
+        "The PV shows Released and keeps its data"
+      ]
+    },
+    "explanation": "A PV moves Available → Bound → Released. Because of storage object in use protection, a PVC used by a Pod is only removed once no Pod uses it, and a Released PV is not offered to new claims until an administrator reclaims it.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#lifecycle-of-a-volume-and-claim"
+  },
+  {
+    "id": "stor-pvc-pending-access-mode",
+    "domain": "storage",
+    "topic": "pv-pvc",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "PVC data requests 5Gi, ReadWriteMany and storageClassName: manual. The only Available PV has storageClassName: manual, 10Gi and ReadWriteOnce. Why is the PVC Pending?",
+    "data": {
+      "choices": [
+        "The PV does not offer the ReadWriteMany access mode the claim asks for",
+        "The PV is larger than the 5Gi the claim requested",
+        "The PV must carry labels that match the claim",
+        "ReadWriteMany claims can only be satisfied by dynamic provisioning"
+      ],
+      "answer": [0]
+    },
+    "hints": ["A claim may get more storage than it asked for."],
+    "explanation": "To bind, a PV must have the claim's class, offer its access modes, have at least the requested size, and match its selector if it has one. A bigger PV is fine, and labels only matter when the PVC sets a selector.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#binding"
+  },
+  {
+    "id": "stor-pvc-describe",
+    "domain": "storage",
+    "topic": "pv-pvc",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "PVC data in namespace app is Pending. Show its details and events to find out why.",
+    "data": {
+      "answers": ["kubectl describe pvc data -n app"],
+      "context": "$ kubectl get pvc -n app\nNAME   STATUS    VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS   AGE\ndata   Pending                                      fast           3m"
+    },
+    "explanation": "The Events section of kubectl describe pvc says why binding is waiting, for example no matching PV, a missing StorageClass, or WaitForFirstConsumer waiting for a Pod.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#binding",
+    "tags": ["commands"]
+  },
+  {
+    "id": "stor-get-pv-pvc-all",
+    "domain": "storage",
+    "topic": "pv-pvc",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "With a single command, list all PersistentVolumes and the PersistentVolumeClaims in every namespace.",
+    "data": {
+      "answers": ["kubectl get pv,pvc -A"],
+      "ignoreFlags": ["output"]
+    },
+    "hints": ["kubectl get accepts several resource types separated by commas."],
+    "explanation": "PVs are cluster-scoped while PVCs are namespaced, so -A matters only for the claims. The PV list shows each PV's STATUS and its CLAIM as namespace/name.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/quick-reference/#viewing-and-finding-resources",
+    "tags": ["commands"]
+  },
+  {
+    "id": "stor-pv-sort-capacity",
+    "domain": "storage",
+    "topic": "pv-pvc",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "List all PersistentVolumes sorted by their capacity.",
+    "data": {
+      "answers": [
+        "kubectl get pv --sort-by=.spec.capacity.storage",
+        "kubectl get pv --sort-by='{.spec.capacity.storage}'"
+      ],
+      "ignoreFlags": ["output"]
+    },
+    "hints": ["--sort-by takes a JSONPath to the field to sort on."],
+    "explanation": "--sort-by takes a JSONPath expression; a PV's size is at .spec.capacity.storage. The kubectl quick reference uses this exact example.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/quick-reference/#viewing-and-finding-resources",
+    "tags": ["commands"]
+  },
+  {
+    "id": "stor-pvc-expand-patch",
+    "domain": "storage",
+    "topic": "pv-pvc",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "PVC data in namespace app is 1Gi and its StorageClass has allowVolumeExpansion: true. Resize it to 2Gi with a single non-interactive command.",
+    "data": {
+      "answers": [
+        "kubectl patch pvc data -n app -p '{\"spec\":{\"resources\":{\"requests\":{\"storage\":\"2Gi\"}}}}'",
+        "kubectl patch pvc data -n app --type=merge -p '{\"spec\":{\"resources\":{\"requests\":{\"storage\":\"2Gi\"}}}}'"
+      ]
+    },
+    "hints": [
+      "Expanding means editing the PVC, not the PV.",
+      "The field is spec.resources.requests.storage."
+    ],
+    "explanation": "Raising spec.resources.requests.storage on the PVC makes Kubernetes resize the existing volume; no new PV is created. Volumes can only grow, and editing the PV's capacity directly can prevent the automatic resize.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims",
+    "tags": ["commands"]
+  },
+  {
+    "id": "stor-pv-claimref-jsonpath",
+    "domain": "storage",
+    "topic": "pv-pvc",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "Print only the name of the PVC that PersistentVolume pv-log is bound to, using a JSONPath output.",
+    "data": {
+      "answers": ["kubectl get pv pv-log -o jsonpath='{.spec.claimRef.name}'"]
+    },
+    "hints": ["A bound PV points back at its claim in spec.claimRef."],
+    "explanation": "Binding is recorded in the PV's spec.claimRef, which holds the claim's name, namespace and UID. Use {.spec.claimRef.namespace} for the namespace.",
+    "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#reserving-a-persistentvolume",
+    "tags": ["commands"]
   }
 ]

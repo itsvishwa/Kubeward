@@ -4,10 +4,11 @@
  */
 import { describe, expect, it } from 'vitest'
 import { matchCommand, multisetDiff } from './match'
-import { commandTokens, normalizeCommand } from './normalize'
+import { commandKey, commandTokens, normalizeCommand } from './normalize'
 import { tokenize, TokenizeError } from './tokenize'
 
 const words = (s: string) => tokenize(s).map((t) => t.value)
+const key = (s: string) => commandKey(normalizeCommand(s))
 
 describe('tokenize', () => {
   it('splits on whitespace', () => {
@@ -92,6 +93,59 @@ describe('normalizeCommand', () => {
   it('splits TYPE/NAME only for verbs that accept TYPE NAME', () => {
     expect(seg('kubectl get deploy/web').positionals).toEqual(['get', 'deployments', 'web'])
     expect(seg('kubectl logs deploy/web').positionals).toEqual(['logs', 'deployments/web'])
+  })
+
+  it('treats --verb and --resource as unordered sets, comma-separated or repeated', () => {
+    const a = key('kubectl create role r --verb=get,list,watch --resource=pods,deploy')
+    expect(key('k create role r --verb=watch,get --verb list --resource=deployments,po')).toBe(a)
+    expect(key('kubectl create role r --verb=get,list --resource=pods,deploy')).not.toBe(a)
+  })
+
+  it('reads expose -l as --labels and knows Gateway API short names', () => {
+    expect(seg('kubectl expose deploy web --port=80 -l tier=web').flags).toContain(
+      '--labels=tier=web',
+    )
+    expect(key('k get gtw,gc -A')).toBe(key('kubectl get gateways,gatewayclasses -A'))
+  })
+
+  it('ignores a trailing slash on kubectl directory paths', () => {
+    expect(key('k apply -k overlays/prod/')).toBe(key('kubectl apply -k overlays/prod'))
+    expect(key('kubectl kustomize overlays/prod/')).toBe(key('kubectl kustomize overlays/prod'))
+    expect(key('kubectl apply -f /')).not.toBe(key('kubectl apply -f /x'))
+  })
+
+  it('treats --flag=true as the bare boolean flag', () => {
+    expect(key('kubectl logs api --previous=true')).toBe(key('kubectl logs api -p'))
+    expect(key('kubectl logs api --previous=false')).not.toBe(key('kubectl logs api -p'))
+  })
+
+  it('reads a short value flag with its value attached', () => {
+    expect(key('k run web --image=nginx --dry-run=client -oyaml')).toBe(
+      key('kubectl run web --image=nginx --dry-run=client -o yaml'),
+    )
+    expect(key(`k get po -ojsonpath='{.items[*].metadata.name}'`)).toBe(
+      key(`kubectl get pods -o jsonpath='{.items[*].metadata.name}'`),
+    )
+    expect(key('kubectl exec -it web -- sh')).toBe(key('kubectl exec web -i -t -- sh'))
+  })
+
+  it('ignores the .service suffix of systemd units', () => {
+    expect(key('sudo systemctl restart kubelet.service')).toBe(key('systemctl restart kubelet'))
+    expect(key('journalctl -u kubelet.service')).toBe(key('journalctl --unit kubelet'))
+  })
+
+  it('treats a comma list of resource types as a set', () => {
+    expect(key('k get pvc,pv')).toBe(key('kubectl get persistentvolumes,persistentvolumeclaims'))
+  })
+
+  it('compares --patch JSON regardless of spacing, and maps patch -p', () => {
+    const a = key(`kubectl patch pv pv1 -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'`)
+    expect(
+      key(`k patch pv/pv1 --patch '{ "spec": { "persistentVolumeReclaimPolicy": "Retain" } }'`),
+    ).toBe(a)
+    expect(
+      key(`kubectl patch pv pv1 -p '{"spec":{"persistentVolumeReclaimPolicy":"Delete"}}'`),
+    ).not.toBe(a)
   })
 
   it('canonicalises comma lists of resources, including in --resource', () => {

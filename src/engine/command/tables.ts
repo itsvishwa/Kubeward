@@ -42,6 +42,9 @@ const KUBECTL: ProgramFlags = {
   },
   shortByVerb: {
     logs: { p: 'previous', f: 'follow' },
+    patch: { p: 'patch' },
+    // `kubectl expose -l` sets the new Service's labels, not a selector.
+    expose: { l: 'labels' },
   },
   boolean: new Set([
     'all',
@@ -176,8 +179,8 @@ const RESOURCE_ALIASES: Record<string, string[]> = {
   replicationcontrollers: ['rc', 'replicationcontroller'],
   certificatesigningrequests: ['csr', 'certificatesigningrequest'],
   leases: ['lease'],
-  gateways: ['gateway'],
-  gatewayclasses: ['gatewayclass'],
+  gateways: ['gtw', 'gateway'],
+  gatewayclasses: ['gc', 'gatewayclass'],
   httproutes: ['httproute'],
 }
 
@@ -212,3 +215,23 @@ export const KUBECTL_SPLIT_TYPE_NAME_VERBS: ReadonlySet<string> = new Set([
 
 /** kubectl flags whose *value* is a comma list of resource types, e.g. `--resource=po,deploy`. */
 export const KUBECTL_RESOURCE_VALUE_FLAGS: ReadonlySet<string> = new Set(['resource'])
+
+/**
+ * kubectl flags whose value is an unordered set: comma-separated or repeated,
+ * in any order (`--verb=get,list` = `--verb=list --verb=get`). They are merged
+ * into one sorted list before comparing.
+ */
+export const KUBECTL_SET_VALUE_FLAGS: ReadonlySet<string> = new Set([
+  'verb',
+  'resource',
+  'resource-name',
+  'non-resource-url',
+  // ResourceQuota limits: `--hard=pods=10,requests.cpu=4`
+  'hard',
+])
+
+/** kubectl flags whose value is JSON (compared after parsing, so spacing doesn't matter). */
+export const KUBECTL_JSON_VALUE_FLAGS: ReadonlySet<string> = new Set(['patch', 'overrides'])
+
+/** kubectl flags whose value is a file or directory path (a trailing slash is ignored). */
+export const KUBECTL_PATH_VALUE_FLAGS: ReadonlySet<string> = new Set(['filename', 'kustomize'])

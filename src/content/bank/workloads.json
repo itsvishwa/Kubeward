@@ -51,7 +51,14 @@
     "prompt": "Node gpu-1 has the taint dedicated=gpu:NoSchedule. Complete the Pod toleration so the Pod may be scheduled there.",
     "data": {
       "template": "tolerations:\n- key: \"dedicated\"\n  operator: \"{{0}}\"\n  value: \"gpu\"\n  effect: \"{{1}}\"",
-      "blanks": [{ "answers": ["Equal"] }, { "answers": ["NoSchedule"] }]
+      "blanks": [
+        {
+          "answers": ["Equal"]
+        },
+        {
+          "answers": ["NoSchedule"]
+        }
+      ]
     },
     "hints": ["The operator for matching a key and a value is not Exists."],
     "explanation": "operator: Equal matches both the key and the value, and the effect must match the taint's effect. Equal is also the default operator.",
@@ -70,5 +77,723 @@
     },
     "explanation": "NoExecute both blocks new Pods and evicts existing ones without a matching toleration. NoSchedule only affects new scheduling, and NoEvict does not exist.",
     "docs": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/#concepts"
+  },
+  {
+    "id": "work-set-image",
+    "domain": "workloads",
+    "topic": "deployments",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "The Deployment web has one container named nginx. Change that container's image to nginx:1.28 with an imperative command.",
+    "data": {
+      "answers": ["kubectl set image deployment web nginx=nginx:1.28"]
+    },
+    "hints": ["kubectl set ... TYPE NAME CONTAINER=IMAGE"],
+    "explanation": "kubectl set image takes CONTAINER_NAME=IMAGE pairs, so you must know the container name, not just the Deployment name. Changing the Pod template image starts a new rollout.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_image/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "work-kubectl-run-creates-pod",
+    "domain": "workloads",
+    "topic": "deployments",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "What does kubectl run cache --image=redis:7 create?",
+    "data": {
+      "choices": [
+        "A single Pod named cache",
+        "A Deployment named cache with one replica",
+        "A ReplicaSet named cache with one replica",
+        "A Job named cache that runs once"
+      ],
+      "answer": [0]
+    },
+    "explanation": "kubectl run only creates a bare Pod, which nothing recreates if it is deleted. Use kubectl create deployment when you need a controller that keeps replicas running.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_run/"
+  },
+  {
+    "id": "work-deployment-selector-immutable",
+    "domain": "workloads",
+    "topic": "deployments",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "You try to change spec.selector.matchLabels of an existing apps/v1 Deployment with kubectl edit. What happens?",
+    "data": {
+      "choices": [
+        "The API rejects it: the selector is immutable, so you must delete and recreate the Deployment",
+        "It is accepted and the old Pods are orphaned while new ones are created",
+        "It is accepted and triggers a normal rolling update",
+        "It is accepted only if spec.template.metadata.labels is changed in the same edit"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Think about which Pods the controller would suddenly stop owning."],
+    "explanation": "In apps/v1, .spec.selector is immutable after creation, whether you use edit, patch or apply. It must also match .spec.template.metadata.labels, or the API rejects the Deployment at creation.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#label-selector-updates"
+  },
+  {
+    "id": "work-deployment-manifest-yaml",
+    "domain": "workloads",
+    "topic": "deployments",
+    "format": "yaml",
+    "difficulty": 1,
+    "prompt": "Complete the Deployment manifest.",
+    "data": {
+      "template": "apiVersion: {{0}}\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 2\n  selector:\n    {{1}}:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n      - name: nginx\n        image: nginx:1.27",
+      "blanks": [
+        {
+          "answers": ["apps/v1"]
+        },
+        {
+          "answers": ["matchLabels"]
+        }
+      ]
+    },
+    "hints": ["Deployments live in the apps API group."],
+    "explanation": "Deployments, ReplicaSets, DaemonSets and StatefulSets are all apps/v1. The selector's matchLabels must match the Pod template labels.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#creating-a-deployment"
+  },
+  {
+    "id": "work-rollout-undo-to-revision",
+    "domain": "workloads",
+    "topic": "rollouts",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Roll the Deployment web back to revision 2 (not just the previous revision).",
+    "data": {
+      "answers": ["kubectl rollout undo deployment web --to-revision=2"],
+      "context": "$ kubectl rollout history deployment web\ndeployment.apps/web\nREVISION  CHANGE-CAUSE\n2         <none>\n3         <none>\n4         <none>"
+    },
+    "hints": ["Same subcommand as a plain rollback, plus one flag."],
+    "explanation": "--to-revision picks any revision listed by kubectl rollout history; without it, undo goes back one revision. Rolling back creates a new revision number for the restored template.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-to-a-previous-revision"
+  },
+  {
+    "id": "work-rolling-update-defaults",
+    "domain": "workloads",
+    "topic": "rollouts",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "Default maxSurge and maxUnavailable of a Deployment's RollingUpdate strategy?",
+    "data": {
+      "back": "25% each (maxSurge 25%, maxUnavailable 25%)"
+    },
+    "explanation": "With the defaults, at least 75% of the desired Pods stay available and at most 125% exist during a rollout. maxSurge rounds up and maxUnavailable rounds down, and they cannot both be 0.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment"
+  },
+  {
+    "id": "work-recreate-strategy-yaml",
+    "domain": "workloads",
+    "topic": "rollouts",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "The app in Deployment db cannot run two versions at once. Make every old Pod terminate before any new Pod is created during an update.",
+    "data": {
+      "template": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: db\nspec:\n  replicas: 1\n  {{0}}:\n    type: {{1}}",
+      "blanks": [
+        {
+          "answers": ["strategy"]
+        },
+        {
+          "answers": ["Recreate"]
+        }
+      ]
+    },
+    "hints": ["The default type is RollingUpdate; you need the other one."],
+    "explanation": "spec.strategy.type: Recreate kills all existing Pods before creating new ones, which means downtime but no version overlap. RollingUpdate is the default.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#recreate-deployment"
+  },
+  {
+    "id": "work-rollout-restart",
+    "domain": "workloads",
+    "topic": "rollouts",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Restart all Pods of the Deployment web with a rolling update, without changing its spec yourself.",
+    "data": {
+      "answers": ["kubectl rollout restart deployment web"]
+    },
+    "hints": ["It is a kubectl rollout subcommand."],
+    "explanation": "kubectl rollout restart adds a restartedAt annotation to the Pod template, which triggers a normal rolling update. It is the usual way to pick up changed ConfigMap values passed as env vars.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_restart/"
+  },
+  {
+    "id": "work-rollout-pause-resume-order",
+    "domain": "workloads",
+    "topic": "rollouts",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "You want to change the Deployment web without starting a rollout until you are done, then roll out once. Put the steps in order.",
+    "data": {
+      "steps": [
+        "kubectl rollout pause deployment web",
+        "kubectl set image deployment web nginx=nginx:1.28",
+        "kubectl rollout resume deployment web",
+        "kubectl rollout status deployment web"
+      ]
+    },
+    "explanation": "While a Deployment is paused, template changes are recorded but no new ReplicaSet is rolled out. Resuming starts a single rollout with all the changes, which rollout status then follows.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#pausing-and-resuming-a-deployment"
+  },
+  {
+    "id": "work-configmap-from-literal",
+    "domain": "workloads",
+    "topic": "config",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Create a ConfigMap named app-config with the keys MODE=prod and LOG_LEVEL=debug.",
+    "data": {
+      "answers": [
+        "kubectl create configmap app-config --from-literal=MODE=prod --from-literal=LOG_LEVEL=debug"
+      ],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["Repeat one flag per key."],
+    "explanation": "Each --from-literal adds one key=value pair. --from-file and --from-env-file are the alternatives when the data is in files.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#create-configmaps-from-literal-values"
+  },
+  {
+    "id": "work-secret-generic-literal",
+    "domain": "workloads",
+    "topic": "config",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Create a Secret named db-cred holding username=admin and password=S3cret.",
+    "data": {
+      "answers": [
+        "kubectl create secret generic db-cred --from-literal=username=admin --from-literal=password=S3cret"
+      ],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["kubectl create secret has three subtypes; this one is for arbitrary keys."],
+    "explanation": "kubectl create secret generic makes an Opaque Secret and base64-encodes the values for you. The other subtypes are tls and docker-registry.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_generic/"
+  },
+  {
+    "id": "work-secret-tls",
+    "domain": "workloads",
+    "topic": "config",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Create a TLS Secret named web-tls from the certificate /certs/tls.crt and the key /certs/tls.key.",
+    "data": {
+      "answers": ["kubectl create secret tls web-tls --cert=/certs/tls.crt --key=/certs/tls.key"],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["The subtype is named after the kind of data; the flags are --cert and --key."],
+    "explanation": "kubectl create secret tls checks that the PEM certificate matches the key and stores them under the keys tls.crt and tls.key with type kubernetes.io/tls.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_tls/"
+  },
+  {
+    "id": "work-envfrom-configmap-yaml",
+    "domain": "workloads",
+    "topic": "config",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Load every key of the ConfigMap app-config as environment variables in the container.",
+    "data": {
+      "template": "containers:\n- name: app\n  image: busybox:1.36\n  {{0}}:\n  - {{1}}:\n      name: app-config",
+      "blanks": [
+        {
+          "answers": ["envFrom"]
+        },
+        {
+          "answers": ["configMapRef"]
+        }
+      ]
+    },
+    "hints": ["env picks single keys; its sibling takes the whole object."],
+    "explanation": "envFrom with configMapRef turns each key into an env var of the same name. For a single key use env with valueFrom.configMapKeyRef; for Secrets the reference is secretRef.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#configure-all-key-value-pairs-in-a-configmap-as-container-environment-variables"
+  },
+  {
+    "id": "work-secret-keyref-yaml",
+    "domain": "workloads",
+    "topic": "config",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "Set the env var DB_PASSWORD from the key password of the Secret db-cred.",
+    "data": {
+      "template": "env:\n- name: DB_PASSWORD\n  valueFrom:\n    {{0}}:\n      name: db-cred\n      {{1}}: password",
+      "blanks": [
+        {
+          "answers": ["secretKeyRef"]
+        },
+        {
+          "answers": ["key"]
+        }
+      ]
+    },
+    "hints": ["The ConfigMap version of this field is configMapKeyRef."],
+    "explanation": "valueFrom.secretKeyRef needs the Secret name and the key inside it. The Pod sees the decoded value, not the base64 text.",
+    "docs": "https://kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#define-a-container-environment-variable-with-data-from-a-single-secret"
+  },
+  {
+    "id": "work-secret-base64-not-encrypted",
+    "domain": "workloads",
+    "topic": "config",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "Are the values in a Secret's data field encrypted?",
+    "data": {
+      "back": "No. They are only base64-encoded (decode with base64 -d). Use stringData to write plain text."
+    },
+    "explanation": "Secrets are stored unencrypted in etcd by default, so anyone with API or etcd access can read them. Encryption at rest and RBAC must be set up separately.",
+    "docs": "https://kubernetes.io/docs/concepts/configuration/secret/"
+  },
+  {
+    "id": "work-configmap-env-vs-volume-update",
+    "domain": "workloads",
+    "topic": "config",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "You update the ConfigMap app-config. Pod A reads it through envFrom; Pod B mounts it as a volume (no subPath). What happens without any restart?",
+    "data": {
+      "choices": [
+        "Pod B eventually sees the new values in its files; Pod A keeps the old values until its container restarts",
+        "Both Pods see the new values within about a minute",
+        "Both Pods are restarted automatically by the kubelet",
+        "Pod A sees the new values; Pod B must be restarted"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Environment variables are set once, when the process starts."],
+    "explanation": "The kubelet refreshes projected ConfigMap volumes on its sync loop, but env vars are fixed at container start. A subPath mount also never receives updates.",
+    "docs": "https://kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically"
+  },
+  {
+    "id": "work-kubectl-autoscale",
+    "domain": "workloads",
+    "topic": "autoscaling",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "Create a HorizontalPodAutoscaler for the Deployment web: between 2 and 10 replicas, targeting 80% average CPU utilization.",
+    "data": {
+      "answers": [
+        "kubectl autoscale deployment web --min=2 --max=10 --cpu=80%",
+        "kubectl autoscale deployment web --min=2 --max=10 --cpu-percent=80"
+      ],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": [
+      "kubectl autoscale TYPE NAME --min --max plus a CPU target.",
+      "A percentage value means utilization; a quantity like 500m means an average value."
+    ],
+    "explanation": "Current kubectl sets the CPU target with --cpu=80%; older versions use --cpu-percent=80, which is now deprecated but creates the same autoscaler. The HPA is named after the Deployment unless you pass --name.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_autoscale/"
+  },
+  {
+    "id": "work-hpa-v2-yaml",
+    "domain": "workloads",
+    "topic": "autoscaling",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "Complete the HPA so it keeps average CPU utilization of the Deployment web at 70%.",
+    "data": {
+      "template": "apiVersion: {{0}}\nkind: HorizontalPodAutoscaler\nmetadata:\n  name: web\nspec:\n  scaleTargetRef:\n    apiVersion: apps/v1\n    kind: Deployment\n    name: web\n  minReplicas: 2\n  maxReplicas: 10\n  metrics:\n  - type: Resource\n    resource:\n      name: cpu\n      target:\n        type: {{1}}\n        {{2}}: 70",
+      "blanks": [
+        {
+          "answers": ["autoscaling/v2"]
+        },
+        {
+          "answers": ["Utilization"]
+        },
+        {
+          "answers": ["averageUtilization"]
+        }
+      ]
+    },
+    "hints": [
+      "The metrics list only exists in the v2 API.",
+      "The other target types are Value and AverageValue."
+    ],
+    "explanation": "autoscaling/v2 supports a list of metrics; a Resource metric with target type Utilization uses averageUtilization, a percentage of the Pods' requests.",
+    "docs": "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/#support-for-resource-metrics"
+  },
+  {
+    "id": "work-hpa-scale-down-window",
+    "domain": "workloads",
+    "topic": "autoscaling",
+    "format": "flashcard",
+    "difficulty": 3,
+    "prompt": "Default HPA scale-down stabilization window?",
+    "data": {
+      "back": "300 seconds (5 minutes); set it with spec.behavior.scaleDown.stabilizationWindowSeconds"
+    },
+    "explanation": "The HPA uses the highest recommendation from the last 5 minutes before scaling down, to avoid flapping when metrics bounce. Scale-up has no stabilization window by default.",
+    "docs": "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/#stabilization-window"
+  },
+  {
+    "id": "work-vpa-vs-hpa",
+    "domain": "workloads",
+    "topic": "autoscaling",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "Which statement about the VerticalPodAutoscaler (VPA) is true?",
+    "data": {
+      "choices": [
+        "It adjusts the CPU and memory requests and limits of a workload's Pods, and must be installed separately",
+        "It is built into kube-controller-manager, just like the HPA",
+        "It changes a Deployment's replica count based on memory usage",
+        "It is created with kubectl autoscale --vertical"
+      ],
+      "answer": [0]
+    },
+    "explanation": "The HPA (horizontal) changes the number of replicas and is part of core Kubernetes. The VPA (vertical) rightsizes Pod resources, and its components and CRDs are an add-on you install yourself.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/"
+  },
+  {
+    "id": "work-hpa-control-loop-order",
+    "domain": "workloads",
+    "topic": "autoscaling",
+    "format": "order",
+    "difficulty": 3,
+    "prompt": "Put one pass of the HPA control loop for a CPU Utilization target in order.",
+    "data": {
+      "steps": [
+        "Fetch each target Pod's CPU usage from the resource metrics API (metrics-server)",
+        "Express each Pod's usage as a percentage of its CPU request",
+        "Compute desiredReplicas = ceil(currentReplicas × current / target)",
+        "Update the replica count of the Deployment through its scale subresource",
+        "The Deployment's ReplicaSet creates or removes Pods"
+      ]
+    },
+    "hints": [
+      "Without metrics-server or CPU requests, the loop stops at the first or second step."
+    ],
+    "explanation": "That is why an HPA needs metrics-server and CPU requests on the containers: utilization is usage divided by request. The HPA never touches Pods directly, only the target's scale.",
+    "docs": "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/#how-does-a-horizontalpodautoscaler-work"
+  },
+  {
+    "id": "work-liveness-probe-yaml",
+    "domain": "workloads",
+    "topic": "self-healing",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Restart the container whenever GET /healthz on port 8080 fails.",
+    "data": {
+      "template": "containers:\n- name: api\n  image: nginx:1.27\n  {{0}}:\n    {{1}}:\n      path: /healthz\n      port: 8080\n    initialDelaySeconds: 5\n    periodSeconds: 10",
+      "blanks": [
+        {
+          "answers": ["livenessProbe"]
+        },
+        {
+          "answers": ["httpGet"]
+        }
+      ]
+    },
+    "hints": ["Of the three probes, only one restarts a running container on failure."],
+    "explanation": "A failing livenessProbe makes the kubelet kill the container and apply the restartPolicy. The other check mechanisms are tcpSocket, exec and grpc.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+  },
+  {
+    "id": "work-readiness-probe-failure",
+    "domain": "workloads",
+    "topic": "self-healing",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "A container's readiness probe starts failing while its liveness probe still passes. What happens?",
+    "data": {
+      "choices": [
+        "The Pod is marked not ready and removed from its Services' endpoints; the container keeps running",
+        "The kubelet restarts the container",
+        "The Pod is evicted and rescheduled on another node",
+        "The ReplicaSet deletes the Pod and creates a replacement"
+      ],
+      "answer": [0]
+    },
+    "explanation": "Readiness only controls whether a Pod receives Service traffic, and it is checked for the whole life of the container. Restarts come from liveness or startup probe failures.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/pods/probes/#readiness-probe"
+  },
+  {
+    "id": "work-startup-probe",
+    "domain": "workloads",
+    "topic": "self-healing",
+    "format": "flashcard",
+    "difficulty": 2,
+    "prompt": "What does a startupProbe do to the liveness and readiness probes, and what happens if it never succeeds?",
+    "data": {
+      "back": "They don't run until the startup probe succeeds. If it fails failureThreshold times, the kubelet kills the container and the restartPolicy applies."
+    },
+    "explanation": "A startup probe gives slow-starting apps up to failureThreshold × periodSeconds to come up, without loosening the liveness probe that catches deadlocks later.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/pods/probes/#startup-probe"
+  },
+  {
+    "id": "work-restart-policy-default",
+    "domain": "workloads",
+    "topic": "self-healing",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "A Pod spec does not set restartPolicy. Which value applies?",
+    "data": {
+      "choices": ["Always", "OnFailure", "Never", "IfNotPresent"],
+      "answer": [0]
+    },
+    "explanation": "The valid values are Always (the default), OnFailure and Never. Job Pods must use OnFailure or Never; IfNotPresent is an imagePullPolicy value.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#restart-policy"
+  },
+  {
+    "id": "work-job-completions-parallelism",
+    "domain": "workloads",
+    "topic": "self-healing",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "A Job must finish 6 successful Pods, run at most 2 at a time, and be marked failed after 3 retries. Which spec fields do that?",
+    "data": {
+      "choices": [
+        "completions: 6, parallelism: 2, backoffLimit: 3",
+        "completions: 2, parallelism: 6, backoffLimit: 3",
+        "replicas: 6, maxSurge: 2, backoffLimit: 3",
+        "completions: 6, parallelism: 2, activeDeadlineSeconds: 3"
+      ],
+      "answer": [0]
+    },
+    "hints": ["activeDeadlineSeconds limits time, not retries."],
+    "explanation": "completions is the number of successful Pods needed, parallelism caps how many run at once, and backoffLimit (default 6) is how many retries are allowed before the Job fails.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/controllers/job/#pod-backoff-failure-policy"
+  },
+  {
+    "id": "work-create-cronjob",
+    "domain": "workloads",
+    "topic": "self-healing",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Create a CronJob named backup that runs the image busybox:1.36 every 5 minutes and executes the command date.",
+    "data": {
+      "answers": [
+        "kubectl create cronjob backup --image=busybox:1.36 --schedule=\"*/5 * * * *\" -- date"
+      ],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": [
+      "Quote the cron expression so the shell doesn't expand the asterisks.",
+      "The command goes after a double dash."
+    ],
+    "explanation": "--schedule takes standard five-field cron syntax, and everything after -- becomes the container command. Each run creates a Job, which in turn creates the Pod.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_cronjob/"
+  },
+  {
+    "id": "work-statefulset-identity",
+    "domain": "workloads",
+    "topic": "self-healing",
+    "format": "flashcard",
+    "difficulty": 2,
+    "prompt": "A StatefulSet named db has 3 replicas. What are its Pod names, and what kind of Service gives them stable DNS names?",
+    "data": {
+      "back": "db-0, db-1, db-2; a headless Service (clusterIP: None) named in spec.serviceName, which you create yourself"
+    },
+    "explanation": "StatefulSet Pods keep their ordinal name and DNS entry (db-0.<service>.<namespace>.svc.cluster.local) across rescheduling, unlike Deployment Pods with random suffixes.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/#stable-network-id"
+  },
+  {
+    "id": "work-taint-node",
+    "domain": "workloads",
+    "topic": "taints-tolerations",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Taint node node01 with key dedicated, value gpu and effect NoSchedule.",
+    "data": {
+      "answers": ["kubectl taint nodes node01 dedicated=gpu:NoSchedule"]
+    },
+    "hints": ["The taint is written key=value:effect."],
+    "explanation": "After this, only Pods with a matching toleration can be scheduled on node01. Pods already running there stay, because the effect is NoSchedule rather than NoExecute.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_taint/"
+  },
+  {
+    "id": "work-untaint-node",
+    "domain": "workloads",
+    "topic": "taints-tolerations",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "Node node01 has the taint dedicated=gpu:NoSchedule and no other taints. Remove it.",
+    "data": {
+      "answers": [
+        "kubectl taint nodes node01 dedicated=gpu:NoSchedule-",
+        "kubectl taint nodes node01 dedicated:NoSchedule-",
+        "kubectl taint nodes node01 dedicated-"
+      ]
+    },
+    "hints": ["Removing uses the same command as adding, with one extra character at the end."],
+    "explanation": "A trailing minus removes a taint. key:effect- removes that key with that effect, and key- removes every taint with that key.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_taint/"
+  },
+  {
+    "id": "work-node-affinity-required-yaml",
+    "domain": "workloads",
+    "topic": "scheduling",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "The Pod must only be scheduled on nodes labelled disktype=ssd. Complete the node affinity.",
+    "data": {
+      "template": "affinity:\n  nodeAffinity:\n    {{0}}:\n      nodeSelectorTerms:\n      - matchExpressions:\n        - key: disktype\n          operator: {{1}}\n          values:\n          - ssd",
+      "blanks": [
+        {
+          "answers": ["requiredDuringSchedulingIgnoredDuringExecution"]
+        },
+        {
+          "answers": ["In"]
+        }
+      ]
+    },
+    "hints": ["The hard rule is 'required...', the soft one is 'preferred...'."],
+    "explanation": "requiredDuringSchedulingIgnoredDuringExecution is a hard rule, like nodeSelector but with operators (In, NotIn, Exists, DoesNotExist, Gt, Lt). IgnoredDuringExecution means relabelling a node later does not evict the Pod.",
+    "docs": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#node-affinity"
+  },
+  {
+    "id": "work-pod-anti-affinity-topologykey",
+    "domain": "workloads",
+    "topic": "scheduling",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "A Deployment's Pods have required pod anti-affinity against their own app label. Which topologyKey makes the scheduler place at most one of them per node?",
+    "data": {
+      "choices": [
+        "kubernetes.io/hostname",
+        "topology.kubernetes.io/zone",
+        "kubernetes.io/os",
+        "node-role.kubernetes.io/control-plane"
+      ],
+      "answer": [0]
+    },
+    "hints": ["The topology domain must be a single node, so pick the label unique to each node."],
+    "explanation": "topologyKey names a node label whose value defines a domain; anti-affinity keeps matching Pods out of the same domain. Every node has a unique kubernetes.io/hostname, while zone would allow only one Pod per zone.",
+    "docs": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#inter-pod-affinity-and-anti-affinity"
+  },
+  {
+    "id": "work-nodename-skips-scheduler",
+    "domain": "workloads",
+    "topic": "scheduling",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "A Pod is created with spec.nodeName: node02. What is true?",
+    "data": {
+      "choices": [
+        "The scheduler ignores the Pod, and the kubelet on node02 tries to run it",
+        "The scheduler checks node02's free resources before binding the Pod",
+        "nodeName is a soft preference the scheduler may ignore",
+        "The Pod stays Pending until node02 has a label named nodeName"
+      ],
+      "answer": [0]
+    },
+    "explanation": "nodeName bypasses the scheduler and overrules nodeSelector and affinity. If node02 does not exist or lacks resources, the Pod simply fails to run there.",
+    "docs": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#nodename"
+  },
+  {
+    "id": "work-create-priorityclass",
+    "domain": "workloads",
+    "topic": "scheduling",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Create a PriorityClass named critical-apps with the value 100000.",
+    "data": {
+      "answers": ["kubectl create priorityclass critical-apps --value=100000"],
+      "ignoreFlags": ["dry-run", "output", "description"]
+    },
+    "hints": ["kubectl create can make this cluster-scoped object directly."],
+    "explanation": "Pods use it through spec.priorityClassName. Higher values are scheduled first and may preempt lower-priority Pods when the cluster is full.",
+    "docs": "https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/#priorityclass"
+  },
+  {
+    "id": "work-requests-vs-limits",
+    "domain": "workloads",
+    "topic": "resources",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "Which statement about resource requests and limits is correct?",
+    "data": {
+      "choices": [
+        "The scheduler places Pods by their requests; a container over its CPU limit is throttled, over its memory limit it may be OOM-killed",
+        "The scheduler places Pods by their limits; requests are only used for billing",
+        "A container over its CPU limit is killed; over its memory limit it is throttled",
+        "Requests are the maximum a container may use; limits are the minimum it is guaranteed"
+      ],
+      "answer": [0]
+    },
+    "explanation": "Requests are reserved on the node at scheduling time; limits are enforced at runtime by the kernel. CPU is compressible, so it is throttled, while memory can only be reclaimed by killing the process.",
+    "docs": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits"
+  },
+  {
+    "id": "work-resource-units",
+    "domain": "workloads",
+    "topic": "resources",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "What do cpu: 250m and memory: 128Mi mean?",
+    "data": {
+      "back": "250 millicores = 0.25 CPU; 128 mebibytes (128 × 2^20 bytes)"
+    },
+    "explanation": "1 CPU is 1000m. Memory suffixes Ki, Mi, Gi are powers of two, while k, M, G are powers of ten, so 128M is less than 128Mi.",
+    "docs": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#resource-units-in-kubernetes"
+  },
+  {
+    "id": "work-qos-guaranteed",
+    "domain": "workloads",
+    "topic": "resources",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "A Pod has two containers and the namespace has no LimitRange. Which settings give the Pod the Guaranteed QoS class? Select all that apply.",
+    "data": {
+      "choices": [
+        "Both containers set cpu and memory requests and limits, with requests equal to limits",
+        "Both containers set only cpu and memory limits, with no requests",
+        "Both containers set cpu and memory requests, with no limits",
+        "One container sets equal cpu and memory requests and limits; the other sets nothing",
+        "Both containers set equal memory requests and limits, but only a cpu request"
+      ],
+      "answer": [0, 1]
+    },
+    "hints": ["What does Kubernetes use as the request when only a limit is given?"],
+    "explanation": "Guaranteed needs every container to have cpu and memory requests equal to limits. If only a limit is set, Kubernetes copies it as the request, so that also qualifies; anything else with some resources set is Burstable.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/#guaranteed"
+  },
+  {
+    "id": "work-limitrange-vs-resourcequota",
+    "domain": "workloads",
+    "topic": "resources",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "In namespace dev, containers created without resources must get a default CPU request of 100m, and the total memory requested by all Pods must stay under 10Gi. Which objects do you create?",
+    "data": {
+      "choices": [
+        "A LimitRange for the default, and a ResourceQuota for the total",
+        "A ResourceQuota for the default, and a LimitRange for the total",
+        "A ResourceQuota for both",
+        "A PriorityClass for the default, and a LimitRange for the total"
+      ],
+      "answer": [0]
+    },
+    "explanation": "A LimitRange sets per-container or per-Pod defaults and min/max values at admission. A ResourceQuota caps the aggregate usage of the whole namespace.",
+    "docs": "https://kubernetes.io/docs/concepts/policy/limit-range/"
+  },
+  {
+    "id": "work-create-resourcequota",
+    "domain": "workloads",
+    "topic": "resources",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "In namespace team-a, create a ResourceQuota named team-quota that allows at most 10 Pods and 4 CPUs of requests.",
+    "data": {
+      "answers": [
+        "kubectl create quota team-quota --namespace=team-a --hard=pods=10,requests.cpu=4"
+      ],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["The short name of the resource is quota; limits go into one comma-separated flag."],
+    "explanation": "--hard takes resource=quantity pairs separated by commas. Once a quota on requests.cpu exists, Pods in the namespace without a CPU request are rejected unless a LimitRange supplies a default.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_quota/"
+  },
+  {
+    "id": "work-qos-eviction-order",
+    "domain": "workloads",
+    "topic": "resources",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "A node runs out of memory. Order the QoS classes from first evicted to last.",
+    "data": {
+      "steps": ["BestEffort", "Burstable", "Guaranteed"]
+    },
+    "explanation": "BestEffort Pods have no requests or limits, so they go first. Only Pods using more than their requests are eviction candidates under resource pressure, which protects Guaranteed Pods the most.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/"
   }
 ]

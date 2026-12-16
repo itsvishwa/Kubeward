@@ -37,7 +37,9 @@
     "format": "flashcard",
     "difficulty": 1,
     "prompt": "Fully qualified DNS name of the Service db in namespace prod (default cluster domain)?",
-    "data": { "back": "db.prod.svc.cluster.local" },
+    "data": {
+      "back": "db.prod.svc.cluster.local"
+    },
     "explanation": "Services get the DNS name <service>.<namespace>.svc.<cluster-domain>. The default cluster domain is cluster.local.",
     "docs": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#services"
   },
@@ -50,10 +52,993 @@
     "prompt": "Complete this NetworkPolicy so it denies all ingress traffic to every Pod in the namespace.",
     "data": {
       "template": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny-ingress\nspec:\n  podSelector: {{0}}\n  policyTypes:\n  - {{1}}",
-      "blanks": [{ "answers": ["{}"] }, { "answers": ["Ingress"] }]
+      "blanks": [
+        {
+          "answers": ["{}"]
+        },
+        {
+          "answers": ["Ingress"]
+        }
+      ]
     },
     "hints": ["An empty selector selects every Pod."],
     "explanation": "podSelector: {} selects all Pods in the namespace. Listing Ingress in policyTypes with no ingress rules denies all incoming traffic.",
     "docs": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#default-deny-all-ingress-traffic"
+  },
+  {
+    "id": "net-pod-network-model",
+    "domain": "networking",
+    "topic": "pod-networking",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "Which statement is part of the Kubernetes network model?",
+    "data": {
+      "choices": [
+        "Every Pod can reach every other Pod, on any node, directly without NAT",
+        "Pods on different nodes can only reach each other through a NodePort Service",
+        "Each container in a Pod gets its own cluster-wide IP address",
+        "Pods can reach Pods on other nodes only after a NetworkPolicy allows it"
+      ],
+      "answer": [0]
+    },
+    "explanation": "Each Pod gets its own cluster-wide IP, and the pod network lets all Pods talk to each other directly, without proxies or address translation. Containers in one Pod share that IP and network namespace. NetworkPolicy can restrict traffic, but by default nothing is blocked.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/#the-kubernetes-network-model"
+  },
+  {
+    "id": "net-pod-ip-assignment",
+    "domain": "networking",
+    "topic": "pod-networking",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "Which component assigns IP addresses to Pods?",
+    "data": {
+      "choices": ["The network (CNI) plugin", "kube-proxy", "The kube-apiserver", "CoreDNS"],
+      "answer": [0]
+    },
+    "hints": ["It is the same component that implements the pod network."],
+    "explanation": "Pods get their IPs from the network plugin. The kube-apiserver assigns Service cluster IPs, and the kubelet or cloud-controller-manager handles Node addresses; the three ranges must not overlap.",
+    "docs": "https://kubernetes.io/docs/concepts/cluster-administration/networking/#kubernetes-ip-address-ranges"
+  },
+  {
+    "id": "net-kube-proxy-role",
+    "domain": "networking",
+    "topic": "pod-networking",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "What does kube-proxy do on each node?",
+    "data": {
+      "choices": [
+        "Watches Services and EndpointSlices and programs rules that send Service traffic to backend Pods",
+        "Assigns IP addresses to new Pods",
+        "Answers DNS queries for Service names",
+        "Enforces NetworkPolicy rules between Pods"
+      ],
+      "answer": [0]
+    },
+    "explanation": "kube-proxy implements the Service virtual IP: it captures traffic to a Service's cluster IP and port and redirects it to one of the endpoints. Pod IPs and NetworkPolicy belong to the network plugin, and DNS to CoreDNS.",
+    "docs": "https://kubernetes.io/docs/reference/networking/virtual-ips/"
+  },
+  {
+    "id": "net-kube-proxy-default-mode",
+    "domain": "networking",
+    "topic": "pod-networking",
+    "format": "flashcard",
+    "difficulty": 2,
+    "prompt": "On Linux, which mode does kube-proxy use if you don't set one?",
+    "data": {
+      "back": "iptables (other modes: nftables, and the deprecated ipvs)"
+    },
+    "explanation": "Without --proxy-mode or the mode field in its config file, kube-proxy picks the recommended default, iptables. The ipvs mode is deprecated since v1.35, and the docs say a future release will make nftables the default.",
+    "docs": "https://kubernetes.io/docs/reference/networking/virtual-ips/#proxy-modes"
+  },
+  {
+    "id": "net-service-cidr-flag",
+    "domain": "networking",
+    "topic": "pod-networking",
+    "format": "flashcard",
+    "difficulty": 2,
+    "prompt": "Which kube-apiserver flag sets the range that Service cluster IPs come from?",
+    "data": {
+      "back": "--service-cluster-ip-range"
+    },
+    "explanation": "The API server allocates every Service's cluster IP from this CIDR. It must not overlap the Pod range that the network plugin hands out.",
+    "docs": "https://kubernetes.io/docs/reference/networking/virtual-ips/#avoiding-collisions",
+    "tags": ["flags"]
+  },
+  {
+    "id": "net-get-pods-wide",
+    "domain": "networking",
+    "topic": "pod-networking",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "List the Pods in namespace dev, showing each Pod's IP address and the node it runs on.",
+    "data": {
+      "answers": ["kubectl get pods -n dev -o wide"]
+    },
+    "hints": ["One output format adds extra columns."],
+    "explanation": "-o wide adds the IP and NODE columns. Pod IPs are routable from any other Pod in the cluster, which is handy for testing connectivity without a Service.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+  },
+  {
+    "id": "net-pod-to-service-order",
+    "domain": "networking",
+    "topic": "pod-networking",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "Pod A runs curl http://web, where web is a ClusterIP Service in its own namespace. Put the steps in order.",
+    "data": {
+      "steps": [
+        "Pod A's resolver expands web using its search list and queries the cluster DNS",
+        "CoreDNS answers with the Service's cluster IP",
+        "Pod A sends the packet to the cluster IP and Service port",
+        "kube-proxy's rules on Pod A's node rewrite the destination to a backend Pod IP and targetPort",
+        "The pod network delivers the packet to the backend Pod, even on another node"
+      ]
+    },
+    "explanation": "DNS turns the name into the Service's virtual IP, kube-proxy's node rules pick a backend, and the pod network (CNI) carries the packet. A failure at any step gives a different symptom, which is why it helps to know the chain.",
+    "docs": "https://kubernetes.io/docs/reference/networking/virtual-ips/"
+  },
+  {
+    "id": "net-svc-port-fields",
+    "domain": "networking",
+    "topic": "services",
+    "format": "yaml",
+    "difficulty": 1,
+    "prompt": "Complete this Service: clients use port 80, the containers listen on 8080, and every node should expose it on port 30080.",
+    "data": {
+      "template": "apiVersion: v1\nkind: Service\nmetadata:\n  name: web\nspec:\n  type: {{2}}\n  selector:\n    app: web\n  ports:\n  - port: 80\n    {{0}}: 8080\n    {{1}}: 30080",
+      "blanks": [
+        {
+          "answers": ["targetPort"]
+        },
+        {
+          "answers": ["nodePort"]
+        },
+        {
+          "answers": ["NodePort"]
+        }
+      ]
+    },
+    "explanation": "port is the Service's own port, targetPort is the container port traffic is sent to, and nodePort is the port opened on every node. A nodePort you set yourself must lie in the node port range (30000-32767 by default).",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/service/#type-nodeport",
+    "tags": ["ports"]
+  },
+  {
+    "id": "net-svc-targetport-default",
+    "domain": "networking",
+    "topic": "services",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "A Service port sets port: 8080 but no targetPort. Which container port does the traffic go to?",
+    "data": {
+      "choices": [
+        "8080, the same as port",
+        "80",
+        "A random port picked by kube-proxy",
+        "None: the Service is rejected without targetPort"
+      ],
+      "answer": [0]
+    },
+    "explanation": "targetPort defaults to the value of port. targetPort can also be a named container port, so Pods can change port numbers without breaking clients.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/service/#defining-a-service",
+    "tags": ["ports"]
+  },
+  {
+    "id": "net-create-svc-clusterip",
+    "domain": "networking",
+    "topic": "services",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Using kubectl create service, create a ClusterIP Service named api that listens on port 80 and forwards to target port 8080.",
+    "data": {
+      "answers": ["kubectl create service clusterip api --tcp=80:8080"],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["kubectl create service <type> <name> --tcp=..."],
+    "explanation": "kubectl create service takes the type as a subcommand and the ports as --tcp=<port>:<targetPort>. Unlike kubectl expose, it doesn't start from an existing workload, so make sure the Service's selector matches your Pods' labels.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_service_clusterip/"
+  },
+  {
+    "id": "net-create-svc-nodeport",
+    "domain": "networking",
+    "topic": "services",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "Using kubectl create service, create a NodePort Service named web with port 80, target port 8080, and node port 30080.",
+    "data": {
+      "answers": ["kubectl create service nodeport web --tcp=80:8080 --node-port=30080"],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": [
+      "Start with kubectl create service nodeport web --tcp=...",
+      "The flag for the node port is spelled with a dash."
+    ],
+    "explanation": "--tcp sets port:targetPort and --node-port fixes the node port instead of letting the control plane pick one. kubectl expose has no flag for the node port, so this is the quick way to pin it.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_service_nodeport/",
+    "tags": ["ports"]
+  },
+  {
+    "id": "net-expose-pod",
+    "domain": "networking",
+    "topic": "services",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Expose the Pod nginx as a ClusterIP Service named nginx-svc on port 80 (the container also listens on 80).",
+    "data": {
+      "answers": [
+        "kubectl expose pod nginx --port=80 --name=nginx-svc",
+        "kubectl expose pod nginx --port=80 --target-port=80 --name=nginx-svc",
+        "kubectl expose pod nginx --port=80 --name=nginx-svc --type=ClusterIP"
+      ],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["One flag sets the name of the new Service."],
+    "explanation": "kubectl expose builds the Service's selector from the resource it exposes. --name sets the Service name, and ClusterIP is the default type.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/"
+  },
+  {
+    "id": "net-create-headless-svc",
+    "domain": "networking",
+    "topic": "services",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Using kubectl create service, create a headless Service named db with port 5432 forwarding to target port 5432.",
+    "data": {
+      "answers": ["kubectl create service clusterip db --clusterip=None --tcp=5432:5432"],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["Headless means there is no cluster IP."],
+    "explanation": "A headless Service is a ClusterIP Service with clusterIP set to None: no virtual IP is allocated and kube-proxy ignores it. DNS returns the Pod IPs directly instead.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_service_clusterip/"
+  },
+  {
+    "id": "net-create-externalname-svc",
+    "domain": "networking",
+    "topic": "services",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "In namespace prod, create a Service named db that points at the external host db.example.com.",
+    "data": {
+      "answers": ["kubectl create service externalname db --external-name=db.example.com -n prod"],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["The Service type is ExternalName."],
+    "explanation": "An ExternalName Service has no selector and no proxying: cluster DNS answers db.prod.svc.cluster.local with a CNAME to db.example.com. Use a DNS name, not an IP address.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_service_externalname/"
+  },
+  {
+    "id": "net-get-endpointslices",
+    "domain": "networking",
+    "topic": "services",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "List the EndpointSlices that belong to the Service web in namespace shop.",
+    "data": {
+      "answers": ["kubectl get endpointslices -n shop -l kubernetes.io/service-name=web"],
+      "ignoreFlags": ["output"]
+    },
+    "hints": ["Select them by a well-known label.", "The label key is kubernetes.io/service-name."],
+    "explanation": "Each EndpointSlice carries the label kubernetes.io/service-name with its Service's name. An empty slice means no ready Pods match the selector. The older Endpoints API is deprecated since v1.33.",
+    "docs": "https://kubernetes.io/docs/tutorials/services/connect-applications-service/"
+  },
+  {
+    "id": "net-expose-session-affinity",
+    "domain": "networking",
+    "topic": "services",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "Expose the Deployment cart as a ClusterIP Service on port 80, forwarding to port 8080, so that each client IP keeps reaching the same Pod.",
+    "data": {
+      "answers": [
+        "kubectl expose deployment cart --port=80 --target-port=8080 --session-affinity=ClientIP",
+        "kubectl expose deployment cart --port=80 --target-port=8080 --session-affinity=ClientIP --type=ClusterIP"
+      ],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": [
+      "kubectl expose has a flag for session affinity.",
+      "Its legal values are None and ClientIP."
+    ],
+    "explanation": "Setting sessionAffinity to ClientIP makes kube-proxy send a client's connections to the same Pod. The default is None, and the default stickiness timeout is 10800 seconds (3 hours).",
+    "docs": "https://kubernetes.io/docs/reference/networking/virtual-ips/#session-affinity"
+  },
+  {
+    "id": "net-svc-without-selector",
+    "domain": "networking",
+    "topic": "services",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "A Service named legacy has no selector. How do you send its traffic to 10.1.2.3:9376?",
+    "data": {
+      "choices": [
+        "Create an EndpointSlice with the label kubernetes.io/service-name: legacy that lists 10.1.2.3 on port 9376",
+        "Set spec.clusterIP to 10.1.2.3",
+        "Change the Service to type ExternalName with externalName: 10.1.2.3",
+        "Nothing: the endpoints controller finds the address automatically"
+      ],
+      "answer": [0]
+    },
+    "explanation": "Without a selector, no EndpointSlices are created for you, so you add one yourself and link it with the kubernetes.io/service-name label. clusterIP must come from the Service range, and an ExternalName that looks like an IP is treated as a DNS name.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/service/#services-without-selectors"
+  },
+  {
+    "id": "net-svc-lifecycle-order",
+    "domain": "networking",
+    "topic": "services",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "You create a Service with a selector. Put in order what happens until a client's request reaches a Pod.",
+    "data": {
+      "steps": [
+        "The API server allocates a cluster IP from the Service IP range",
+        "The control plane creates EndpointSlices listing the ready Pods that match the selector",
+        "kube-proxy on every node sees the Service and EndpointSlices and programs forwarding rules",
+        "A client sends traffic to the cluster IP and Service port",
+        "The node's rules forward the traffic to one backend Pod on its targetPort"
+      ]
+    },
+    "explanation": "The cluster IP is fixed when the Service is created; the EndpointSlices then follow the matching Pods as they come and go. kube-proxy keeps every node's rules in sync with both objects.",
+    "docs": "https://kubernetes.io/docs/reference/networking/virtual-ips/"
+  },
+  {
+    "id": "net-dns-cross-namespace",
+    "domain": "networking",
+    "topic": "dns",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "A Pod in namespace test needs the Service data in namespace prod. Which name resolves to it?",
+    "data": {
+      "choices": [
+        "data.prod",
+        "data",
+        "data.test.svc.cluster.local",
+        "prod.data.svc.cluster.local"
+      ],
+      "answer": [0]
+    },
+    "explanation": "A bare name is expanded with the Pod's own namespace first (data.test.svc.cluster.local), so it misses Services in other namespaces. Adding the namespace, data.prod or the full data.prod.svc.cluster.local, works from anywhere.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#namespaces-of-services"
+  },
+  {
+    "id": "net-dns-service-name",
+    "domain": "networking",
+    "topic": "dns",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "Name and namespace of the Service in front of CoreDNS?",
+    "data": {
+      "back": "kube-dns, in kube-system"
+    },
+    "explanation": "The Service keeps the legacy name kube-dns for compatibility, even though CoreDNS runs behind it. Its cluster IP is the nameserver the kubelet writes into every Pod's /etc/resolv.conf.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/#introduction"
+  },
+  {
+    "id": "net-edit-coredns-configmap",
+    "domain": "networking",
+    "topic": "dns",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "CoreDNS reads its Corefile from a ConfigMap in kube-system. Open that ConfigMap for editing in place.",
+    "data": {
+      "answers": ["kubectl edit configmap coredns -n kube-system"]
+    },
+    "hints": ["The ConfigMap has the same name as the DNS server itself."],
+    "explanation": "The Corefile is stored under the Corefile key of the coredns ConfigMap. The reload plugin picks up changes automatically; allow about two minutes.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/#coredns-configmap-options",
+    "tags": ["paths"]
+  },
+  {
+    "id": "net-dns-nslookup-test",
+    "domain": "networking",
+    "topic": "dns",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Start a throwaway Pod named dnstest from image busybox:1.28 that runs nslookup web.default, shows the result in your terminal, and is deleted when it exits.",
+    "data": {
+      "answers": [
+        "kubectl run dnstest --image=busybox:1.28 --rm -it --restart=Never -- nslookup web.default"
+      ],
+      "ignoreFlags": ["restart", "tty"]
+    },
+    "hints": ["kubectl run ... --rm -it ... -- <command>"],
+    "explanation": "--rm deletes the Pod after it exits and -i attaches to its output; everything after -- is the container's command. Testing from inside a Pod uses the Pod's own resolv.conf, just like your application.",
+    "docs": "https://kubernetes.io/docs/tutorials/services/connect-applications-service/#accessing-the-service"
+  },
+  {
+    "id": "net-dnspolicy-default",
+    "domain": "networking",
+    "topic": "dns",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "A Pod spec does not set dnsPolicy. Which policy applies?",
+    "data": {
+      "choices": ["ClusterFirst", "Default", "None", "ClusterFirstWithHostNet"],
+      "answer": [0]
+    },
+    "explanation": "ClusterFirst sends queries to cluster DNS, which forwards names outside the cluster domain upstream. Confusingly, the policy named Default is not the default: it makes the Pod inherit the node's resolver settings.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-s-dns-policy"
+  },
+  {
+    "id": "net-dnspolicy-hostnetwork",
+    "domain": "networking",
+    "topic": "dns",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "This Pod uses the host network but must still resolve cluster Service names. Fill in the DNS policy.",
+    "data": {
+      "template": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: agent\nspec:\n  hostNetwork: true\n  dnsPolicy: {{0}}\n  containers:\n  - name: agent\n    image: busybox:1.28\n    command: [\"sleep\", \"3600\"]",
+      "blanks": [
+        {
+          "answers": ["ClusterFirstWithHostNet"]
+        }
+      ]
+    },
+    "explanation": "With hostNetwork: true, a Pod left at ClusterFirst falls back to the Default behaviour and uses the node's resolver. ClusterFirstWithHostNet keeps it on cluster DNS.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-s-dns-policy"
+  },
+  {
+    "id": "net-dns-hostname-subdomain",
+    "domain": "networking",
+    "topic": "dns",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "A headless Service named busybox-subdomain exists in namespace my-namespace. Fill in the Pod fields so the Pod gets the DNS name busybox-1.busybox-subdomain.my-namespace.svc.cluster.local.",
+    "data": {
+      "template": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: busybox1\n  namespace: my-namespace\n  labels:\n    name: busybox\nspec:\n  {{0}}: busybox-1\n  {{1}}: busybox-subdomain\n  containers:\n  - name: busybox\n    image: busybox:1.28",
+      "blanks": [
+        {
+          "answers": ["hostname"]
+        },
+        {
+          "answers": ["subdomain"]
+        }
+      ]
+    },
+    "explanation": "hostname sets the first label and subdomain must match a headless Service in the same namespace; DNS then serves an A record for <hostname>.<subdomain>.<namespace>.svc.<cluster-domain>. StatefulSets use the same mechanism through serviceName.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-hostname-and-subdomain-field"
+  },
+  {
+    "id": "net-dns-statefulset-pod",
+    "domain": "networking",
+    "topic": "dns",
+    "format": "flashcard",
+    "difficulty": 2,
+    "prompt": "StatefulSet web uses the headless Service nginx in namespace default. DNS name of its first Pod?",
+    "data": {
+      "back": "web-0.nginx.default.svc.cluster.local"
+    },
+    "explanation": "StatefulSet Pods are named <statefulset>-<ordinal>, and each gets the DNS name <pod>.<service>.<namespace>.svc.<cluster-domain> under the governing headless Service set in serviceName.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/#stable-network-id"
+  },
+  {
+    "id": "net-coredns-stub-domain-order",
+    "domain": "networking",
+    "topic": "dns",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "Names ending in consul.local must be resolved by a DNS server at 10.150.0.1. Put the steps to configure CoreDNS in order.",
+    "data": {
+      "steps": [
+        "Edit the coredns ConfigMap in kube-system",
+        "Add a server block consul.local:53 whose forward plugin points to 10.150.0.1",
+        "Save, then give the reload plugin a couple of minutes to load the new Corefile",
+        "From a test Pod, run nslookup on a consul.local name to confirm"
+      ]
+    },
+    "explanation": "Stub domains are extra server blocks in the Corefile that use the forward plugin. The reload plugin applies ConfigMap changes without restarting CoreDNS.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/#configuration-of-stub-domain-and-upstream-nameserver-using-coredns"
+  },
+  {
+    "id": "net-netpol-needs-cni",
+    "domain": "networking",
+    "topic": "network-policy",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "You apply a default-deny NetworkPolicy, but Pods still reach each other. What is the most likely cause?",
+    "data": {
+      "choices": [
+        "The network plugin does not enforce NetworkPolicy",
+        "kube-proxy must be restarted to load new policies",
+        "NetworkPolicies only take effect in namespaces created after the policy",
+        "The policy needs a matching Service to take effect"
+      ],
+      "answer": [0]
+    },
+    "explanation": "NetworkPolicy is implemented by the network plugin. If the plugin doesn't support it, the API accepts the object but nothing is enforced.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#prerequisites"
+  },
+  {
+    "id": "net-netpol-and-or",
+    "domain": "networking",
+    "topic": "network-policy",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "An ingress rule has a single from entry that holds both namespaceSelector (user: alice) and podSelector (role: client), with no dash before podSelector. Which sources are allowed?",
+    "data": {
+      "choices": [
+        "Pods labelled role=client in namespaces labelled user=alice",
+        "Pods labelled role=client in the policy's namespace, plus every Pod in namespaces labelled user=alice",
+        "Every Pod in namespaces labelled user=alice",
+        "Pods labelled role=client in any namespace"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Count the list items in from."],
+    "explanation": "Both selectors in one entry are ANDed. Written as two list items (a dash before podSelector), they are ORed: role=client Pods in the local namespace, or any Pod in user=alice namespaces. kubectl describe shows how a policy was read.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#behavior-of-to-and-from-selectors"
+  },
+  {
+    "id": "net-netpol-allow-dns",
+    "domain": "networking",
+    "topic": "network-policy",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "A namespace has default-deny egress. Complete this policy so its Pods can reach cluster DNS, which runs in kube-system.",
+    "data": {
+      "template": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: allow-dns\nspec:\n  podSelector: {}\n  policyTypes:\n  - Egress\n  egress:\n  - to:\n    - namespaceSelector:\n        matchLabels:\n          kubernetes.io/metadata.name: {{0}}\n    ports:\n    - protocol: UDP\n      port: {{1}}\n    - protocol: TCP\n      port: 53",
+      "blanks": [
+        {
+          "answers": ["kube-system"]
+        },
+        {
+          "answers": ["53"]
+        }
+      ]
+    },
+    "explanation": "A default-deny egress policy also blocks DNS, so name lookups fail until you allow port 53 (UDP and TCP). The kubernetes.io/metadata.name label is set on every namespace automatically and lets you select one by name.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#default-deny-all-egress-traffic",
+    "tags": ["ports"]
+  },
+  {
+    "id": "net-netpol-policytypes-default",
+    "domain": "networking",
+    "topic": "network-policy",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "A NetworkPolicy sets no policyTypes and has only an egress section. Which policyTypes does it get?",
+    "data": {
+      "choices": ["Ingress and Egress", "Egress only", "Ingress only", "None: the API rejects it"],
+      "answer": [0]
+    },
+    "explanation": "When policyTypes is omitted, Ingress is always set, and Egress is added if the policy has egress rules. With no ingress rules, the selected Pods become isolated for ingress too, so set policyTypes explicitly.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#networkpolicy-resource"
+  },
+  {
+    "id": "net-netpol-both-ends",
+    "domain": "networking",
+    "topic": "network-policy",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "Pod A's namespace has a default-deny egress policy. Pod B has an ingress policy allowing traffic from Pod A. Can A connect to B?",
+    "data": {
+      "choices": [
+        "No: both A's egress and B's ingress must allow the connection",
+        "Yes: the ingress rule on B overrides A's egress policy",
+        "Yes: the newer policy wins",
+        "Only if both Pods are on the same node"
+      ],
+      "answer": [0]
+    },
+    "explanation": "A connection needs the egress policies on the source and the ingress policies on the destination to allow it. Policies never conflict: each direction allows the union of every policy that selects the Pod.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#the-two-sorts-of-pod-isolation"
+  },
+  {
+    "id": "net-netpol-ipblock",
+    "domain": "networking",
+    "topic": "network-policy",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Allow ingress from 172.17.0.0/16, but not from 172.17.1.0/24.",
+    "data": {
+      "template": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: from-office\nspec:\n  podSelector:\n    matchLabels:\n      role: db\n  policyTypes:\n  - Ingress\n  ingress:\n  - from:\n    - {{0}}:\n        cidr: 172.17.0.0/16\n        {{1}}:\n        - 172.17.1.0/24",
+      "blanks": [
+        {
+          "answers": ["ipBlock"]
+        },
+        {
+          "answers": ["except"]
+        }
+      ]
+    },
+    "explanation": "ipBlock selects CIDR ranges and except cuts sub-ranges out. Use it for addresses outside the cluster: Pod IPs change, so select Pods with podSelector instead.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#networkpolicy-resource"
+  },
+  {
+    "id": "net-netpol-endport",
+    "domain": "networking",
+    "topic": "network-policy",
+    "format": "flashcard",
+    "difficulty": 2,
+    "prompt": "In a NetworkPolicy ports entry, which field together with port allows a range such as 32000-32768?",
+    "data": {
+      "back": "endPort (port: 32000, endPort: 32768)"
+    },
+    "explanation": "endPort must be at least port, needs port to be set, and both must be numbers. A plugin that doesn't support endPort applies the rule to the single port only.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#targeting-a-range-of-ports",
+    "tags": ["ports"]
+  },
+  {
+    "id": "net-netpol-describe",
+    "domain": "networking",
+    "topic": "network-policy",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Show how Kubernetes interpreted the NetworkPolicy allow-frontend in namespace prod.",
+    "data": {
+      "answers": ["kubectl describe networkpolicy allow-frontend -n prod"]
+    },
+    "hints": ["netpol is the short name."],
+    "explanation": "describe spells out which Pods the policy selects and which sources and ports each rule allows. It is the quickest way to catch an AND/OR selector mistake in the YAML.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#behavior-of-to-and-from-selectors"
+  },
+  {
+    "id": "net-netpol-label-namespace",
+    "domain": "networking",
+    "topic": "network-policy",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "A policy's namespaceSelector matches team=frontend. Add that label to the namespace web.",
+    "data": {
+      "answers": ["kubectl label namespace web team=frontend"]
+    },
+    "explanation": "namespaceSelector matches namespace labels, not names, so the target namespace needs the label. To pick a namespace by name, match the automatic label kubernetes.io/metadata.name.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#targeting-multiple-namespaces-by-label"
+  },
+  {
+    "id": "net-netpol-node-allowed",
+    "domain": "networking",
+    "topic": "network-policy",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "A Pod is selected by a default-deny ingress policy. Which traffic can still reach it?",
+    "data": {
+      "choices": [
+        "Traffic from the node the Pod runs on, such as kubelet probes",
+        "Traffic from Pods in the same namespace",
+        "Traffic sent through the Pod's Service",
+        "Traffic from the kube-system namespace"
+      ],
+      "answer": [0]
+    },
+    "explanation": "An ingress-isolated Pod still accepts connections from its own node, whatever the policies say, so kubelet health checks keep working. Going through a Service doesn't bypass a policy.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#the-two-sorts-of-pod-isolation"
+  },
+  {
+    "id": "net-ingress-needs-controller",
+    "domain": "networking",
+    "topic": "ingress",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "You create an Ingress, but it never gets an address and requests aren't routed. What is missing?",
+    "data": {
+      "choices": [
+        "An Ingress controller running in the cluster",
+        "A NodePort Service for every backend",
+        "A NetworkPolicy allowing ingress traffic",
+        "The kube-proxy ingress mode"
+      ],
+      "answer": [0]
+    },
+    "explanation": "An Ingress resource on its own does nothing: an Ingress controller watches Ingresses and configures a proxy or load balancer to match. Ingress controllers are not started automatically with a cluster, so you choose and install one.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/ingress/#prerequisites"
+  },
+  {
+    "id": "net-create-ingress",
+    "domain": "networking",
+    "topic": "ingress",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Create an Ingress named shop with Ingress class nginx that sends shop.example.com/api and everything below it to the Service api on port 8080.",
+    "data": {
+      "answers": [
+        "kubectl create ingress shop --class=nginx --rule=shop.example.com/api*=api:8080"
+      ],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["--rule=\"host/path=service:port\"", "'Everything below' means a Prefix path."],
+    "explanation": "The --rule format is host/path=service:port. A trailing * makes the path a Prefix match; without it the path is matched exactly.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_ingress/"
+  },
+  {
+    "id": "net-ingress-backend-yaml",
+    "domain": "networking",
+    "topic": "ingress",
+    "format": "yaml",
+    "difficulty": 1,
+    "prompt": "Complete the backend so shop.example.com/cart goes to the Service cart on port 80.",
+    "data": {
+      "template": "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: shop\nspec:\n  ingressClassName: nginx\n  rules:\n  - host: shop.example.com\n    http:\n      paths:\n      - path: /cart\n        pathType: Prefix\n        backend:\n          {{0}}:\n            name: cart\n            port:\n              {{1}}: 80",
+      "blanks": [
+        {
+          "answers": ["service"]
+        },
+        {
+          "answers": ["number"]
+        }
+      ]
+    },
+    "explanation": "In networking.k8s.io/v1 a backend is service.name plus service.port.number, or service.port.name for a named Service port.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/ingress/#the-ingress-resource"
+  },
+  {
+    "id": "net-ingress-pathtypes",
+    "domain": "networking",
+    "topic": "ingress",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "Which values are valid for pathType in an Ingress? Select all that apply.",
+    "data": {
+      "choices": ["Exact", "Prefix", "ImplementationSpecific", "PathPrefix"],
+      "answer": [0, 1, 2]
+    },
+    "explanation": "Every Ingress path needs one of Exact, Prefix or ImplementationSpecific; a path without pathType fails validation. PathPrefix is the Gateway API HTTPRoute spelling.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/ingress/#path-types"
+  },
+  {
+    "id": "net-ingress-prefix-match",
+    "domain": "networking",
+    "topic": "ingress",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "An Ingress path is /foo/bar with pathType Prefix. Which request path does NOT match it?",
+    "data": {
+      "choices": ["/foo/barbaz", "/foo/bar", "/foo/bar/", "/foo/bar/baz"],
+      "answer": [0]
+    },
+    "explanation": "Prefix matching works element by element on the path split by /, not on raw strings. /foo/bar matches itself, a trailing slash and sub-paths, but not /foo/barbaz.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/ingress/#examples",
+    "tags": ["paths"]
+  },
+  {
+    "id": "net-create-tls-secret",
+    "domain": "networking",
+    "topic": "ingress",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Create a TLS Secret named shop-tls from the certificate shop.crt and key shop.key, for use by an Ingress.",
+    "data": {
+      "answers": ["kubectl create secret tls shop-tls --cert=shop.crt --key=shop.key"],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["kubectl create secret <type> ..."],
+    "explanation": "kubectl create secret tls makes a Secret of type kubernetes.io/tls with the keys tls.crt and tls.key, which is what an Ingress tls entry expects.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_tls/"
+  },
+  {
+    "id": "net-create-ingress-tls",
+    "domain": "networking",
+    "topic": "ingress",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "Create an Ingress named secure-shop with class nginx that sends every path under shop.example.com to the Service shop on port 80 and terminates TLS with the Secret shop-tls.",
+    "data": {
+      "answers": [
+        "kubectl create ingress secure-shop --class=nginx --rule=shop.example.com/*=shop:80,tls=shop-tls"
+      ],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["--rule=\"host/path=service:port,tls=secret\""],
+    "explanation": "Appending ,tls=<secret> to a rule adds a tls entry for that host using the Secret. The path /* becomes a Prefix match on /, so it catches every path.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_ingress/"
+  },
+  {
+    "id": "net-ingressclass-default",
+    "domain": "networking",
+    "topic": "ingress",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "How do you make an IngressClass the default for Ingresses that don't set ingressClassName?",
+    "data": {
+      "choices": [
+        "Annotate it with ingressclass.kubernetes.io/is-default-class: \"true\"",
+        "Set spec.default: true on the IngressClass",
+        "Add the annotation kubernetes.io/ingress.class to each Ingress",
+        "Name the IngressClass default"
+      ],
+      "answer": [0]
+    },
+    "explanation": "The is-default-class annotation assigns that class to new Ingresses without ingressClassName. If more than one class is marked default, the admission controller rejects such Ingresses. kubernetes.io/ingress.class is the old, deprecated annotation.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/ingress/#default-ingress-class"
+  },
+  {
+    "id": "net-ingress-tls-order",
+    "domain": "networking",
+    "topic": "ingress",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "Put the steps to serve https://shop.example.com through an existing Ingress in order.",
+    "data": {
+      "steps": [
+        "Obtain a certificate and private key for shop.example.com",
+        "Create a kubernetes.io/tls Secret from them in the Ingress's namespace",
+        "Add a tls entry to the Ingress listing shop.example.com and the Secret's name",
+        "The Ingress controller terminates TLS on port 443 and forwards plain HTTP to the Service"
+      ]
+    },
+    "explanation": "Ingress supports TLS on port 443 only and terminates it at the ingress point, so traffic to the Service is plaintext. The hosts in tls must match the hosts in the rules.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/ingress/#tls"
+  },
+  {
+    "id": "net-gw-setup-order",
+    "domain": "networking",
+    "topic": "gateway-api",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "Put the steps to expose the Service store through Gateway API in order.",
+    "data": {
+      "steps": [
+        "Install the Gateway API CRDs and a Gateway controller",
+        "Make sure a GatewayClass exists whose controllerName matches that controller",
+        "Create a Gateway that names the GatewayClass and defines a listener",
+        "Create an HTTPRoute whose parentRefs point to the Gateway and whose backendRefs point to store",
+        "Send a request to the Gateway's address with a matching Host header"
+      ]
+    },
+    "explanation": "Gateway API is an add-on of CRDs, so nothing works until they and an implementation are installed. The chain then runs GatewayClass (infrastructure provider) to Gateway (cluster operator) to HTTPRoute (application developer).",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/gateway/#resource-model"
+  },
+  {
+    "id": "net-gw-apiversion",
+    "domain": "networking",
+    "topic": "gateway-api",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "apiVersion of GatewayClass, Gateway and HTTPRoute?",
+    "data": {
+      "back": "gateway.networking.k8s.io/v1"
+    },
+    "explanation": "These kinds are GA in Gateway API's standard channel. Ingress lives in networking.k8s.io/v1, so don't mix the two groups up.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/gateway/#resource-model",
+    "tags": ["api-versions"]
+  },
+  {
+    "id": "net-gw-gateway-yaml",
+    "domain": "networking",
+    "topic": "gateway-api",
+    "format": "yaml",
+    "difficulty": 1,
+    "prompt": "Complete this Gateway so it uses the GatewayClass example-class and listens for HTTP on port 80.",
+    "data": {
+      "template": "apiVersion: gateway.networking.k8s.io/v1\nkind: Gateway\nmetadata:\n  name: web-gw\nspec:\n  {{0}}: example-class\n  {{1}}:\n  - name: http\n    protocol: HTTP\n    port: 80",
+      "blanks": [
+        {
+          "answers": ["gatewayClassName"]
+        },
+        {
+          "answers": ["listeners"]
+        }
+      ]
+    },
+    "explanation": "A Gateway names exactly one GatewayClass and defines at least one listener (name, protocol, port and optional hostname). Its address is assigned by the controller unless you request one.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/gateway/#api-kind-gateway"
+  },
+  {
+    "id": "net-gw-httproute-yaml",
+    "domain": "networking",
+    "topic": "gateway-api",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Complete this HTTPRoute so it attaches to the Gateway shared-gw and sends store.example.com traffic to the Service store on port 8080.",
+    "data": {
+      "template": "apiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: store\nspec:\n  {{0}}:\n  - name: shared-gw\n  hostnames:\n  - store.example.com\n  rules:\n  - matches:\n    - path:\n        type: PathPrefix\n        value: /\n    {{1}}:\n    - name: store\n      port: 8080",
+      "blanks": [
+        {
+          "answers": ["parentRefs"]
+        },
+        {
+          "answers": ["backendRefs"]
+        }
+      ]
+    },
+    "explanation": "parentRefs attaches the route to a Gateway (sectionName or port can narrow it to one listener). backendRefs in each rule lists where matching requests go, usually Services.",
+    "docs": "https://gateway-api.sigs.k8s.io/reference/api-types/httproute/#spec"
+  },
+  {
+    "id": "net-gw-weights",
+    "domain": "networking",
+    "topic": "gateway-api",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "An HTTPRoute rule has two backendRefs: app-v1 with weight 3 and app-v2 with weight 1. What share of requests goes to app-v2?",
+    "data": {
+      "choices": ["25%", "1%", "33%", "50%"],
+      "answer": [0]
+    },
+    "hints": ["Weights are relative to their sum."],
+    "explanation": "Each backend receives weight / sum of weights, here 1/4. Weights are not percentages and need not add up to 100; an unset weight is 1 and a weight of 0 gets no traffic.",
+    "docs": "https://gateway-api.sigs.k8s.io/guides/traffic-splitting/"
+  },
+  {
+    "id": "net-gw-allowedroutes",
+    "domain": "networking",
+    "topic": "gateway-api",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "This shared Gateway lives in infra-ns. Complete the listener so only HTTPRoutes from namespaces labelled shared-gateway-access: \"true\" can attach.",
+    "data": {
+      "template": "apiVersion: gateway.networking.k8s.io/v1\nkind: Gateway\nmetadata:\n  name: shared-gateway\n  namespace: infra-ns\nspec:\n  gatewayClassName: shared-gateway-class\n  listeners:\n  - name: http\n    protocol: HTTP\n    port: 80\n    allowedRoutes:\n      namespaces:\n        from: {{0}}\n        selector:\n          matchLabels:\n            shared-gateway-access: \"true\"",
+      "blanks": [
+        {
+          "answers": ["Selector"]
+        }
+      ]
+    },
+    "explanation": "allowedRoutes.namespaces.from takes Same, All or Selector, and the default is Same: only Routes in the Gateway's own namespace can attach. Selector admits Routes from namespaces whose labels match.",
+    "docs": "https://gateway-api.sigs.k8s.io/guides/multiple-ns/#shared-gateway"
+  },
+  {
+    "id": "net-gw-matches-or",
+    "domain": "networking",
+    "topic": "gateway-api",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "One HTTPRoute rule has two matches: (1) path prefix /foo AND header version: 2, (2) path prefix /v2/foo. Which request matches the rule?",
+    "data": {
+      "choices": [
+        "GET /v2/foo with no extra headers",
+        "GET /foo with no extra headers",
+        "GET /bar with header version: 2",
+        "GET /foo with header version: 1"
+      ],
+      "answer": [0]
+    },
+    "explanation": "Separate entries under matches are ORed, while the conditions inside one entry are ANDed. A rule with no matches at all matches every request (prefix /).",
+    "docs": "https://gateway-api.sigs.k8s.io/reference/api-types/httproute/#matches"
+  },
+  {
+    "id": "net-gw-redirect-filter",
+    "domain": "networking",
+    "topic": "gateway-api",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "Complete this HTTPRoute rule so it permanently redirects plain-HTTP requests to HTTPS.",
+    "data": {
+      "template": "apiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: http-to-https\nspec:\n  parentRefs:\n  - name: web-gw\n    sectionName: http\n  rules:\n  - filters:\n    - type: {{0}}\n      requestRedirect:\n        scheme: {{1}}\n        statusCode: 301",
+      "blanks": [
+        {
+          "answers": ["RequestRedirect"]
+        },
+        {
+          "answers": ["https"]
+        }
+      ]
+    },
+    "explanation": "A RequestRedirect filter answers with a 3xx and a new Location instead of forwarding, so the rule needs no backendRefs. statusCode defaults to 302; a RequestRedirect cannot be combined with URLRewrite in the same rule.",
+    "docs": "https://gateway-api.sigs.k8s.io/guides/http-redirect-rewrite/#http-to-https-redirects"
+  },
+  {
+    "id": "net-gw-vs-ingress",
+    "domain": "networking",
+    "topic": "gateway-api",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "Which statement about Gateway API compared with Ingress is true?",
+    "data": {
+      "choices": [
+        "Gateway API is installed as CRDs and splits configuration across roles (GatewayClass, Gateway, Routes)",
+        "Gateway API is compiled into the kube-apiserver, while Ingress needs CRDs",
+        "Ingress is scheduled for removal from Kubernetes",
+        "Gateway API only handles HTTP and cannot route gRPC"
+      ],
+      "answer": [0]
+    },
+    "explanation": "Gateway API is an add-on of custom resources with a role-oriented design, and supports things like header matching and traffic weighting that Ingress could only do with controller annotations. Ingress is frozen but not being removed.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/gateway/#design-principles"
+  },
+  {
+    "id": "net-gw-describe-httproute",
+    "domain": "networking",
+    "topic": "gateway-api",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Check the status conditions (such as Accepted and ResolvedRefs) of the HTTPRoute store in namespace shop.",
+    "data": {
+      "answers": [
+        "kubectl describe httproute store -n shop",
+        "kubectl get httproute store -n shop -o yaml"
+      ]
+    },
+    "explanation": "The controller reports per-parent status on the route: Accepted says whether the Gateway took the route, and ResolvedRefs whether its backendRefs could be resolved.",
+    "docs": "https://gateway-api.sigs.k8s.io/reference/api-types/httproute/#parents"
   }
 ]

@@ -12,12 +12,24 @@
  *  5. Flag order is ignored; positional argument order is kept.
  *  6. Flags listed in `ignoreFlags` are dropped, for flags a question tolerates
  *     but doesn't require (e.g. `--dry-run`, `--output`).
+ *  7. Set-valued kubectl flags are merged and sorted, so `--verb=list,get` equals
+ *     `--verb=get --verb=list`. Comma lists of resource types are sorted too
+ *     (`get pvc,pv` = `get pv,pvc`).
+ *  8. JSON flag values (`--patch`) are compared as parsed JSON, ignoring spacing.
+ *  9. For kubectl, a trailing `/` on a directory path is ignored
+ *     (`apply -k overlays/prod/` = `apply -k overlays/prod`).
+ * 10. A boolean flag set to `=true` equals the bare flag (`--previous=true`).
+ * 11. A short value flag may carry its value attached (`-oyaml`, `-ojsonpath=...`).
+ * 12. systemd unit names drop a `.service` suffix (`kubelet.service` = `kubelet`).
  *
  * Pipelines (`a | b`, `a && b`, `a > file`) are normalized segment by segment.
  */
 import {
   GENERIC_FLAGS,
+  KUBECTL_JSON_VALUE_FLAGS,
+  KUBECTL_PATH_VALUE_FLAGS,
   KUBECTL_RESOURCE_VALUE_FLAGS,
+  KUBECTL_SET_VALUE_FLAGS,
   KUBECTL_SPLIT_TYPE_NAME_VERBS,
   PROGRAM_ALIASES,
   PROGRAM_FLAGS,
@@ -48,6 +60,14 @@ export interface NormalizeOptions {
 }
 
 const ENV_ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/
+
+/** Programs whose unit arguments may be written with or without `.service`. */
+const SYSTEMD_PROGRAMS: ReadonlySet<string> = new Set(['systemctl', 'journalctl'])
+
+/** `kubelet.service` → `kubelet` (also inside `--unit=kubelet.service`). */
+function stripServiceSuffix(word: string): string {
+  return word.replace(/\.service$/, '')
+}
 
 /**
  * Normalizes a command line.
@@ -116,7 +136,7 @@ function normalizeSegment(words: string[], ignore: ReadonlySet<string>): Normali
       if (value === undefined && !table.boolean.has(name) && isValueWord(words[i])) {
         value = words[i++]
       }
-      flags.push(formatFlag(name, value, isKubectl))
+      flags.push(formatFlag(name, value, isKubectl, table.boolean))
       continue
     }
 
@@ -126,11 +146,25 @@ function normalizeSegment(words: string[], ignore: ReadonlySet<string>): Normali
       const letters = word.slice(1)
       const shortMap = { ...table.short, ...(verb ? table.shortByVerb?.[verb] : undefined) }
 
+      // `-oyaml` / `-ojsonpath={...}`: a known value flag with its value attached.
+      const firstLong = shortMap[letters[0]!]
+      if (letters.length > 1 && firstLong && !table.boolean.has(firstLong)) {
+        const attached = letters.slice(1).replace(/^=/, '')
+        flags.push(formatShortFlag(shortMap, letters[0]!, attached, isKubectl, table.boolean))
+        continue
+      }
+
       const eq = letters.indexOf('=')
       if (eq !== -1) {
         // `-o=yaml` style.
         flags.push(
-          formatShortFlag(shortMap, letters.slice(0, eq), letters.slice(eq + 1), isKubectl),
+          formatShortFlag(
+            shortMap,
+            letters.slice(0, eq),
+            letters.slice(eq + 1),
+            isKubectl,
+            table.boolean,
+          ),
         )
         continue
       }
@@ -142,7 +176,13 @@ function normalizeSegment(words: string[], ignore: ReadonlySet<string>): Normali
         // Only the last letter of a bundle may take a value from the next word.
         const takesValue = isLast && !table.boolean.has(name) && isValueWord(words[i])
         flags.push(
-          formatShortFlag(shortMap, letter, takesValue ? words[i++] : undefined, isKubectl),
+          formatShortFlag(
+            shortMap,
+            letter,
+            takesValue ? words[i++] : undefined,
+            isKubectl,
+            table.boolean,
+          ),
         )
       }
       continue
@@ -151,10 +191,42 @@ function normalizeSegment(words: string[], ignore: ReadonlySet<string>): Normali
     positionals.push(word)
   }
 
-  const finalPositionals = isKubectl ? normalizeKubectlPositionals(positionals) : positionals
-  const finalFlags = flags.filter((f) => !ignore.has(flagName(f))).sort()
+  const systemd = SYSTEMD_PROGRAMS.has(program)
+  const finalPositionals = isKubectl
+    ? normalizeKubectlPositionals(positionals)
+    : systemd
+      ? positionals.map(stripServiceSuffix)
+      : positionals
+  const merged = isKubectl
+    ? mergeSetValueFlags(flags)
+    : systemd
+      ? flags.map((f) => (flagName(f) === 'unit' ? stripServiceSuffix(f) : f))
+      : flags
+  const finalFlags = merged.filter((f) => !ignore.has(flagName(f))).sort()
 
   return { env: env.sort(), program, positionals: finalPositionals, flags: finalFlags }
+}
+
+/**
+ * Merges every occurrence of a set-valued flag (see KUBECTL_SET_VALUE_FLAGS)
+ * into a single flag whose comma list is de-duplicated and sorted.
+ */
+function mergeSetValueFlags(flags: string[]): string[] {
+  const values = new Map<string, Set<string>>()
+  const rest: string[] = []
+  for (const flag of flags) {
+    const name = flagName(flag)
+    const eq = flag.indexOf('=')
+    if (!KUBECTL_SET_VALUE_FLAGS.has(name) || eq === -1) {
+      rest.push(flag)
+      continue
+    }
+    const set = values.get(name) ?? new Set<string>()
+    for (const v of flag.slice(eq + 1).split(',')) if (v) set.add(v)
+    values.set(name, set)
+  }
+  for (const [name, set] of values) rest.push(`--${name}=${[...set].sort().join(',')}`)
+  return rest
 }
 
 /** A word can be a flag value if it exists and is not itself a flag. A lone `-` (stdin) is a value. */
@@ -168,11 +240,32 @@ function isNumeric(word: string): boolean {
 }
 
 /** Formats a flag canonically, normalizing resource-type values for kubectl. */
-function formatFlag(name: string, value: string | undefined, isKubectl: boolean): string {
-  if (value === undefined) return `--${name}`
-  const v =
-    isKubectl && KUBECTL_RESOURCE_VALUE_FLAGS.has(name) ? canonicalResourceList(value) : value
+function formatFlag(
+  name: string,
+  value: string | undefined,
+  isKubectl: boolean,
+  booleans: ReadonlySet<string>,
+): string {
+  if (value === undefined || (value === 'true' && booleans.has(name))) return `--${name}`
+  let v = value
+  if (isKubectl && KUBECTL_RESOURCE_VALUE_FLAGS.has(name)) v = canonicalResourceList(value)
+  else if (isKubectl && KUBECTL_JSON_VALUE_FLAGS.has(name)) v = canonicalJson(value)
+  else if (isKubectl && KUBECTL_PATH_VALUE_FLAGS.has(name)) v = stripTrailingSlash(value)
   return `--${name}=${v}`
+}
+
+/** `overlays/prod/` → `overlays/prod`; a bare `/` stays. */
+function stripTrailingSlash(path: string): string {
+  return path.length > 1 && path.endsWith('/') ? path.replace(/\/+$/, '') || '/' : path
+}
+
+/** Re-serializes JSON without whitespace; anything that isn't JSON (e.g. YAML) is kept as typed. */
+function canonicalJson(value: string): string {
+  try {
+    return JSON.stringify(JSON.parse(value))
+  } catch {
+    return value
+  }
 }
 
 /**
@@ -184,9 +277,10 @@ function formatShortFlag(
   letter: string,
   value: string | undefined,
   isKubectl: boolean,
+  booleans: ReadonlySet<string>,
 ): string {
   const long = shortMap[letter]
-  if (long) return formatFlag(long, value, isKubectl)
+  if (long) return formatFlag(long, value, isKubectl, booleans)
   return value === undefined ? `-${letter}` : `-${letter}=${value}`
 }
 
@@ -224,16 +318,20 @@ function normalizeKubectlPositionals(positionals: string[]): string[] {
         return
       }
     }
-    out.push(canonicalResourceList(word))
+    // Directory arguments, e.g. `kubectl kustomize overlays/prod/`.
+    out.push(canonicalResourceList(stripTrailingSlash(word)))
   })
   return out
 }
 
-/** `po,deploy` → `pods,deployments`. Words that aren't all resource types are returned unchanged. */
+/**
+ * `deploy,po` → `deployments,pods` (canonical and sorted, since kubectl treats
+ * the list as a set). Words that aren't all resource types are returned unchanged.
+ */
 function canonicalResourceList(word: string): string {
   const parts = word.split(',')
   const mapped = parts.map((p) => RESOURCE_CANONICAL.get(p))
-  return mapped.every((m) => m !== undefined) ? mapped.join(',') : word
+  return mapped.every((m) => m !== undefined) ? [...mapped].sort().join(',') : word
 }
 
 /** Flat token list used for diffs and display: env, program, positionals, flags, ops. */

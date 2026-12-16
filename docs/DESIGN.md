@@ -1,6 +1,6 @@
 # Kubeward — Design Spec (v1 / MVP)
 
-> Status: **DRAFT, awaiting approval.** Built from the answers in
+> Status: **Approved.** Built from the answers in
 > [REQUIREMENTS_QUESTIONS.md](REQUIREMENTS_QUESTIONS.md). Nothing is built until this is approved.
 
 ## 1. Concept
@@ -123,7 +123,10 @@ accepted answer with a **diff** (missing or extra tokens highlighted).
   (Services, Ingress, Gateway API, NetworkPolicy, CoreDNS), storage, scheduling, troubleshooting
   (kubelet/systemd/journalctl, crictl), Helm, Kustomize, CRDs/operators, and exam-environment tips.
 - **Target:** the current CKA curriculum and Kubernetes version, checked against the official
-  curriculum and kubernetes.io before any content is written.
+  curriculum and kubernetes.io before any content is written. M5 used the CNCF curriculum
+  (github.com/cncf/curriculum, `CKA_Curriculum.pdf`, last updated 2026-12-10) and current
+  docs for Kubernetes v1.35 and later. Facts that differ by setup name the setup (e.g. "on a
+  kubeadm cluster"), and deprecated features are never right answers.
 - **Authorship:** I write it from scratch. Nothing is copied from paid courses or exam dumps. You review it.
 - **Format:** one JSON file per domain under `src/content/`. Each item looks like this:
 
@@ -143,6 +146,8 @@ accepted answer with a **diff** (missing or extra tokens highlighted).
 }
 ```
 
+- **Authoring helpers:** `npm run try:command -- <id> "<input>"` checks a typed command the way
+  the game does, and `npm run check:links` confirms every docs page still resolves.
 - **Validation:** a `npm run validate:content` script checks every item against a **Zod**
   schema, and fails on duplicate IDs, missing explanations or docs links, and bad answer
   indexes. It runs in CI.
