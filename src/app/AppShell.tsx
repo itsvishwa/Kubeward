@@ -1,8 +1,8 @@
 /**
  * AppShell: the persistent frame around every screen.
  *
- * - Top bar: logo, main navigation (desktop), sound and theme toggles.
- * - Bottom tab bar on small screens, because thumbs reach the bottom more easily.
+ * - Top bar: logo, main navigation, sound and theme toggles.
+ *   Large screens only: ScreenSizeGate blocks small screens, so there is no mobile nav.
  * - A "skip to content" link for keyboard and screen-reader users.
  * - Animates page changes (Motion honours "reduce motion" through MotionConfig in main.tsx).
  */
@@ -31,7 +31,7 @@ interface NavItem {
   icon: ReactNode
 }
 
-/** Main destinations. Order here is the order shown in both nav bars. */
+/** Main destinations, in nav-bar order. */
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Map', icon: <MapIcon /> },
   { to: '/practice', label: 'Practice', icon: <TargetIcon /> },
@@ -62,12 +62,12 @@ export function AppShell() {
       </a>
 
       <header className="border-line/60 bg-bg-raised/70 sticky top-0 z-40 border-b backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-8">
           <NavLink to="/" aria-label="Kubeward home" className="rounded-lg">
             <Logo />
           </NavLink>
 
-          <nav aria-label="Main" className="hidden flex-1 md:block">
+          <nav aria-label="Main" className="flex-1">
             <ul className="flex gap-1">
               {NAV_ITEMS.map((item) => (
                 <li key={item.to}>
@@ -106,43 +106,18 @@ export function AppShell() {
         </div>
       </header>
 
-      {/* Bottom padding on mobile leaves room for the fixed tab bar. */}
-      <main id="main" tabIndex={-1} className="flex-1 px-4 pt-8 pb-28 outline-none md:pb-12">
+      <main id="main" tabIndex={-1} className="flex-1 px-8 pt-10 pb-16 outline-none">
         <motion.div
           // Re-keying on the path replays the entrance animation for every screen.
           key={location.pathname}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="mx-auto max-w-6xl"
+          className="mx-auto max-w-7xl"
         >
           <Outlet />
         </motion.div>
       </main>
-
-      <nav
-        aria-label="Main"
-        className="border-line/60 bg-bg-raised/90 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
-      >
-        <ul className="grid grid-cols-5">
-          {NAV_ITEMS.map((item) => (
-            <li key={item.to}>
-              <NavLink
-                to={item.to}
-                end={item.to === '/'}
-                className={({ isActive }) =>
-                  `flex flex-col items-center gap-1 py-2.5 text-[11px] ${
-                    isActive ? 'text-accent' : 'text-muted'
-                  }`
-                }
-              >
-                {item.icon}
-                {item.label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
     </div>
   )
 }

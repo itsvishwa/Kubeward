@@ -14,7 +14,9 @@ by heart: commands, flags, paths, ports, YAML fields and procedures.
 - **Player:** anyone preparing for the CKA who already knows the basics (Pod, Deployment, Service).
   The game drills recall and exam speed rather than teaching from zero.
 - **Language:** English only.
-- **Platform:** online web app (SPA). Desktop first, fully playable on mobile. Not a PWA, no offline mode.
+- **Platform:** online web app (SPA) for **large screens only** (≥ 1024px wide). Smaller screens
+  get a "please use a larger screen" message instead of the game (changed 2026-12-16; replaces
+  the original "playable on mobile" answer to Q4.3). Not a PWA, no offline mode.
 
 ## 2. The world map (Campaign hub)
 
@@ -47,9 +49,6 @@ follows its exam weight.
 | **Flashcard**       | Flip, then rate yourself (Again / Hard / Good / Easy) | "Static Pod manifest directory?"                              |
 
 Next release: **Match pairs**, **Spot the bug**.
-
-On mobile, command questions appear less often, and practice mode can turn them into multiple
-choice (accuracy still counts).
 
 ### 3.1 Checking typed commands
 
@@ -234,7 +233,7 @@ merged into `main` after your OK.
 | M3  | **Gameplay**        | The 5 question components, level runner, boss mode, hints, feedback and explanations                                       |
 | M4  | **Meta-game**       | World map, campaign unlocks, practice + review modes, XP/ranks/badges/streaks, persistence + export/import                 |
 | M5  | **Content**         | ~300 items across the 5 domains, checked against the current curriculum and docs. Your review                              |
-| M6  | **Polish and ship** | Knowledge dashboard, SFX, animations, accessibility pass, mobile pass, Vercel deploy                                       |
+| M6  | **Polish and ship** | Knowledge dashboard, SFX, animations, accessibility pass, Vercel deploy                                                    |
 
 To give you something playable early, M3 ships with ~20 sample items.
 

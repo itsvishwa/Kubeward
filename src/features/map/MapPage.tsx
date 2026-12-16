@@ -16,7 +16,7 @@ export function MapPage() {
         <p className="text-accent font-mono text-xs tracking-widest uppercase">
           kubectl get regions
         </p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">
+        <h1 className="mt-3 text-5xl font-semibold tracking-tight">
           Keep the cluster{' '}
           <span className="from-accent to-accent-2 bg-gradient-to-r bg-clip-text text-transparent">
             alive.
@@ -28,7 +28,7 @@ export function MapPage() {
         </p>
       </section>
 
-      <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Regions">
+      <ul className="mt-10 grid grid-cols-3 gap-5" aria-label="Regions">
         {REGIONS.map((region, index) => (
           <motion.li
             key={region.id}
