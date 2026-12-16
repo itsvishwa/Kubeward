@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Kubeward mark: a ward shield holding a compass star. -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4fd1e8"/>
+      <stop offset="1" stop-color="#8b7bff"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 4 54 12v18c0 14-9.5 24.5-22 30C19.5 54.5 10 44 10 30V12Z" fill="#0c1430" stroke="url(#g)" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M32 17 35.5 28.5 47 32 35.5 35.5 32 47 28.5 35.5 17 32 28.5 28.5Z" fill="url(#g)"/>
+</svg>

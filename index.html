@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Kubeward: a game for memorizing and self-testing the knowledge you need for the CKA exam."
+    />
+    <meta name="theme-color" content="#060a1a" />
+    <title>Kubeward</title>
+    <script>
+      // Apply the saved theme before first paint so light-mode users never see a dark flash.
+      // Must stay in sync with the persist key in src/store/settingsStore.ts.
+      try {
+        var saved = JSON.parse(localStorage.getItem('kubeward:settings') || 'null')
+        if (saved && saved.state && saved.state.theme === 'light') {
+          document.documentElement.dataset.theme = 'light'
+        }
+      } catch (_) {
+        /* ignore corrupt storage; default theme is dark */
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

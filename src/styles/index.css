@@ -1,0 +1,160 @@
+/**
+ * Global styles and design tokens for Kubeward.
+ *
+ * Colors are defined once as CSS variables per theme ([data-theme] on <html>),
+ * then exposed to Tailwind through @theme so utilities like `bg-surface` or
+ * `text-accent/70` work in both themes without `dark:` variants everywhere.
+ */
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+
+/* ---------- Theme palettes ---------- */
+
+/* Dark "space-ocean" is the default theme. */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #060a1a; /* the abyss behind everything */
+  --bg-raised: #0b1230; /* header / nav bars */
+  --surface: #0f1938; /* panels and cards */
+  --surface-2: #16224a; /* hovered / nested surfaces */
+  --line: #24305c; /* borders and dividers */
+  --text: #e6ecff;
+  --muted: #8d99c8;
+  --accent: #4fd1e8; /* bioluminescent cyan: primary actions, focus */
+  --accent-2: #8b7bff; /* nebula violet: secondary highlights */
+  --success: #3ddc97;
+  --danger: #ff6b7a;
+  --warning: #ffc861;
+  --terminal: #03060f;
+  --glow-strength: 1;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #eef2fc;
+  --bg-raised: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f2f5fd;
+  --line: #d3dbf0;
+  --text: #0d1533;
+  --muted: #56618c;
+  --accent: #0b84a5;
+  --accent-2: #5b4de0;
+  --success: #11865a;
+  --danger: #cc3047;
+  --warning: #a86a12;
+  /* The terminal stays dark in both themes, like a real terminal. */
+  --terminal: #0b1023;
+  --glow-strength: 0.35;
+}
+
+/* ---------- Tailwind tokens ---------- */
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-raised: var(--bg-raised);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-terminal: var(--terminal);
+
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', monospace;
+}
+
+/* ---------- Base ---------- */
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  /* One consistent, highly visible focus ring for keyboard players. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 35%, transparent);
+  }
+}
+
+/* ---------- Ambient background ---------- */
+
+/*
+ * Deep-space backdrop: two soft nebula glows plus three layers of tiny "stars"
+ * drawn with repeating radial gradients (no images to load).
+ */
+.starfield {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      60rem 40rem at 15% -10%,
+      color-mix(in oklab, var(--accent-2) calc(22% * var(--glow-strength)), transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50rem 35rem at 110% 110%,
+      color-mix(in oklab, var(--accent) calc(18% * var(--glow-strength)), transparent),
+      transparent 70%
+    ),
+    var(--bg);
+}
+
+.starfield::before,
+.starfield::after {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  opacity: calc(0.7 * var(--glow-strength));
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, var(--text), transparent),
+    radial-gradient(1px 1px at 120px 80px, var(--muted), transparent),
+    radial-gradient(1.5px 1.5px at 200px 160px, var(--accent), transparent);
+  background-size: 240px 200px;
+  animation: drift 160s linear infinite;
+}
+
+.starfield::after {
+  background-size: 380px 330px;
+  opacity: calc(0.45 * var(--glow-strength));
+  animation-duration: 260s;
+}
+
+@keyframes drift {
+  to {
+    transform: translate3d(240px, 200px, 0);
+  }
+}
+
+/* Respect the OS "reduce motion" setting for all CSS animation. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

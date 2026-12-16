@@ -1,0 +1,34 @@
+/**
+ * Route table. Every screen renders inside AppShell.
+ *
+ * The router is created once at module load (not inside the component) so it
+ * survives re-renders. Unknown paths fall through to NotFound; on Vercel,
+ * vercel.json rewrites every path to index.html so deep links work.
+ */
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import { MapPage } from '@/features/map/MapPage'
+import { PracticePage } from '@/features/practice/PracticePage'
+import { ReviewPage } from '@/features/practice/ReviewPage'
+import { ProfilePage } from '@/features/profile/ProfilePage'
+import { StatsPage } from '@/features/stats/StatsPage'
+import { AppShell } from './AppShell'
+import { NotFound } from './NotFound'
+
+const router = createBrowserRouter([
+  {
+    element: <AppShell />,
+    errorElement: <NotFound />,
+    children: [
+      { path: '/', element: <MapPage /> },
+      { path: '/practice', element: <PracticePage /> },
+      { path: '/review', element: <ReviewPage /> },
+      { path: '/stats', element: <StatsPage /> },
+      { path: '/profile', element: <ProfilePage /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+])
+
+export function AppRouter() {
+  return <RouterProvider router={router} />
+}
