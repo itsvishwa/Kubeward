@@ -7,6 +7,7 @@ import { motion } from 'motion/react'
 import { Link } from 'react-router'
 import { getRegion } from '@/content/regions'
 import { getBadge } from '@/engine/badges'
+import { BadgeMedal } from '@/ui/BadgeMedal'
 import type { Outcome, SessionRewards, SessionSummary } from '@/engine/progress'
 import { parSecondsFor } from '@/engine/scoring'
 import { formatClock } from '@/lib/useActiveTimer'
@@ -177,31 +178,59 @@ export function ResultScreen({
 
 /** Celebrates what this session earned: rank-up, unlocked regions, new badges. */
 function Rewards({ rewards }: { rewards: SessionRewards }) {
-  const items: { icon: string; text: string }[] = []
-  if (rewards.rankUp) items.push({ icon: '🎖️', text: `Promoted to ${rewards.rankUp}` })
+  const pills: { icon: string; text: string }[] = []
+  if (rewards.rankUp) pills.push({ icon: '🎖️', text: `Promoted to ${rewards.rankUp}` })
   for (const id of rewards.unlockedRegions) {
-    items.push({ icon: '🗺️', text: `${getRegion(id).name} unlocked` })
+    pills.push({ icon: '🗺️', text: `${getRegion(id).name} unlocked` })
   }
-  for (const id of rewards.newBadges) {
-    const badge = getBadge(id)
-    items.push({ icon: badge.icon, text: `Badge: ${badge.name}` })
-  }
-  if (items.length === 0) return null
+  if (pills.length === 0 && rewards.newBadges.length === 0) return null
 
   return (
-    <ul className="mt-6 flex flex-wrap justify-center gap-2" aria-label="Rewards">
-      {items.map((item, i) => (
-        <motion.li
-          key={item.text}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 + 0.1 * i }}
-          className="border-accent/40 bg-accent/10 rounded-full border px-3 py-1.5 text-sm"
-        >
-          <span aria-hidden="true">{item.icon}</span> {item.text}
-        </motion.li>
-      ))}
-    </ul>
+    <div className="mt-6 flex flex-col items-center gap-4">
+      {pills.length > 0 && (
+        <ul className="flex flex-wrap justify-center gap-2" aria-label="Rewards">
+          {pills.map((item, i) => (
+            <motion.li
+              key={item.text}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 + 0.1 * i }}
+              className="border-accent/40 bg-accent/10 rounded-full border px-3 py-1.5 text-sm"
+            >
+              <span aria-hidden="true">{item.icon}</span> {item.text}
+            </motion.li>
+          ))}
+        </ul>
+      )}
+      {rewards.newBadges.length > 0 && (
+        <ul className="flex flex-wrap justify-center gap-3" aria-label="New badges">
+          {rewards.newBadges.map((id, i) => {
+            const badge = getBadge(id)
+            return (
+              <motion.li
+                key={id}
+                // Pops in after the headline, one badge after another.
+                initial={{ opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.7 + 0.15 * i, type: 'spring', stiffness: 260, damping: 16 }}
+                className="border-warning/50 bg-surface-2/80 rounded-2xl border px-5 py-3 text-left shadow-[0_0_24px_-8px_var(--warning)]"
+              >
+                <p className="text-warning text-center text-xs font-bold tracking-widest uppercase">
+                  New badge earned!
+                </p>
+                <div className="mt-2 flex items-center gap-3">
+                  <BadgeMedal id={id} earned size={44} />
+                  <div>
+                    <p className="font-semibold">{badge.name}</p>
+                    <p className="text-muted text-xs">{badge.description}</p>
+                  </div>
+                </div>
+              </motion.li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
   )
 }
 

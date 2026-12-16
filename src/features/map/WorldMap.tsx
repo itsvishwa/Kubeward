@@ -1,30 +1,24 @@
 /**
- * WorldMap: the illustrated sea chart of the five regions.
+ * WorldMap: the sea chart of the five regions.
  *
- * Pure SVG (no image assets): a soft nebula backdrop, dashed sailing routes
- * between regions, and one glowing "island" per region with its stars earned.
- * Islands are real buttons, so the map works with the keyboard and screen readers.
+ * Layers, back to front:
+ *   1. the chart background (CSS `.sea-chart`: deep water, nebula glow, grid, stars),
+ *   2. an SVG overlay with dashed sailing routes and two ships,
+ *   3. one island painting per region (src/assets/islands, with a drawn
+ *      placeholder if one is missing), which gets a glowing ring when selected,
+ *   4. one label per region: a mastery ring, name, stars and boss. The label is
+ *      the real button, so the map works with the keyboard and screen readers.
+ *
+ * Everything is placed in percentages of a 16:10 box, so the chart scales as one.
+ * The chart always uses the dark palette (data-theme="dark"), like a night sea,
+ * because the island art is painted for it.
  */
 import { motion } from 'motion/react'
+import type { CSSProperties } from 'react'
 import type { DomainId, Region } from '@/content/regions'
-
-/** Island positions on the 1000×600 chart. Map order follows the routes. */
-const POSITIONS: Record<DomainId, { x: number; y: number }> = {
-  architecture: { x: 170, y: 170 },
-  workloads: { x: 480, y: 110 },
-  networking: { x: 820, y: 190 },
-  storage: { x: 720, y: 450 },
-  troubleshooting: { x: 330, y: 440 },
-}
-
-/** Sailing routes drawn between islands (purely decorative). */
-const ROUTES: [DomainId, DomainId][] = [
-  ['architecture', 'workloads'],
-  ['workloads', 'networking'],
-  ['networking', 'storage'],
-  ['storage', 'troubleshooting'],
-  ['troubleshooting', 'architecture'],
-]
+import { AnchorIcon, LockIcon } from '@/ui/icons'
+import { Ring } from '@/ui/Ring'
+import { islandImage } from './islandArt'
 
 export interface IslandState {
   region: Region
@@ -41,91 +35,124 @@ interface WorldMapProps {
   onSelect: (id: DomainId) => void
 }
 
+/**
+ * Where each region sits, in % of the chart: the island's centre and width,
+ * and the top-left corner of its label.
+ */
+const LAYOUT: Record<
+  DomainId,
+  { island: { x: number; y: number; w: number }; label: { x: number; y: number } }
+> = {
+  architecture: { island: { x: 20, y: 23, w: 19 }, label: { x: 7, y: 39 } },
+  workloads: { island: { x: 76, y: 20, w: 23 }, label: { x: 65, y: 37 } },
+  networking: { island: { x: 49, y: 45, w: 21 }, label: { x: 39.5, y: 61 } },
+  storage: { island: { x: 22, y: 70, w: 17 }, label: { x: 13, y: 84 } },
+  troubleshooting: { island: { x: 78, y: 68, w: 21 }, label: { x: 66, y: 84 } },
+}
+
+/**
+ * Sailing routes: from one island's edge to the next, in chart % (x of the
+ * width, y of the height), with how far the curve bows sideways (in overlay
+ * units) and whether a ship sails on it. Purely decorative.
+ */
+interface Route {
+  from: DomainId
+  to: DomainId
+  start: [number, number]
+  end: [number, number]
+  bend: number
+  ship?: boolean
+}
+
+const ROUTES: Route[] = [
+  {
+    from: 'architecture',
+    to: 'workloads',
+    start: [30, 29],
+    end: [64.5, 21],
+    bend: -60,
+    ship: true,
+  },
+  { from: 'workloads', to: 'networking', start: [67, 33], end: [59.5, 45], bend: -40 },
+  { from: 'networking', to: 'storage', start: [39, 52], end: [27, 60], bend: 30 },
+  {
+    from: 'storage',
+    to: 'troubleshooting',
+    start: [30.5, 72],
+    end: [67.5, 69],
+    bend: 95,
+    ship: true,
+  },
+]
+
+/** The overlay's coordinate box (16:10, like the chart). */
+const VB = { w: 1600, h: 1000 }
+const toVB = ([x, y]: [number, number]): [number, number] => [(x / 100) * VB.w, (y / 100) * VB.h]
+
+/** A cubic curve from a to b, bowed sideways by `bend`; also its midpoint (for the ship). */
+function routeGeometry(route: Route) {
+  const a = toVB(route.start)
+  const b = toVB(route.end)
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const len = Math.hypot(dx, dy) || 1
+  // Unit normal to the line from a to b.
+  const nx = -dy / len
+  const ny = dx / len
+  const c1: [number, number] = [a[0] + dx / 3 + nx * route.bend, a[1] + dy / 3 + ny * route.bend]
+  const c2: [number, number] = [
+    a[0] + (2 * dx) / 3 + nx * route.bend,
+    a[1] + (2 * dy) / 3 + ny * route.bend,
+  ]
+  // Point at t = 0.5 on the cubic.
+  const mid: [number, number] = [
+    (a[0] + 3 * c1[0] + 3 * c2[0] + b[0]) / 8,
+    (a[1] + 3 * c1[1] + 3 * c2[1] + b[1]) / 8,
+  ]
+  return { a, b, mid, d: `M${a[0]} ${a[1]} C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${b[0]} ${b[1]}` }
+}
+
+const pct = (n: number) => `${n}%`
+
+/** Colour for a region on the chart: its own colour, or slate while locked. */
+const LOCKED_COLOR = '#56618c'
+
 export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
+  const byId = Object.fromEntries(islands.map((i) => [i.region.id, i])) as Record<
+    DomainId,
+    IslandState
+  >
+
   return (
-    <div className="border-line relative overflow-hidden rounded-2xl border">
-      <svg viewBox="0 0 1000 600" className="block w-full" role="presentation">
-        <defs>
-          <radialGradient id="sea" cx="50%" cy="45%" r="75%">
-            <stop offset="0" stopColor="var(--surface-2)" />
-            <stop offset="1" stopColor="var(--bg)" />
-          </radialGradient>
-          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="14" />
-          </filter>
-        </defs>
+    <div
+      data-theme="dark"
+      className="sea-chart border-line text-text relative aspect-[16/10] overflow-hidden rounded-3xl border"
+    >
+      <ChartOverlay byId={byId} />
 
-        <rect width="1000" height="600" fill="url(#sea)" />
+      {islands.map((island, i) => (
+        <IslandArt
+          key={island.region.id}
+          island={island}
+          selected={island.region.id === selected}
+          delay={0.06 * i}
+          onSelect={() => onSelect(island.region.id)}
+        />
+      ))}
 
-        {/* Faint chart grid, like a nautical map. */}
-        <g stroke="var(--line)" strokeOpacity="0.35" strokeWidth="1">
-          {Array.from({ length: 9 }, (_, i) => (
-            <line key={`v${i}`} x1={(i + 1) * 100} y1="0" x2={(i + 1) * 100} y2="600" />
-          ))}
-          {Array.from({ length: 5 }, (_, i) => (
-            <line key={`h${i}`} x1="0" y1={(i + 1) * 100} x2="1000" y2={(i + 1) * 100} />
-          ))}
-        </g>
-
-        {/* Compass rose in the corner. */}
-        <g transform="translate(925 530)" fill="var(--muted)" opacity="0.6">
-          <path d="M0 -34 L6 -6 L34 0 L6 6 L0 34 L-6 6 L-34 0 L-6 -6 Z" />
-          <text y="-42" textAnchor="middle" fontSize="12" fontFamily="var(--font-mono)">
-            N
-          </text>
-        </g>
-
-        {ROUTES.map(([from, to]) => {
-          const a = POSITIONS[from]
-          const b = POSITIONS[to]
-          // Curve each route gently through a point offset from its midpoint.
-          const mx = (a.x + b.x) / 2 + (b.y - a.y) * 0.15
-          const my = (a.y + b.y) / 2 - (b.x - a.x) * 0.15
-          return (
-            <path
-              key={`${from}-${to}`}
-              d={`M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}`}
-              fill="none"
-              stroke="var(--muted)"
-              strokeOpacity="0.45"
-              strokeWidth="2"
-              strokeDasharray="2 10"
-              strokeLinecap="round"
-            />
-          )
-        })}
-
-        {islands.map(({ region, unlocked }) => {
-          const { x, y } = POSITIONS[region.id]
-          return (
-            <circle
-              key={`glow-${region.id}`}
-              cx={x}
-              cy={y}
-              r="58"
-              fill={unlocked ? region.color : 'var(--muted)'}
-              opacity={unlocked ? 0.35 : 0.1}
-              filter="url(#glow)"
-            />
-          )
-        })}
-      </svg>
-
-      {/* Islands are HTML buttons positioned over the SVG, for real focus and labels. */}
       <ul aria-label="Regions">
-        {islands.map((island, i) => (
+        {islands.map((island) => (
           <li
             key={island.region.id}
-            className="absolute -translate-x-1/2 -translate-y-1/2"
+            className="absolute"
             style={{
-              left: `${POSITIONS[island.region.id].x / 10}%`,
-              top: `${POSITIONS[island.region.id].y / 6}%`,
+              left: pct(LAYOUT[island.region.id].label.x),
+              top: pct(LAYOUT[island.region.id].label.y),
             }}
           >
-            <Island
+            <IslandLabel
               island={island}
               selected={island.region.id === selected}
-              delay={0.06 * i}
               onSelect={() => onSelect(island.region.id)}
             />
           </li>
@@ -135,7 +162,93 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
   )
 }
 
-function Island({
+/** Sailing routes and ships. */
+function ChartOverlay({ byId }: { byId: Record<DomainId, IslandState> }) {
+  const routes = ROUTES.map((r) => ({ ...r, ...routeGeometry(r) }))
+  return (
+    <svg
+      viewBox={`0 0 ${VB.w} ${VB.h}`}
+      className="pointer-events-none absolute inset-0 h-full w-full"
+      aria-hidden="true"
+    >
+      <defs>
+        {routes.map(({ from, to, a, b }) => (
+          <linearGradient
+            key={`${from}-${to}`}
+            id={`route-${from}-${to}`}
+            gradientUnits="userSpaceOnUse"
+            x1={a[0]}
+            y1={a[1]}
+            x2={b[0]}
+            y2={b[1]}
+          >
+            <stop offset="0" stopColor={byId[from].region.color} />
+            <stop offset="1" stopColor={byId[to].region.color} />
+          </linearGradient>
+        ))}
+      </defs>
+
+      {routes.map(({ from, to, d, a, b }) => {
+        // A route into a locked region is faded.
+        const open = byId[to].unlocked
+        return (
+          <g key={`${from}-${to}`} opacity={open ? 0.9 : 0.35}>
+            <path
+              d={d}
+              fill="none"
+              stroke={`url(#route-${from}-${to})`}
+              strokeWidth="3"
+              strokeDasharray="10 10"
+              strokeLinecap="round"
+            />
+            {[a, b].map(([x, y], i) => {
+              const color = (i === 0 ? byId[from] : byId[to]).region.color
+              return (
+                <g key={i}>
+                  <circle cx={x} cy={y} r="15" fill={color} opacity="0.22" />
+                  <circle cx={x} cy={y} r="7" fill={color} />
+                </g>
+              )
+            })}
+          </g>
+        )
+      })}
+
+      {routes.map(({ from, to, ship, mid }) =>
+        ship ? (
+          <g key={`ship-${from}-${to}`} transform={`translate(${mid[0]} ${mid[1] + 14})`}>
+            <g className="ship-bob">
+              <Ship />
+            </g>
+          </g>
+        ) : null,
+      )}
+    </svg>
+  )
+}
+
+/** A small sailing ship, about 60 units wide, centred on its waterline. */
+function Ship() {
+  return (
+    <g transform="translate(-30 -40)">
+      <path d="M6 40 L54 40 L46 52 L14 52 Z" fill="#5a3b22" stroke="#2a1a0e" strokeWidth="1.5" />
+      <path d="M30 4 V40" stroke="#2a1a0e" strokeWidth="2.5" />
+      <path d="M31 6 C44 12 46 26 44 36 L31 36 Z" fill="#e9e2cf" />
+      <path d="M29 10 C20 16 18 28 20 36 L29 36 Z" fill="#d6ceb8" />
+      <path d="M30 4 L40 7 L30 10" fill="#ff5d73" />
+      <path
+        d="M0 56 q8 -5 16 0 t16 0 t16 0 t16 0"
+        stroke="#4fd1e8"
+        strokeOpacity="0.5"
+        strokeWidth="2"
+        fill="none"
+      />
+    </g>
+  )
+}
+
+/** The island picture. Clicking it selects the region; the label is the real control. */
+function IslandArt({
   island,
   selected,
   delay,
@@ -146,60 +259,142 @@ function Island({
   delay: number
   onSelect: () => void
 }) {
-  const { region, unlocked, stars, mastery } = island
+  const { region, unlocked } = island
+  const { x, y, w } = LAYOUT[region.id].island
+  const src = islandImage(region.id)
+
   return (
-    <motion.button
-      type="button"
+    <motion.div
+      aria-hidden="true"
       onClick={onSelect}
-      aria-pressed={selected}
-      aria-label={`${region.name}, ${unlocked ? `${stars} of 9 stars, ${Math.round(mastery * 100)}% mastered` : 'locked'}`}
-      initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ delay, duration: 0.3 }}
-      whileHover={{ scale: 1.06 }}
-      className="group flex flex-col items-center gap-2 rounded-2xl p-2"
-      style={{ ['--region' as string]: unlocked ? region.color : 'var(--muted)' }}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay, duration: 0.4 }}
+      className="absolute aspect-square cursor-pointer"
+      style={
+        {
+          left: pct(x - w / 2),
+          // 16:10 chart, square island box: its height is 1.6 × its width in chart %.
+          top: pct(y - w * 0.8),
+          width: pct(w),
+          '--region': unlocked ? region.color : LOCKED_COLOR,
+        } as CSSProperties
+      }
     >
-      {/* The island: a ring that fills with the region colour as mastery grows. */}
-      <span
-        className={`relative flex h-20 w-20 items-center justify-center rounded-full border-2 transition ${
-          selected ? 'shadow-[0_0_0_6px_color-mix(in_oklab,var(--region)_30%,transparent)]' : ''
-        }`}
-        style={{
-          borderColor: 'var(--region)',
-          background: `conic-gradient(color-mix(in oklab, var(--region) 45%, transparent) ${mastery * 360}deg, var(--surface) 0deg)`,
-        }}
-      >
-        <span className="bg-surface flex h-14 w-14 items-center justify-center rounded-full text-2xl">
-          {unlocked ? <RegionGlyph id={region.id} /> : <span aria-hidden="true">🔒</span>}
-        </span>
-      </span>
-      <span
-        className={`rounded-lg px-2 py-0.5 text-sm font-semibold whitespace-nowrap ${
-          selected ? 'bg-surface-2 text-text' : 'text-text/90'
-        }`}
-      >
-        {region.name}
-      </span>
-      <span aria-hidden="true" className="text-xs tracking-wide">
-        {Array.from({ length: 9 }, (_, n) => (
-          <span key={n} className={n < stars ? 'text-warning' : 'text-line'}>
-            ★
+      {/* Selection: a glowing ring on the water under the island, with an anchor. */}
+      {selected && (
+        <>
+          <span className="island-ring absolute inset-x-[2%] top-[40%] bottom-[6%] rounded-[50%] border-[3px] border-[var(--region)]" />
+          <span className="absolute top-[52%] left-[-7%] grid size-10 place-items-center rounded-full border-2 border-[var(--region)] bg-[#081129] text-xl text-[var(--region)]">
+            <AnchorIcon />
           </span>
-        ))}
-      </span>
-    </motion.button>
+        </>
+      )}
+      <div
+        className={`island-float relative h-full w-full transition duration-300 hover:scale-[1.04] ${
+          unlocked ? '' : 'brightness-50 grayscale-[0.85]'
+        } ${selected ? 'scale-[1.03]' : ''}`}
+        style={{ animationDelay: `${-delay * 25}s` }}
+      >
+        {src ? (
+          <img src={src} alt="" className="h-full w-full object-contain" draggable={false} />
+        ) : (
+          <IslandPlaceholder region={region} />
+        )}
+      </div>
+    </motion.div>
   )
 }
 
-/** A small emoji emblem per region. */
-function RegionGlyph({ id }: { id: DomainId }) {
+/** Drawn stand-in for a region's island until its artwork is added. */
+function IslandPlaceholder({ region }: { region: Region }) {
   const glyphs: Record<DomainId, string> = {
     architecture: '🏰',
     workloads: '⚓',
-    networking: '🧭',
-    storage: '🐚',
+    networking: '🗼',
+    storage: '⛏️',
     troubleshooting: '🌀',
   }
-  return <span aria-hidden="true">{glyphs[id]}</span>
+  const id = `ph-${region.id}`
+  return (
+    <svg viewBox="0 0 400 400" className="h-full w-full">
+      <defs>
+        <linearGradient id={`${id}-top`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={region.color} stopOpacity="0.85" />
+          <stop offset="1" stopColor={region.color} stopOpacity="0.35" />
+        </linearGradient>
+        <linearGradient id={`${id}-rock`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2c3566" />
+          <stop offset="1" stopColor="#0c1230" />
+        </linearGradient>
+      </defs>
+      <g transform="translate(0 50)">
+        <ellipse cx="200" cy="150" rx="170" ry="70" fill={region.color} opacity="0.12" />
+        <path
+          d="M58 150 L342 150 L300 196 L248 236 L214 284 L192 252 L150 238 L104 196 Z"
+          fill={`url(#${id}-rock)`}
+          stroke={region.color}
+          strokeOpacity="0.4"
+        />
+        <ellipse cx="200" cy="150" rx="144" ry="52" fill={`url(#${id}-top)`} />
+        <ellipse cx="200" cy="146" rx="120" ry="40" fill="#0b1438" opacity="0.35" />
+        <text x="200" y="160" textAnchor="middle" fontSize="88">
+          {glyphs[region.id]}
+        </text>
+      </g>
+    </svg>
+  )
+}
+
+/** The region's label and the map's real button: mastery ring, name, stars and boss. */
+function IslandLabel({
+  island,
+  selected,
+  onSelect,
+}: {
+  island: IslandState
+  selected: boolean
+  onSelect: () => void
+}) {
+  const { region, unlocked, stars, mastery } = island
+  const percent = Math.round(mastery * 100)
+  const color = unlocked ? region.color : LOCKED_COLOR
+  // A gated region that has just opened gets an "Unlocked" tag until its first star.
+  const fresh = unlocked && region.unlock.kind !== 'open' && stars === 0
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      className="group flex items-center gap-3 rounded-2xl p-1.5 text-left [text-shadow:0_1px_8px_#060a1a]"
+    >
+      <Ring value={mastery} size={62} thickness={5} color={color}>
+        <span className="font-mono text-base font-bold">{percent}%</span>
+        <span className="text-muted mt-0.5 text-[9px]">Mastered</span>
+      </Ring>
+      <span className="min-w-0">
+        {(selected || !unlocked || fresh) && (
+          <span
+            className="mb-1 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wider uppercase [text-shadow:none]"
+            style={{
+              background: unlocked ? color : '#24305c',
+              color: unlocked ? '#060a1a' : '#c9d2f0',
+            }}
+          >
+            {!unlocked && <LockIcon />}
+            {selected ? 'Selected' : unlocked ? 'Unlocked' : 'Locked'}
+          </span>
+        )}
+        <span className="block text-lg leading-tight font-semibold whitespace-nowrap group-hover:underline">
+          {region.name}
+        </span>
+        <span className="mt-0.5 block font-mono text-sm">
+          {stars}/9 <span className="text-warning">★</span>
+          <span className="sr-only"> stars</span>
+        </span>
+        <span className="text-muted block text-sm whitespace-nowrap">{region.boss}</span>
+      </span>
+    </button>
+  )
 }

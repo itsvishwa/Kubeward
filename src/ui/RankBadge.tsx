@@ -1,48 +1,104 @@
 /**
- * RankBadge: the player's rank, total XP and progress to the next rank.
- * `compact` is the small version for the header bar.
+ * RankBadge: the player's rank, XP and progress to the next rank.
+ *
+ * - `compact`: the header chip (rank emblem, name, "2,450 / 4,000 XP", bar).
+ * - default: the "Rank" stat card used on the map and the profile.
  */
+import { useId } from 'react'
 import { rankFor } from '@/engine/ranks'
 import { Panel } from './Panel'
+
+const fmt = (n: number) => n.toLocaleString('en-US')
+
+/** Violet-to-cyan hexagon emblem with a cube inside: the rank insignia. */
+export function RankEmblem({ className = 'size-8' }: { className?: string }) {
+  const id = useId().replace(/:/g, '')
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#8b7bff" />
+          <stop offset="1" stopColor="#4fd1e8" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M16 2 28 9v14l-12 7-12-7V9Z"
+        fill={`url(#${id})`}
+        fillOpacity="0.25"
+        stroke={`url(#${id})`}
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M16 9 22 12.5v7L16 23l-6-3.5v-7Z M10 12.5 16 16l6-3.5 M16 16v7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+/** The rank progress bar: violet to cyan. */
+function Bar({ progress, className = '' }: { progress: number; className?: string }) {
+  return (
+    <span className={`bg-line/70 block h-1.5 overflow-hidden rounded-full ${className}`}>
+      <span
+        className="from-accent-2 to-accent block h-full rounded-full bg-gradient-to-r"
+        style={{ width: `${Math.max(progress * 100, 2)}%` }}
+      />
+    </span>
+  )
+}
 
 export function RankBadge({ xp, compact = false }: { xp: number; compact?: boolean }) {
   const { rank, next, progress } = rankFor(xp)
   const label = next
-    ? `${rank.name}, ${xp} XP, ${next.minXp - xp} XP to ${next.name}`
-    : `${rank.name}, ${xp} XP, top rank`
+    ? `${rank.name}, ${fmt(xp)} XP, ${fmt(next.minXp - xp)} XP to ${next.name}`
+    : `${rank.name}, ${fmt(xp)} XP, top rank`
 
   if (compact) {
     return (
       <span
-        className="border-line flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs"
+        className="border-line bg-surface/70 flex w-72 items-center gap-3 rounded-2xl border px-4 py-2"
         title={label}
       >
-        <span className="font-semibold">{rank.name}</span>
-        <span className="bg-surface-2 h-1.5 w-12 overflow-hidden rounded-full" aria-hidden="true">
-          <span className="bg-accent block h-full" style={{ width: `${progress * 100}%` }} />
+        <RankEmblem />
+        <span className="min-w-0 flex-1" aria-hidden="true">
+          <span className="flex items-baseline justify-between gap-2">
+            <span className="font-semibold">{rank.name}</span>
+            <span className="text-muted font-mono text-xs">
+              {fmt(xp)}
+              {next ? ` / ${fmt(next.minXp)}` : ''} XP
+            </span>
+          </span>
+          <Bar progress={progress} className="mt-1.5" />
         </span>
-        <span className="text-accent font-mono">{xp} XP</span>
         <span className="sr-only">{label}</span>
       </span>
     )
   }
 
   return (
-    <Panel className="w-56 px-4 py-3" aria-label={label}>
-      <p className="text-muted text-xs">Rank</p>
-      <p className="text-lg font-semibold">{rank.name}</p>
+    <Panel className="flex w-52 flex-col items-center justify-center text-center">
+      <p className="text-muted flex items-center gap-2 text-xs tracking-widest uppercase">
+        <RankEmblem className="size-6" /> Rank
+      </p>
+      <p className="mt-2 text-2xl font-bold tracking-tight">{rank.name}</p>
       <div
-        className="bg-surface-2 mt-2 h-1.5 overflow-hidden rounded-full"
+        className="mt-3 w-full"
         role="progressbar"
         aria-label="Progress to next rank"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(progress * 100)}
       >
-        <div className="bg-accent h-full rounded-full" style={{ width: `${progress * 100}%` }} />
+        <Bar progress={progress} />
       </div>
-      <p className="text-muted mt-1.5 font-mono text-xs">
-        {xp} XP{next ? ` · ${next.minXp - xp} to ${next.name}` : ' · top rank'}
+      <p className="text-muted mt-2 font-mono text-xs" title={label}>
+        {fmt(xp)}
+        {next ? ` / ${fmt(next.minXp)}` : ''} XP
       </p>
     </Panel>
   )

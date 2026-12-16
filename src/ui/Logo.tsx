@@ -7,16 +7,19 @@ import { useId } from 'react'
 interface LogoProps {
   /** Show the "Kubeward" wordmark next to the shield. */
   withWordmark?: boolean
+  /** "lg" is the header size. */
+  size?: 'md' | 'lg'
   className?: string
 }
 
-export function Logo({ withWordmark = true, className = '' }: LogoProps) {
+export function Logo({ withWordmark = true, size = 'md', className = '' }: LogoProps) {
+  const large = size === 'lg'
   // Unique gradient id: several logos on one page must not share an SVG id.
   const gradientId = useId()
 
   return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
-      <svg viewBox="0 0 64 64" className="h-8 w-8" aria-hidden="true">
+    <span className={`inline-flex items-center ${large ? 'gap-3' : 'gap-2'} ${className}`}>
+      <svg viewBox="0 0 64 64" className={large ? 'h-10 w-10' : 'h-8 w-8'} aria-hidden="true">
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="var(--accent)" />
@@ -35,7 +38,11 @@ export function Logo({ withWordmark = true, className = '' }: LogoProps) {
           fill={`url(#${gradientId})`}
         />
       </svg>
-      {withWordmark && <span className="text-lg font-semibold tracking-tight">Kubeward</span>}
+      {withWordmark && (
+        <span className={`${large ? 'text-2xl' : 'text-lg'} font-semibold tracking-tight`}>
+          Kubeward
+        </span>
+      )}
     </span>
   )
 }
