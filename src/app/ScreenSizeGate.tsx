@@ -21,7 +21,7 @@ export function ScreenSizeGate({ children }: { children: ReactNode }) {
 
       <div className="flex min-h-dvh flex-col items-center justify-center p-8 text-center lg:hidden">
         <div className="starfield" aria-hidden="true" />
-        <Logo />
+        <Logo height={36} />
         <h1 className="mt-8 text-2xl font-semibold tracking-tight">Your screen is too small</h1>
         <p className="text-muted mt-3 max-w-sm">
           Kubeward is made for typing kubectl commands on a laptop or desktop. Open it on a screen

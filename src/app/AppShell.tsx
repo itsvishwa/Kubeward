@@ -85,7 +85,7 @@ export function AppShell() {
       <header className="border-line/60 bg-bg-raised/75 sticky top-0 z-40 border-b backdrop-blur-md">
         <div className="mx-auto flex h-20 max-w-[90rem] items-stretch gap-4 px-8 xl:gap-8">
           <NavLink to="/" aria-label="Kubeward home" className="self-center rounded-lg">
-            <Logo size="lg" wordmarkClassName="hidden xl:inline" />
+            <Logo height={30} compactBelowXl />
           </NavLink>
 
           <nav aria-label="Main" className="flex-1">
