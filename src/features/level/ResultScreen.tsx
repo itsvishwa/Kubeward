@@ -16,19 +16,27 @@ import { Panel } from '@/ui/Panel'
 import { correctCount, type LevelState } from './levelReducer'
 
 const HEADLINES: Record<Outcome, { title: string; sub: string; good: boolean }> = {
-  cleared: { title: 'Level cleared', sub: 'The cluster is a little healthier.', good: true },
+  cleared: {
+    title: 'Stage cleared!',
+    sub: 'You pushed the monster back. On to the next stage.',
+    good: true,
+  },
   failed: {
-    title: 'Not cleared yet',
-    sub: 'You need 70% to clear a level. Try again.',
+    title: 'Not this time',
+    sub: 'You need 70% to clear a stage. Train a little and attack again.',
     good: false,
   },
-  victory: { title: 'Incident resolved', sub: 'The boss is defeated.', good: true },
-  defeated: { title: 'Out of hearts', sub: 'The incident got away this time.', good: false },
-  timeout: {
-    title: "Time's up",
-    sub: 'The incident escalated before you finished.',
+  victory: {
+    title: 'Region freed!',
+    sub: 'You beat the boss and took the region back.',
+    good: true,
+  },
+  defeated: {
+    title: 'Out of hearts',
+    sub: 'The boss won this round. Come back stronger.',
     good: false,
   },
+  timeout: { title: "Time's up", sub: 'The boss got away before you finished.', good: false },
 }
 
 /** Practice and review aren't pass/fail, so they get a neutral headline. */

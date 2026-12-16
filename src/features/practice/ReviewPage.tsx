@@ -42,7 +42,7 @@ export function ReviewPage() {
           <p className="text-muted text-sm">
             {due === 0
               ? seen.length === 0
-                ? 'Nothing to review yet. Play some levels first.'
+                ? 'Nothing to review yet. Attack a region first.'
                 : `All caught up.${nextDue ? ` Next review on ${nextDue}.` : ''}`
               : `question${due === 1 ? '' : 's'} due today${due > REVIEW_LIMIT ? ` (up to ${REVIEW_LIMIT} per session)` : ''}`}
           </p>

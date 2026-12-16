@@ -34,7 +34,7 @@ export const BADGES = [
   {
     id: 'first-clear',
     name: 'Ready 1/1',
-    description: 'Clear your first level.',
+    description: 'Clear your first stage.',
     check: (save) => Object.values(save.levels).some((l) => l.cleared),
   },
   {
@@ -65,20 +65,20 @@ export const BADGES = [
   {
     id: 'all-bosses',
     name: 'Cluster Warden',
-    description: 'Defeat the boss of every region.',
+    description: 'Free every region by beating its boss.',
     check: (save) => bossesDefeated(save) === REGIONS.length,
   },
   // Skill
   {
     id: 'perfect-level',
     name: 'Zero Downtime',
-    description: 'Finish a campaign level with every answer right.',
+    description: 'Clear a stage with every answer right.',
     check: (_save, s) => s.kind === 'campaign' && s.records.length > 0 && s.accuracy === 1,
   },
   {
     id: 'three-stars',
     name: 'Three Replicas',
-    description: 'Earn 3 stars on a level.',
+    description: 'Earn 3 stars on a stage.',
     check: (_save, s) => s.stars === 3,
   },
   {

@@ -191,17 +191,6 @@
   }
 }
 
-/* Ships bob on the routes. */
-.ship-bob {
-  animation: ship-bob 4s ease-in-out infinite;
-}
-
-@keyframes ship-bob {
-  50% {
-    transform: translateY(-6px) rotate(-3deg);
-  }
-}
-
 /* Respect the OS "reduce motion" setting for all CSS animation. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -240,4 +229,20 @@
   border-right: 2px solid;
   border-bottom: 2px solid;
   border-bottom-right-radius: inherit;
+}
+
+/* Soft night-sea glow behind the welcome guide's pictures. */
+.sea-glow {
+  background:
+    radial-gradient(
+      60% 80% at 50% 100%,
+      color-mix(in oklab, var(--accent) 18%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 70% at 20% 0%,
+      color-mix(in oklab, var(--accent-2) 16%, transparent),
+      transparent 70%
+    ),
+    var(--bg);
 }
