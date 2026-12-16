@@ -9,6 +9,7 @@ import { BADGES } from '@/engine/badges'
 import { displayedStreak } from '@/engine/streak'
 import { formatClock } from '@/lib/useActiveTimer'
 import { useProgress } from '@/store/progressStore'
+import { NovaAvatar } from '@/features/nova/Nova'
 import { useSettings } from '@/store/settingsStore'
 import { Button } from '@/ui/Button'
 import { BadgeMedal } from '@/ui/BadgeMedal'
@@ -121,15 +122,8 @@ function Stat({ label, value, detail }: { label: string; value: string; detail?:
 }
 
 function SettingsPanel() {
-  const {
-    theme,
-    toggleTheme,
-    soundEnabled,
-    setSoundEnabled,
-    musicEnabled,
-    setMusicEnabled,
-    setSeenWelcome,
-  } = useSettings()
+  const { soundEnabled, setSoundEnabled, musicEnabled, setMusicEnabled, setSeenWelcome } =
+    useSettings()
   const navigate = useNavigate()
 
   return (
@@ -138,12 +132,6 @@ function SettingsPanel() {
         Settings
       </h2>
       <div className="divide-line mt-2 divide-y">
-        <Toggle
-          label="Light theme"
-          description="Dark is the default."
-          checked={theme === 'light'}
-          onChange={toggleTheme}
-        />
         <Toggle
           label="Sound effects"
           description="Short sounds for answers and level-ups."
@@ -158,19 +146,24 @@ function SettingsPanel() {
         />
       </div>
       <div className="border-line mt-2 flex items-center justify-between gap-4 border-t pt-4">
-        <div>
-          <p className="font-medium">Welcome guide</p>
-          <p className="text-muted text-sm">Hear Nova tell the story again.</p>
+        <div className="flex items-center gap-3">
+          <NovaAvatar size={52} />
+          <div>
+            <p className="font-medium whitespace-nowrap">Welcome guide</p>
+            <p className="text-muted text-sm">Hear Nova tell the story again.</p>
+          </div>
         </div>
         <Button
           variant="ghost"
+          aria-label="Replay the welcome guide"
+          className="shrink-0 whitespace-nowrap"
           onClick={() => {
             // The map shows the guide whenever it hasn't been seen.
             setSeenWelcome(false)
             void navigate('/')
           }}
         >
-          Replay the welcome guide
+          Replay
         </Button>
       </div>
     </Panel>

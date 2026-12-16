@@ -2,7 +2,7 @@
  * AppShell: the persistent frame around every screen.
  *
  * - Top bar: logo, main navigation (with a count of reviews due), rank chip,
- *   sound and theme toggles.
+ *   sound toggle.
  *   Large screens only: ScreenSizeGate blocks small screens, so there is no mobile nav.
  * - A "skip to content" link for keyboard and screen-reader users.
  * - Animates page changes (Motion honours "reduce motion" through MotionConfig in main.tsx).
@@ -14,7 +14,6 @@ import { QUESTIONS } from '@/content/bank'
 import { toDay } from '@/engine/dates'
 import { reviewQueue } from '@/engine/leitner'
 import { startMusic, stopMusic, unlockAudioOnGesture } from '@/lib/audio'
-import { applyTheme } from '@/lib/theme'
 import { useProgress } from '@/store/progressStore'
 import { useSettings } from '@/store/settingsStore'
 import { IconButton } from '@/ui/Button'
@@ -22,10 +21,8 @@ import {
   AnchorIcon,
   ChartIcon,
   MapIcon,
-  MoonIcon,
   MuteIcon,
   RepeatIcon,
-  SunIcon,
   TargetIcon,
   UserIcon,
   VolumeIcon,
@@ -50,8 +47,6 @@ const NAV_ITEMS: NavItem[] = [
 
 export function AppShell() {
   const location = useLocation()
-  const theme = useSettings((s) => s.theme)
-  const toggleTheme = useSettings((s) => s.toggleTheme)
   const soundEnabled = useSettings((s) => s.soundEnabled)
   const setSoundEnabled = useSettings((s) => s.setSoundEnabled)
 
@@ -59,9 +54,6 @@ export function AppShell() {
   const items = useProgress((s) => s.save.items)
   const known = new Set(QUESTIONS.map((q) => q.id))
   const due = reviewQueue(items, toDay(), Infinity).filter((id) => known.has(id)).length
-
-  // Keep <html data-theme> in sync with the stored setting.
-  useEffect(() => applyTheme(theme), [theme])
 
   // Ambient music follows its setting; audio unlocks on the first gesture.
   const musicEnabled = useSettings((s) => s.musicEnabled)
@@ -140,12 +132,6 @@ export function AppShell() {
               aria-pressed={!soundEnabled}
               icon={soundEnabled ? <VolumeIcon /> : <MuteIcon />}
               onClick={() => setSoundEnabled(!soundEnabled)}
-              className="border-line bg-surface-2/70 h-11 w-11 border"
-            />
-            <IconButton
-              label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              icon={theme === 'dark' ? <MoonIcon /> : <SunIcon />}
-              onClick={toggleTheme}
               className="border-line bg-surface-2/70 h-11 w-11 border"
             />
           </div>

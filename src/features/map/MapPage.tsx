@@ -46,8 +46,8 @@ import { WorldMap, type IslandState } from './WorldMap'
 const LEVEL_NAMES = { 1: 'Scout', 2: 'Raid', 3: 'Boss battle' } as const
 
 /**
- * Text in a region's colour, readable in both themes: the colour is mixed
- * towards the text colour (light in dark mode, dark in light mode).
+ * Text in a region's colour, kept readable on the dark surfaces: the colour
+ * is mixed a little towards the (light) text colour.
  */
 const REGION_INK = 'color-mix(in oklab, var(--region) var(--region-ink-mix), var(--text))'
 

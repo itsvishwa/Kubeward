@@ -3,7 +3,8 @@
  *
  * Nova, the player's first mate, explains the story and the rules in six short
  * steps of simple English (the full story is in docs/STORY.md). Each step has
- * a picture made from the game's own art.
+ * a picture made from the game's own art, and Nova's face changes with what
+ * she says (smiling, excited or thinking).
  *
  * It is a native <dialog> opened with showModal(), so the browser keeps focus
  * inside it and Esc closes it. The arrow keys move between steps. Closing it
@@ -14,6 +15,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { REGIONS } from '@/content/regions'
 import seaChart from '@/assets/map/sea-chart.webp'
 import { islandImage } from '@/features/map/islandArt'
+import { NovaFace, NovaFull, type NovaMood } from '@/features/nova/Nova'
 import { BadgeMedal } from '@/ui/BadgeMedal'
 import { Button } from '@/ui/Button'
 import { RepeatIcon, SkullIcon } from '@/ui/icons'
@@ -23,6 +25,8 @@ interface Step {
   title: string
   /** What Nova says, in simple English. */
   lines: string[]
+  /** Nova's face while she says it. */
+  mood: NovaMood
   art: ReactNode
 }
 
@@ -43,12 +47,17 @@ const STEPS: Step[] = [
       "I'm Nova, your first mate. Our cluster, Kubeward, is in big trouble.",
       'Things are breaking everywhere, and we need a new Warden to save it. That is you.',
     ],
+    mood: 'smile',
+    // Nova introduces herself, standing in front of the cluster she wants saved.
     art: (
-      <img
-        src={seaChart}
-        alt=""
-        className="h-64 w-auto max-w-full object-contain drop-shadow-2xl"
-      />
+      <div className="flex items-end gap-6">
+        <NovaFull height={264} />
+        <img
+          src={seaChart}
+          alt=""
+          className="mb-6 h-48 w-auto max-w-full object-contain drop-shadow-2xl"
+        />
+      </div>
     ),
   },
   {
@@ -57,6 +66,7 @@ const STEPS: Step[] = [
       'Five monsters have taken over the five regions of our cluster.',
       "Each region is one part of the CKA exam. You free them one by one, along the sea route. Beat a region's boss, and the next region opens.",
     ],
+    mood: 'thinking',
     art: (
       <div className="grid grid-cols-5 items-end gap-1">
         {REGIONS.map((r) => (
@@ -76,6 +86,7 @@ const STEPS: Step[] = [
       'To take a region back, you answer quizzes. Every right answer is a hit on the monster.',
       'First you Scout, then you Raid, then you fight the Boss. Score 70% to open the next stage.',
     ],
+    mood: 'smile',
     art: (
       <ol className="flex items-center gap-3">
         {['Scout', 'Raid', 'Boss'].map((name, i) => (
@@ -106,6 +117,7 @@ const STEPS: Step[] = [
       'Every win gives you XP. Earn XP to rank up, from a tiny Pod to a Cluster Warden.',
       'You also collect badges for great moments, like beating a boss without hints.',
     ],
+    mood: 'excited',
     art: (
       <div className="flex items-center gap-6">
         <RankEmblem className="size-28" />
@@ -120,6 +132,7 @@ const STEPS: Step[] = [
       'Missed a question? No problem. Review brings it back just before you forget it.',
       'A few minutes of review every day keeps your memory sharp for the exam.',
     ],
+    mood: 'thinking',
     art: (
       <span className="border-danger/60 grid size-36 place-items-center rounded-full border-2 shadow-[0_0_40px_-10px_var(--danger)]">
         <RepeatIcon className="text-danger size-16" />
@@ -132,47 +145,11 @@ const STEPS: Step[] = [
       'Free all five regions, and you are ready for the final battle: the real CKA exam.',
       'Ready, Warden? Pick a region on the map and start your first attack!',
     ],
+    mood: 'excited',
     // The Cluster Warden medal: the trophy waiting at the end of the story.
     art: <BadgeMedal id="all-bosses" earned size={220} />,
   },
 ]
-
-/** Nova's portrait: a small friendly drone with glowing eyes (decorative). */
-function NovaPortrait() {
-  return (
-    <svg viewBox="0 0 64 64" className="size-14 shrink-0" aria-hidden="true">
-      <circle
-        cx="32"
-        cy="32"
-        r="30"
-        fill="var(--surface-2)"
-        stroke="var(--accent)"
-        strokeWidth="2"
-      />
-      <path d="M32 6v8" stroke="var(--accent-2)" strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx="32" cy="6" r="3" fill="var(--accent-2)" />
-      <rect
-        x="14"
-        y="18"
-        width="36"
-        height="28"
-        rx="12"
-        fill="var(--bg-raised)"
-        stroke="var(--line)"
-        strokeWidth="2"
-      />
-      <circle cx="25" cy="32" r="4" fill="var(--accent)" />
-      <circle cx="39" cy="32" r="4" fill="var(--accent)" />
-      <path
-        d="M26 41q6 4 12 0"
-        fill="none"
-        stroke="var(--accent)"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
-}
 
 export function WelcomeGuide({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -221,7 +198,7 @@ export function WelcomeGuide({ onClose }: { onClose: () => void }) {
 
         <div className="p-8">
           <div className="flex items-start gap-4">
-            <NovaPortrait />
+            <NovaFace mood={current.mood} size={88} />
             <div className="min-w-0">
               <p className="text-accent text-xs font-bold tracking-[0.25em] uppercase">
                 Nova · First mate
