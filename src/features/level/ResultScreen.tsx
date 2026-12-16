@@ -1,15 +1,18 @@
 /**
- * End-of-level summary: outcome, stars, accuracy, XP, time against par, best
- * combo, and a per-question recap. Offers Retry and Back to map.
+ * End-of-session summary: outcome, stars (campaign only), accuracy, XP, time,
+ * best combo, and what was earned (badges, rank-up, unlocked regions), plus a
+ * per-question recap. Offers Retry and a way back.
  */
 import { motion } from 'motion/react'
 import { Link } from 'react-router'
-import type { Region } from '@/content/regions'
-import { levelResult, parSecondsFor } from '@/engine/scoring'
+import { getRegion } from '@/content/regions'
+import { getBadge } from '@/engine/badges'
+import type { Outcome, SessionRewards, SessionSummary } from '@/engine/progress'
+import { parSecondsFor } from '@/engine/scoring'
 import { formatClock } from '@/lib/useActiveTimer'
 import { Button } from '@/ui/Button'
 import { Panel } from '@/ui/Panel'
-import { correctCount, type LevelState, type Outcome } from './levelReducer'
+import { correctCount, type LevelState } from './levelReducer'
 
 const HEADLINES: Record<Outcome, { title: string; sub: string; good: boolean }> = {
   cleared: { title: 'Level cleared', sub: 'The cluster is a little healthier.', good: true },
@@ -20,36 +23,54 @@ const HEADLINES: Record<Outcome, { title: string; sub: string; good: boolean }> 
   },
   victory: { title: 'Incident resolved', sub: 'The boss is defeated.', good: true },
   defeated: { title: 'Out of hearts', sub: 'The incident got away this time.', good: false },
-  timeout: { title: "Time's up", sub: 'The incident escalated before you finished.', good: false },
+  timeout: {
+    title: "Time's up",
+    sub: 'The incident escalated before you finished.',
+    good: false,
+  },
+}
+
+/** Practice and review aren't pass/fail, so they get a neutral headline. */
+function headlineFor(summary: SessionSummary) {
+  if (summary.kind === 'campaign') return HEADLINES[summary.outcome]
+  return {
+    title: summary.kind === 'review' ? 'Review complete' : 'Practice complete',
+    sub: 'Your answers have updated your review schedule.',
+    // Not pass/fail, so never shown in "failure" red.
+    good: true,
+  }
 }
 
 interface ResultScreenProps {
-  region: Region
+  summary: SessionSummary
   state: LevelState
-  elapsedSeconds: number
+  /** Undefined until saved, or if nothing was answered. */
+  rewards: SessionRewards | undefined
   onRetry: () => void
+  exitTo: string
+  exitLabel: string
 }
 
-export function ResultScreen({ region, state, elapsedSeconds, onRetry }: ResultScreenProps) {
-  const outcome = state.outcome ?? 'failed'
-  const headline = HEADLINES[outcome]
-  const total = state.level.questions.length
+export function ResultScreen({
+  summary,
+  state,
+  rewards,
+  onRetry,
+  exitTo,
+  exitLabel,
+}: ResultScreenProps) {
+  const headline = headlineFor(summary)
+  const { level } = state
+  const total = level.questions.length
   const correct = correctCount(state)
-  const par = parSecondsFor(state.level.questions.map((q) => q.format))
-  const { accuracy, stars } = levelResult({
-    correctCount: correct,
-    total,
-    elapsedSeconds,
-    parSeconds: par,
-  })
-  // A lost boss fight earns no stars even if the answers so far were accurate.
-  const shownStars = outcome === 'defeated' || outcome === 'timeout' ? 0 : stars
+  const par = parSecondsFor(level.questions.map((q) => q.format))
+  const isCampaign = summary.kind === 'campaign'
 
   return (
     <div className="mx-auto max-w-3xl">
       <Panel className="text-center">
         <p className="text-muted text-sm">
-          {region.name} · {state.level.title}
+          {level.subtitle} · {level.title}
         </p>
         <h1
           className={`mt-2 text-4xl font-semibold tracking-tight ${headline.good ? 'text-success' : 'text-danger'}`}
@@ -58,52 +79,58 @@ export function ResultScreen({ region, state, elapsedSeconds, onRetry }: ResultS
         </h1>
         <p className="text-muted mt-2">{headline.sub}</p>
 
-        <div
-          className="mt-6 flex justify-center gap-3 text-4xl"
-          aria-label={`${shownStars} of 3 stars`}
-        >
-          {[1, 2, 3].map((n) => (
-            <motion.span
-              key={n}
-              aria-hidden="true"
-              initial={{ scale: 0, rotate: -30 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ delay: 0.15 * n, type: 'spring', stiffness: 260, damping: 14 }}
-              className={n <= shownStars ? 'text-warning' : 'text-line'}
-            >
-              ★
-            </motion.span>
-          ))}
-        </div>
+        {isCampaign && (
+          <div
+            className="mt-6 flex justify-center gap-3 text-4xl"
+            aria-label={`${summary.stars} of 3 stars`}
+          >
+            {[1, 2, 3].map((n) => (
+              <motion.span
+                key={n}
+                aria-hidden="true"
+                initial={{ scale: 0, rotate: -30 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ delay: 0.15 * n, type: 'spring', stiffness: 260, damping: 14 }}
+                className={n <= summary.stars ? 'text-warning' : 'text-line'}
+              >
+                ★
+              </motion.span>
+            ))}
+          </div>
+        )}
 
         <dl className="mt-8 grid grid-cols-4 gap-4">
           <Stat
             label="Accuracy"
-            value={`${Math.round(accuracy * 100)}%`}
+            value={`${Math.round(summary.accuracy * 100)}%`}
             detail={`${correct}/${total}`}
           />
           <Stat label="XP earned" value={String(state.xp)} />
           <Stat
             label="Time"
-            value={formatClock(elapsedSeconds)}
+            value={formatClock(summary.elapsedSeconds)}
             detail={`par ${formatClock(par)}`}
           />
           <Stat label="Best combo" value={`×${state.bestCombo}`} />
         </dl>
 
-        <p className="text-muted mt-6 text-xs">
-          Stars: 1 for clearing (70%), 2 for 90% accuracy, 3 for 90% within par time.
-        </p>
+        {rewards && <Rewards rewards={rewards} />}
+
+        {isCampaign && (
+          <p className="text-muted mt-6 text-xs">
+            Stars: 1 for clearing (70%), 2 for 90% accuracy, 3 for 90% within par time.
+          </p>
+        )}
 
         <div className="mt-8 flex justify-center gap-3">
           <Button variant="ghost" onClick={onRetry} autoFocus>
             Retry
           </Button>
           <Link
-            to="/"
+            to={exitTo}
             className="bg-accent text-bg inline-flex items-center rounded-xl px-4 py-2 text-sm font-semibold"
           >
-            Back to map
+            Back to {exitLabel.toLowerCase()}
           </Link>
         </div>
       </Panel>
@@ -113,14 +140,14 @@ export function ResultScreen({ region, state, elapsedSeconds, onRetry }: ResultS
           Recap
         </h2>
         <ol className="divide-line mt-3 divide-y">
-          {state.level.questions.map((q, i) => {
+          {level.questions.map((q, i) => {
             const record = state.records[i]
             return (
-              <li key={q.id} className="flex items-start gap-3 py-3 text-sm">
+              <li key={`${i}-${q.id}`} className="flex items-start gap-3 py-3 text-sm">
                 <span
-                  className={
+                  className={`w-4 shrink-0 ${
                     record ? (record.correct ? 'text-success' : 'text-danger') : 'text-muted'
-                  }
+                  }`}
                 >
                   {record ? (record.correct ? '✓' : '✗') : '–'}
                   <span className="sr-only">
@@ -142,6 +169,36 @@ export function ResultScreen({ region, state, elapsedSeconds, onRetry }: ResultS
         </ol>
       </Panel>
     </div>
+  )
+}
+
+/** Celebrates what this session earned: rank-up, unlocked regions, new badges. */
+function Rewards({ rewards }: { rewards: SessionRewards }) {
+  const items: { icon: string; text: string }[] = []
+  if (rewards.rankUp) items.push({ icon: '🎖️', text: `Promoted to ${rewards.rankUp}` })
+  for (const id of rewards.unlockedRegions) {
+    items.push({ icon: '🗺️', text: `${getRegion(id).name} unlocked` })
+  }
+  for (const id of rewards.newBadges) {
+    const badge = getBadge(id)
+    items.push({ icon: badge.icon, text: `Badge: ${badge.name}` })
+  }
+  if (items.length === 0) return null
+
+  return (
+    <ul className="mt-6 flex flex-wrap justify-center gap-2" aria-label="Rewards">
+      {items.map((item, i) => (
+        <motion.li
+          key={item.text}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 + 0.1 * i }}
+          className="border-accent/40 bg-accent/10 rounded-full border px-3 py-1.5 text-sm"
+        >
+          <span aria-hidden="true">{item.icon}</span> {item.text}
+        </motion.li>
+      ))}
+    </ul>
   )
 }
 

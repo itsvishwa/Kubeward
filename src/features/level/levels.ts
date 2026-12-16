@@ -1,5 +1,9 @@
 /**
- * Level definitions: which questions a level asks, and whether it's a boss.
+ * Session definitions: what a play session asks and how it is played.
+ *
+ * A session is a campaign level, a practice set or a review queue; all three
+ * use the same runner. Campaign levels are built here; practice and review
+ * sessions are built by their pages.
  *
  * Each region has 3 levels; level 3 is the Boss Incident (design spec §2).
  * For now levels are built from the region's questions by difficulty. Once
@@ -12,7 +16,9 @@ import type { Question } from '@/content/schema'
 import { parSecondsFor } from '@/engine/scoring'
 import { shuffle } from '@/lib/shuffle'
 
-export type LevelNumber = 1 | 2 | 3
+import type { LevelNumber, SessionKind } from '@/engine/progress'
+
+export type { LevelNumber }
 
 export const LEVEL_NUMBERS: readonly LevelNumber[] = [1, 2, 3]
 
@@ -28,14 +34,20 @@ export const BOSS_HEARTS = 3
 /** Free hint tokens per boss run. A token pays for a hint instead of XP. */
 export const BOSS_HINT_TOKENS = 2
 
-export interface LevelDef {
-  domain: DomainId
-  number: LevelNumber
-  boss: boolean
+export interface SessionDef {
+  kind: SessionKind
+  /** Main heading, e.g. "Level 1 · Survey" or the boss's name. */
   title: string
+  /** Context line above the title, e.g. the region name or "Practice". */
+  subtitle: string
+  /** Accent colour (the region's), used for the boss title and health bar. */
+  color?: string
+  boss: boolean
   questions: Question[]
   /** Boss only: seconds of answering time before the boss wins. */
   timeLimitSeconds?: number
+  /** Campaign only: which level this is, so the result can be saved. */
+  campaign?: { domain: DomainId; number: LevelNumber }
 }
 
 const LEVEL_TITLES: Record<1 | 2, string> = { 1: 'Survey', 2: 'Deep Dive' }
@@ -48,7 +60,7 @@ export function buildLevel(
   domain: DomainId,
   number: LevelNumber,
   random: () => number = Math.random,
-): LevelDef | undefined {
+): SessionDef | undefined {
   const pool = questionsInDomain(domain)
   if (pool.length === 0) return undefined
 
@@ -65,8 +77,10 @@ export function buildLevel(
   const region = getRegion(domain)
   const boss = number === 3
   return {
-    domain,
-    number,
+    kind: 'campaign',
+    campaign: { domain, number },
+    subtitle: region.name,
+    color: region.color,
     boss,
     title: boss ? region.boss : `Level ${number} · ${LEVEL_TITLES[number]}`,
     questions,

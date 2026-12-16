@@ -1,7 +1,8 @@
 /**
  * AppShell: the persistent frame around every screen.
  *
- * - Top bar: logo, main navigation, sound and theme toggles.
+ * - Top bar: logo, main navigation (with a count of reviews due), rank chip,
+ *   sound and theme toggles.
  *   Large screens only: ScreenSizeGate blocks small screens, so there is no mobile nav.
  * - A "skip to content" link for keyboard and screen-reader users.
  * - Animates page changes (Motion honours "reduce motion" through MotionConfig in main.tsx).
@@ -9,7 +10,11 @@
 import { motion } from 'motion/react'
 import { useEffect, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
+import { QUESTIONS } from '@/content/bank'
+import { toDay } from '@/engine/dates'
+import { reviewQueue } from '@/engine/leitner'
 import { applyTheme } from '@/lib/theme'
+import { useProgress } from '@/store/progressStore'
 import { useSettings } from '@/store/settingsStore'
 import { IconButton } from '@/ui/Button'
 import {
@@ -24,6 +29,7 @@ import {
   VolumeIcon,
 } from '@/ui/icons'
 import { Logo } from '@/ui/Logo'
+import { RankBadge } from '@/ui/RankBadge'
 
 interface NavItem {
   to: string
@@ -46,6 +52,11 @@ export function AppShell() {
   const toggleTheme = useSettings((s) => s.toggleTheme)
   const soundEnabled = useSettings((s) => s.soundEnabled)
   const setSoundEnabled = useSettings((s) => s.setSoundEnabled)
+
+  const xp = useProgress((s) => s.save.xp)
+  const items = useProgress((s) => s.save.items)
+  const known = new Set(QUESTIONS.map((q) => q.id))
+  const due = reviewQueue(items, toDay(), Infinity).filter((id) => known.has(id)).length
 
   // Keep <html data-theme> in sync with the stored setting.
   useEffect(() => applyTheme(theme), [theme])
@@ -84,6 +95,12 @@ export function AppShell() {
                   >
                     {item.icon}
                     {item.label}
+                    {item.to === '/review' && due > 0 && (
+                      <span className="bg-accent text-bg rounded-full px-1.5 font-mono text-[11px] font-semibold">
+                        {due}
+                        <span className="sr-only"> due</span>
+                      </span>
+                    )}
                   </NavLink>
                 </li>
               ))}
@@ -91,6 +108,9 @@ export function AppShell() {
           </nav>
 
           <div className="ml-auto flex items-center gap-1">
+            <NavLink to="/profile" className="mr-2 rounded-xl" aria-label="Your rank and XP">
+              <RankBadge xp={xp} compact />
+            </NavLink>
             <IconButton
               label={soundEnabled ? 'Mute sound effects' : 'Unmute sound effects'}
               aria-pressed={!soundEnabled}
