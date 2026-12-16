@@ -3,8 +3,8 @@
  *
  * Layers, back to front:
  *   1. the painted sea chart (src/assets/map/sea-chart.webp): a torn-edged
- *      starry sea with a glowing spot for each region and the routes between
- *      them already painted in,
+ *      night sea with a glowing swirl for each region, in its colour, and
+ *      lamp-lit stepping stones for the routes between them,
  *   2. one island painting per region, standing on its spot (src/assets/islands,
  *      with a drawn placeholder if one is missing); the selected one gets a ring,
  *   3. one label per region: a mastery ring, name, stars and boss. The label is
