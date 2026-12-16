@@ -12,7 +12,7 @@ import type { Outcome, SessionRewards, SessionSummary } from '@/engine/progress'
 import { parSecondsFor } from '@/engine/scoring'
 import { formatClock } from '@/lib/useActiveTimer'
 import { Button } from '@/ui/Button'
-import { TharuFace } from '@/features/tharu/Tharu'
+import { NovaFace } from '@/features/nova/Nova'
 import { Panel } from '@/ui/Panel'
 import { correctCount, type LevelState } from './levelReducer'
 
@@ -79,8 +79,8 @@ export function ResultScreen({
   return (
     <div className="mx-auto max-w-3xl">
       <Panel className="text-center">
-        {/* Tharu reacts: excited for a win, thinking after a loss, smiling after practice. */}
-        <TharuFace
+        {/* Nova reacts: excited for a win, thinking after a loss, smiling after practice. */}
+        <NovaFace
           mood={!isCampaign ? 'smile' : headline.good ? 'excited' : 'thinking'}
           size={96}
           className="mx-auto mb-4"

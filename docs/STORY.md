@@ -13,10 +13,9 @@ the Lion Rock, the tea hills, the sea fort, the ancient reservoirs and the deep
 canyon. Things started breaking everywhere.
 
 **You are the new Warden.** Your job is to win the island back, one region at a
-time. **Tharu**, your first mate and navigator, guides you. Her name is
-Sinhala for "star". She is brave, clever, warm and a little cheeky. She tells
+time. **Nova**, your navigator, guides you. She is brave, clever, warm and a little cheeky. She tells
 the story in the welcome guide on your first visit, and greets you the first
-time with "Ayubowan!", which means "may you live long". Tharu guides you from
+time with "Ayubowan!", which means "may you live long". Nova guides you from
 Sigiriya, the seat of control, around the island to the deep canyon of Trinco.
 
 Each region is a famous Sri Lankan place and one part of the CKA exam, and each
@@ -81,7 +80,7 @@ shows how much you remember.
 | monster, boss                    | incident (except in boss names) |
 | final battle                     | final exam mode                 |
 | island, island cluster           | world, kingdom (on its own)     |
-| Tharu, first mate and navigator  | Nova                            |
+| Nova, navigator                  | first mate                      |
 
 Code names stay as they are (`level`, `LevelNumber`, region IDs, save keys),
 so saved progress keeps working; only the words players see follow this story.

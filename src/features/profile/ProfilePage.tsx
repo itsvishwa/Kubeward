@@ -9,7 +9,7 @@ import { BADGES } from '@/engine/badges'
 import { displayedStreak } from '@/engine/streak'
 import { formatClock } from '@/lib/useActiveTimer'
 import { useProgress } from '@/store/progressStore'
-import { TharuAvatar } from '@/features/tharu/Tharu'
+import { NovaAvatar } from '@/features/nova/Nova'
 import { useSettings } from '@/store/settingsStore'
 import { Button } from '@/ui/Button'
 import { BadgeMedal } from '@/ui/BadgeMedal'
@@ -147,10 +147,10 @@ function SettingsPanel() {
       </div>
       <div className="border-line mt-2 flex items-center justify-between gap-4 border-t pt-4">
         <div className="flex items-center gap-3">
-          <TharuAvatar size={52} />
+          <NovaAvatar size={52} />
           <div>
             <p className="font-medium whitespace-nowrap">Welcome guide</p>
-            <p className="text-muted text-sm">Hear Tharu tell the story again.</p>
+            <p className="text-muted text-sm">Hear Nova tell the story again.</p>
           </div>
         </div>
         <Button

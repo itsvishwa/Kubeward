@@ -1,9 +1,9 @@
 /**
  * WelcomeGuide: the story intro shown on a player's first visit.
  *
- * Tharu, the Warden's first mate and navigator, explains the story and the rules in six short
+ * Nova, the Warden's navigator, explains the story and the rules in six short
  * steps of simple English (the full story is in docs/STORY.md). Each step has
- * a picture made from the game's own art, and Tharu's face changes with what
+ * a picture made from the game's own art, and Nova's face changes with what
  * she says (smiling, excited or thinking).
  *
  * It is a native <dialog> opened with showModal(), so the browser keeps focus
@@ -15,7 +15,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { REGIONS } from '@/content/regions'
 import seaChart from '@/assets/map/sea-chart.webp'
 import { islandImage } from '@/features/map/islandArt'
-import { TharuFace, TharuFull, type TharuMood } from '@/features/tharu/Tharu'
+import { NovaFace, NovaFull, type NovaMood } from '@/features/nova/Nova'
 import { BadgeMedal } from '@/ui/BadgeMedal'
 import { Button } from '@/ui/Button'
 import { RepeatIcon, SkullIcon } from '@/ui/icons'
@@ -23,10 +23,10 @@ import { RankEmblem } from '@/ui/RankBadge'
 
 interface Step {
   title: string
-  /** What Tharu says, in simple English. */
+  /** What Nova says, in simple English. */
   lines: string[]
-  /** Tharu's face while she says it. */
-  mood: TharuMood
+  /** Nova's face while she says it. */
+  mood: NovaMood
   art: ReactNode
 }
 
@@ -45,14 +45,14 @@ const STEPS: Step[] = [
     title: 'Ayubowan, Warden!',
     lines: [
       // Her first line greets in Sinhala, with the meaning right after.
-      'Ayubowan! That means "may you live long". I\'m Tharu, your first mate and navigator.',
+      'Ayubowan! That means "may you live long". I\'m Nova, your navigator.',
       'Our island cluster, Kubeward, is in big trouble, and we need a new Warden to save it. That is you.',
     ],
     mood: 'smile',
-    // Tharu introduces herself, standing in front of the island she wants saved.
+    // Nova introduces herself, standing in front of the island she wants saved.
     art: (
       <div className="flex items-end gap-6">
-        <TharuFull height={264} />
+        <NovaFull height={264} />
         <img
           src={seaChart}
           alt=""
@@ -199,10 +199,10 @@ export function WelcomeGuide({ onClose }: { onClose: () => void }) {
 
         <div className="p-8">
           <div className="flex items-start gap-4">
-            <TharuFace mood={current.mood} size={88} />
+            <NovaFace mood={current.mood} size={88} />
             <div className="min-w-0">
               <p className="text-accent text-xs font-bold tracking-[0.25em] uppercase">
-                Tharu · First mate and navigator
+                Nova · Navigator
               </p>
               <h2 id="welcome-title" className="mt-1 text-3xl font-bold tracking-tight">
                 {current.title}
