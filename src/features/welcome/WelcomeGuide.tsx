@@ -69,11 +69,18 @@ const STEPS: Step[] = [
     ],
     mood: 'thinking',
     art: (
-      <div className="grid grid-cols-5 items-end gap-1">
+      // Top-aligned columns with a same-size box per island, so a longer name
+      // (it may wrap onto more lines) never pushes its island out of line.
+      <div className="grid w-full max-w-3xl grid-cols-5 items-start gap-3">
         {REGIONS.map((r) => (
           <div key={r.id} className="flex flex-col items-center gap-2 text-center">
-            <Island id={r.id} size={110} />
-            <span className="text-xs leading-tight font-semibold" style={{ color: r.color }}>
+            <div className="grid h-[110px] w-full place-items-center">
+              <Island id={r.id} size={110} />
+            </div>
+            <span
+              className="text-xs leading-snug font-semibold text-balance"
+              style={{ color: r.color }}
+            >
               {r.name}
             </span>
           </div>

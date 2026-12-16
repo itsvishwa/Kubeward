@@ -7,7 +7,7 @@
  *      lamp-lit stepping stones for the routes between them,
  *   2. one island painting per region, standing on its spot (src/assets/islands,
  *      with a drawn placeholder if one is missing); the selected one gets a ring,
- *   3. one label per region: a mastery ring, name, stars and boss. The label is
+ *   3. one tag per region: its step on the route, name and status. The tag is
  *      the real button, so the map works with the keyboard and screen readers.
  *
  * The chart is laid out once on a fixed stage the shape of the painting, and the
@@ -16,9 +16,8 @@
  */
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import type { DomainId, Region } from '@/content/regions'
+import { REGIONS, type DomainId, type Region } from '@/content/regions'
 import { AnchorIcon, LockIcon } from '@/ui/icons'
-import { Ring } from '@/ui/Ring'
 import seaChart from '@/assets/map/sea-chart.webp'
 import { islandImage } from './islandArt'
 
@@ -49,7 +48,7 @@ const LAYOUT: Record<
 > = {
   architecture: { island: { x: 27.5, y: 30, w: 17 }, label: { x: 3, y: 44 } },
   workloads: { island: { x: 55, y: 19.7, w: 17 }, label: { x: 65, y: 11 } },
-  networking: { island: { x: 78.5, y: 39.5, w: 16 }, label: { x: 48.5, y: 45 } },
+  networking: { island: { x: 78.5, y: 39.5, w: 16 }, label: { x: 75, y: 51 } },
   storage: { island: { x: 63, y: 69.5, w: 15 }, label: { x: 67, y: 79 } },
   troubleshooting: { island: { x: 31, y: 67.8, w: 16 }, label: { x: 6, y: 80 } },
 }
@@ -273,7 +272,13 @@ function IslandPlaceholder({ region }: { region: Region }) {
   )
 }
 
-/** The region's label and the map's real button: mastery ring, name, stars and boss. */
+/**
+ * The region's tag on the map, and the map's real button: a round badge with
+ * the region's step on the route (a lock while locked, a tick once freed),
+ * its name, and one short status line. The selected region's tag glows in
+ * its colour. Mastery and the boss live in the mission briefing popup, so the
+ * map stays easy to read.
+ */
 function IslandLabel({
   island,
   selected,
@@ -283,10 +288,10 @@ function IslandLabel({
   selected: boolean
   onSelect: () => void
 }) {
-  const { region, unlocked, stars, mastery, freed } = island
-  const percent = Math.round(mastery * 100)
+  const { region, unlocked, stars, freed } = island
+  const step = REGIONS.findIndex((r) => r.id === region.id) + 1
   const color = unlocked ? region.color : LOCKED_COLOR
-  // A gated region that has just opened gets an "Unlocked" tag until its first star.
+  // A gated region that has just opened says "New!" until its first star.
   const fresh = unlocked && region.unlock.kind !== 'open' && stars === 0
 
   return (
@@ -294,41 +299,43 @@ function IslandLabel({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className="group bg-bg/55 flex items-center gap-3 rounded-2xl py-1.5 pr-4 pl-1.5 text-left backdrop-blur-[2px] [text-shadow:0_1px_8px_var(--bg)]"
+      className="group bg-bg/80 flex items-center gap-3 rounded-xl border py-2 pr-4 pl-2 text-left backdrop-blur-sm transition hover:-translate-y-px"
+      style={{
+        borderColor: selected ? color : 'var(--line)',
+        boxShadow: selected ? `0 0 16px color-mix(in oklab, ${color} 55%, transparent)` : undefined,
+      }}
     >
-      <Ring value={mastery} size={62} thickness={5} color={color}>
-        <span className="font-mono text-base font-bold">{percent}%</span>
-        <span className="text-muted mt-0.5 text-[9px]">Mastered</span>
-      </Ring>
+      <span
+        aria-hidden="true"
+        className="grid size-9 shrink-0 place-items-center rounded-full font-mono text-base font-bold"
+        style={{
+          background: freed ? 'var(--success)' : unlocked ? color : 'var(--line)',
+          color: unlocked ? 'var(--bg)' : 'var(--muted)',
+        }}
+      >
+        {freed ? '✓' : unlocked ? step : <LockIcon />}
+      </span>
       <span className="min-w-0">
-        {(selected || !unlocked || fresh || freed) && (
-          <span
-            className="mb-1 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wider uppercase [text-shadow:none]"
-            style={{
-              background: freed && !selected ? 'var(--success)' : unlocked ? color : 'var(--line)',
-              color: unlocked ? 'var(--bg)' : 'var(--muted)',
-            }}
-          >
-            {!unlocked && <LockIcon />}
-            {selected ? 'Selected' : freed ? 'Freed' : unlocked ? 'Unlocked' : 'Locked'}
-          </span>
-        )}
         <span
-          className={`block text-lg leading-tight font-semibold whitespace-nowrap group-hover:underline ${
-            unlocked ? '' : 'text-muted'
+          className={`block text-base leading-tight font-semibold whitespace-nowrap ${
+            unlocked ? 'text-text' : 'text-muted'
           }`}
         >
           {region.name}
         </span>
-        <span className="mt-0.5 block font-mono text-sm">
-          {stars}/9 <span className="text-warning">★</span>
-          <span className="sr-only"> stars</span>
-        </span>
-        <span
-          className={`text-muted block text-sm whitespace-nowrap ${freed ? 'line-through' : ''}`}
-        >
-          {region.boss}
-          {freed && <span className="sr-only"> (beaten)</span>}
+        <span className="text-muted mt-1 block text-xs leading-none font-semibold tracking-wider uppercase">
+          {freed ? (
+            <span className="text-success">Freed</span>
+          ) : !unlocked ? (
+            'Locked'
+          ) : fresh ? (
+            <span style={{ color }}>New!</span>
+          ) : (
+            <>
+              <span className="text-warning">★</span> {stars}/9
+              <span className="sr-only"> stars</span>
+            </>
+          )}
         </span>
       </span>
     </button>
