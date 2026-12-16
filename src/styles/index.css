@@ -8,6 +8,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource/audiowide';
 
 /* ---------- Palette ---------- */
 
@@ -60,6 +61,8 @@
 
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', monospace;
+  /* The KUBEWARD title: rounded, wide techy capitals, like a game's title. */
+  --font-display: 'Audiowide', ui-sans-serif, system-ui, sans-serif;
 }
 
 /* ---------- Base ---------- */
@@ -125,6 +128,91 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* ---------- Game HUD: the top bar ---------- */
+
+/*
+ * The top bar as a game HUD: a raised panel with depth, and a glowing gold
+ * trim along its bottom edge with a small diamond at its centre.
+ */
+.hud-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: linear-gradient(180deg, #1a2042 0%, var(--bg-raised) 55%, #0a0d1c 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 8px 24px rgb(0 0 0 / 0.7);
+}
+/* The gold trim. */
+.hud-bar::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--accent) 70%, transparent) 20%,
+    var(--accent) 50%,
+    color-mix(in oklab, var(--accent) 70%, transparent) 80%,
+    transparent
+  );
+  box-shadow: 0 0 12px color-mix(in oklab, var(--accent) 60%, transparent);
+}
+/* The diamond ornament at the centre of the trim. */
+.hud-bar::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+/*
+ * A game button plate: bevelled (light top edge, dark bottom edge), with
+ * depth. Used for the tabs, the rank chip and the sound button.
+ */
+.game-plate {
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    inset 0 -2px 0 rgb(0 0 0 / 0.35),
+    0 2px 6px rgb(0 0 0 / 0.5);
+  transition:
+    transform 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+.game-plate:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in oklab, var(--accent) 55%, var(--line));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    inset 0 -2px 0 rgb(0 0 0 / 0.35),
+    0 4px 12px rgb(0 0 0 / 0.6),
+    0 0 10px color-mix(in oklab, var(--accent) 25%, transparent);
+}
+
+/* The current tab: a lit gold plate with dark text. */
+.game-plate-active,
+.game-plate-active:hover {
+  transform: none;
+  color: var(--bg);
+  border-color: #ffe3a3;
+  background: linear-gradient(180deg, #ffd87a 0%, var(--accent) 45%, #c98a1c 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -2px 0 rgb(0 0 0 / 0.25),
+    0 0 18px color-mix(in oklab, var(--accent) 55%, transparent);
 }
 
 /* Soft night-sea glow behind the welcome guide's pictures. */

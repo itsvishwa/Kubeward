@@ -61,7 +61,7 @@ export function RankBadge({ xp, compact = false }: { xp: number; compact?: boole
   if (compact) {
     return (
       <span
-        className="border-line bg-surface/70 flex w-44 items-center gap-3 rounded-2xl border px-4 py-2 xl:w-60 2xl:w-72"
+        className="game-plate flex h-12 w-36 items-center gap-2.5 rounded-xl px-3 xl:w-60 xl:gap-3 xl:px-3.5 2xl:w-72"
         title={label}
       >
         <RankEmblem />
