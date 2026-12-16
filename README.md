@@ -74,7 +74,7 @@ src/
 ├─ store/      Zustand stores: settings, and progress behind a swappable ProgressRepository
 ├─ lib/        small framework-free helpers
 ├─ ui/         shared components: Panel, Button, Logo, icons
-└─ styles/     Tailwind entry and theme tokens (dark/light)
+└─ styles/     Tailwind entry and theme tokens (dark theme)
 ```
 
 ## License

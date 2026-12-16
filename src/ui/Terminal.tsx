@@ -1,6 +1,6 @@
 /**
  * Terminal: a dark, monospace window frame used by command questions.
- * It stays dark in both themes, like a real terminal.
+ * It has its own darker background, like a real terminal.
  */
 import type { ReactNode } from 'react'
 

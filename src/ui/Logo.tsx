@@ -1,18 +1,15 @@
 /**
  * Kubeward brand.
  *
- * - `Logo`: the KUBEWARD wordmark artwork (src/assets/logo). It comes in two
- *   versions, light letters for the dark theme and dark letters for the light
- *   theme, and shows the one that matches the current theme.
+ * - `Logo`: the KUBEWARD wordmark artwork (src/assets/logo), light letters for
+ *   the game's dark theme.
  * - `compactBelowXl`: below the xl breakpoint (1280px) the wordmark is too
  *   wide for the header, so the small shield mark (`LogoMark`) shows instead.
  * - `LogoMark`: a ward shield holding a compass star, the same artwork as
- *   public/favicon.svg, drawn inline so it follows the theme.
+ *   public/favicon.svg, drawn inline so it uses the theme colours.
  */
 import { useId } from 'react'
 import wordmarkDark from '@/assets/logo/wordmark-dark.webp'
-import wordmarkLight from '@/assets/logo/wordmark-light.webp'
-import { useSettings } from '@/store/settingsStore'
 
 /** Width ÷ height of the wordmark artwork. */
 const WORDMARK_RATIO = 771 / 96
@@ -26,12 +23,11 @@ interface LogoProps {
 }
 
 export function Logo({ height = 28, compactBelowXl = false, className = '' }: LogoProps) {
-  const theme = useSettings((s) => s.theme)
   return (
     <span className={`inline-flex items-center ${className}`}>
       {compactBelowXl && <LogoMark className="h-10 w-10 xl:hidden" />}
       <img
-        src={theme === 'light' ? wordmarkLight : wordmarkDark}
+        src={wordmarkDark}
         alt="Kubeward"
         width={Math.round(height * WORDMARK_RATIO)}
         height={height}

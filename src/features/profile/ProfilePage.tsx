@@ -122,15 +122,8 @@ function Stat({ label, value, detail }: { label: string; value: string; detail?:
 }
 
 function SettingsPanel() {
-  const {
-    theme,
-    toggleTheme,
-    soundEnabled,
-    setSoundEnabled,
-    musicEnabled,
-    setMusicEnabled,
-    setSeenWelcome,
-  } = useSettings()
+  const { soundEnabled, setSoundEnabled, musicEnabled, setMusicEnabled, setSeenWelcome } =
+    useSettings()
   const navigate = useNavigate()
 
   return (
@@ -139,12 +132,6 @@ function SettingsPanel() {
         Settings
       </h2>
       <div className="divide-line mt-2 divide-y">
-        <Toggle
-          label="Light theme"
-          description="Dark is the default."
-          checked={theme === 'light'}
-          onChange={toggleTheme}
-        />
         <Toggle
           label="Sound effects"
           description="Short sounds for answers and level-ups."

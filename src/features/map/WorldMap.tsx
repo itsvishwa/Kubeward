@@ -12,8 +12,7 @@
  *
  * The chart is laid out once on a fixed stage the shape of the painting, and the
  * whole stage is scaled to the width it gets, so everything lines up the same
- * way at any screen size. Labels use the dark palette (data-theme="dark") in
- * both themes, because they sit on the dark painting.
+ * way at any screen size.
  */
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
@@ -83,7 +82,7 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
   const { ref, scale } = useStageScale()
 
   return (
-    <div ref={ref} data-theme="dark" className="text-text relative aspect-[1000/604]">
+    <div ref={ref} className="text-text relative aspect-[1000/604]">
       <div
         className="absolute top-0 left-0 origin-top-left"
         style={{
