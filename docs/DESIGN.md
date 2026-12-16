@@ -6,11 +6,11 @@
 ## 1. Concept
 
 **Kubeward** is a browser game for people preparing for the **CKA exam**. You are the
-*warden* of a Kubernetes cluster adrift in a dark space-ocean. You sail between five regions,
+_warden_ of a Kubernetes cluster adrift in a dark space-ocean. You sail between five regions,
 one per exam domain, and clear levels by recalling the things the exam expects you to know
 by heart: commands, flags, paths, ports, YAML fields and procedures.
 
-- **Tagline:** *Keep the cluster alive.*
+- **Tagline:** _Keep the cluster alive._
 - **Player:** anyone preparing for the CKA who already knows the basics (Pod, Deployment, Service).
   The game drills recall and exam speed rather than teaching from zero.
 - **Language:** English only.
@@ -21,14 +21,14 @@ by heart: commands, flags, paths, ports, YAML fields and procedures.
 The map is the home screen. Each region is one CKA domain. How many questions a region has
 follows its exam weight.
 
-| # | Region | CKA domain | Weight | MVP items |
-|---|---|---|---|---|
-| 1 | **Control Plane Citadel** | Cluster Architecture, Installation & Configuration | 25% | ~75 |
-| 2 | **Scheduler Shoals** | Workloads & Scheduling | 15% | ~45 |
-| 3 | **Network Straits** | Services & Networking | 20% | ~60 |
-| 4 | **Volume Depths** | Storage | 10% | ~30 |
-| 5 | **Crashloop Abyss** | Troubleshooting | 30% | ~90 |
-| | | | | **~300** |
+| #   | Region                    | CKA domain                                         | Weight | MVP items |
+| --- | ------------------------- | -------------------------------------------------- | ------ | --------- |
+| 1   | **Control Plane Citadel** | Cluster Architecture, Installation & Configuration | 25%    | ~75       |
+| 2   | **Scheduler Shoals**      | Workloads & Scheduling                             | 15%    | ~45       |
+| 3   | **Network Straits**       | Services & Networking                              | 20%    | ~60       |
+| 4   | **Volume Depths**         | Storage                                            | 10%    | ~30       |
+| 5   | **Crashloop Abyss**       | Troubleshooting                                    | 30%    | ~90       |
+|     |                           |                                                    |        | **~300**  |
 
 - Each region has **3 levels**. Levels 1–2 are normal; **level 3 is a Boss Incident**
   (e.g. "The etcd Leviathan", "The OOMKill Kraken") with HP and a timer.
@@ -38,13 +38,13 @@ follows its exam weight.
 
 ## 3. Question formats (MVP)
 
-| Format | What the player does | Example |
-|---|---|---|
-| **Multiple choice** | Pick 1 of 4 (or several, if marked) | "Which port does the kube-scheduler serve on?" |
-| **Command** | Type into a fake terminal | "Create a deployment `web` with image `nginx` and 3 replicas" |
-| **YAML fill-in** | Fill blanks in a YAML snippet | `tolerations: - key: … operator: ___ effect: ___` |
-| **Order the steps** | Drag or keyboard-sort steps | kubeadm control-plane upgrade order |
-| **Flashcard** | Flip, then rate yourself (Again / Hard / Good / Easy) | "Static Pod manifest directory?" |
+| Format              | What the player does                                  | Example                                                       |
+| ------------------- | ----------------------------------------------------- | ------------------------------------------------------------- |
+| **Multiple choice** | Pick 1 of 4 (or several, if marked)                   | "Which port does the kube-scheduler serve on?"                |
+| **Command**         | Type into a fake terminal                             | "Create a deployment `web` with image `nginx` and 3 replicas" |
+| **YAML fill-in**    | Fill blanks in a YAML snippet                         | `tolerations: - key: … operator: ___ effect: ___`             |
+| **Order the steps** | Drag or keyboard-sort steps                           | kubeadm control-plane upgrade order                           |
+| **Flashcard**       | Flip, then rate yourself (Again / Hard / Good / Easy) | "Static Pod manifest directory?"                              |
 
 Next release: **Match pairs**, **Spot the bug**.
 
@@ -69,12 +69,12 @@ accepted answer with a **diff** (missing or extra tokens highlighted).
 
 ## 4. Game modes
 
-| Mode | MVP? | Description |
-|---|---|---|
-| **Campaign** | ✅ | The map, regions, levels and bosses |
-| **Practice** | ✅ | Pick domain, topic, format and count. No HP, no timer, no pressure |
-| **Review** | ✅ | Spaced-repetition queue of items you missed or rated hard |
-| **Daily Challenge** | Next | 10 items/day, same for everyone (date-seeded), streak bonus |
+| Mode                | MVP? | Description                                                            |
+| ------------------- | ---- | ---------------------------------------------------------------------- |
+| **Campaign**        | ✅   | The map, regions, levels and bosses                                    |
+| **Practice**        | ✅   | Pick domain, topic, format and count. No HP, no timer, no pressure     |
+| **Review**          | ✅   | Spaced-repetition queue of items you missed or rated hard              |
+| **Daily Challenge** | Next | 10 items/day, same for everyone (date-seeded), streak bonus            |
 | **Exam Simulation** | Next | Timed mixed set; full (2 h) or quick (30 min); per-domain score report |
 
 ### 4.1 Failure mechanics
@@ -95,8 +95,8 @@ accepted answer with a **diff** (missing or extra tokens highlighted).
 - **Ranks**, named after Kubernetes objects:
   `Pod` → `ReplicaSet` → `Deployment` → `Node` → `Control Plane` → `Cluster Warden`
   (reachable after ~1 full pass of the content, so there's no grinding).
-- **Badges** (~15 in MVP), e.g. *First Boss*, *Region Cleared ×5*, *Perfect Level*,
-  *10 Combo*, *etcd Survivor* (all etcd items mastered), *Night Shift* (play after midnight).
+- **Badges** (~15 in MVP), e.g. _First Boss_, _Region Cleared ×5_, _Perfect Level_,
+  _10 Combo_, _etcd Survivor_ (all etcd items mastered), _Night Shift_ (play after midnight).
 - **Streak:** consecutive days with at least 1 completed level or review session.
 
 ## 6. Learning engine
@@ -128,17 +128,17 @@ accepted answer with a **diff** (missing or extra tokens highlighted).
 
 ```jsonc
 {
-  "id": "net-svc-nodeport-range",          // stable, unique, used for progress tracking
+  "id": "net-svc-nodeport-range", // stable, unique, used for progress tracking
   "domain": "networking",
   "topic": "services",
-  "format": "mcq",                          // mcq | command | yaml | order | flashcard
-  "difficulty": 1,                          // 1-3
+  "format": "mcq", // mcq | command | yaml | order | flashcard
+  "difficulty": 1, // 1-3
   "prompt": "What is the default NodePort range?",
-  "data": { "choices": ["30000-32767", "..."], "answer": [0] },  // shape depends on format
+  "data": { "choices": ["30000-32767", "..."], "answer": [0] }, // shape depends on format
   "hints": ["It starts at 30000"],
   "explanation": "NodePorts are allocated from --service-node-port-range, default 30000-32767.",
   "docs": "https://kubernetes.io/docs/concepts/services-networking/service/#type-nodeport",
-  "tags": ["ports"]
+  "tags": ["ports"],
 }
 ```
 
@@ -162,24 +162,24 @@ accepted answer with a **diff** (missing or extra tokens highlighted).
 
 ## 10. Technical architecture
 
-| Concern | Choice |
-|---|---|
-| Framework | **React + TypeScript + Vite** |
-| Styling | **Tailwind CSS** |
-| State | **Zustand**, with `persist` middleware |
-| Animation | **Motion** (Framer Motion) |
-| Routing | React Router |
-| Validation | Zod (content schema) |
-| Charts | Small hand-built SVG components (no heavy chart library) |
-| Tests | **Vitest** (normalizer, scoring, Leitner, mastery, content). No Playwright |
-| Quality | ESLint + Prettier, `tsc --noEmit` |
-| CI | GitHub Actions: lint → typecheck → test → validate content → build |
-| Hosting | **Vercel** via its Git integration, SPA rewrite in `vercel.json` |
-| License | MIT |
+| Concern    | Choice                                                                     |
+| ---------- | -------------------------------------------------------------------------- |
+| Framework  | **React + TypeScript + Vite**                                              |
+| Styling    | **Tailwind CSS**                                                           |
+| State      | **Zustand**, with `persist` middleware                                     |
+| Animation  | **Motion** (Framer Motion)                                                 |
+| Routing    | React Router                                                               |
+| Validation | Zod (content schema)                                                       |
+| Charts     | Small hand-built SVG components (no heavy chart library)                   |
+| Tests      | **Vitest** (normalizer, scoring, Leitner, mastery, content). No Playwright |
+| Quality    | ESLint + Prettier, `tsc --noEmit`                                          |
+| CI         | GitHub Actions: lint → typecheck → test → validate content → build         |
+| Hosting    | **Vercel** via its Git integration, SPA rewrite in `vercel.json`           |
+| License    | MIT                                                                        |
 
 ### 10.1 Persistence now, backend later
 
-- **v1:** progress is saved in the browser (**localStorage**), with *Export / Import progress* as JSON.
+- **v1:** progress is saved in the browser (**localStorage**), with _Export / Import progress_ as JSON.
 - All saving goes through a `ProgressRepository` interface. v1 has a `LocalProgressRepository`,
   and v2 adds an `ApiProgressRepository` without touching game code.
 
@@ -220,21 +220,21 @@ kubeward/
 ```
 
 **Code comments:** a doc comment on every module, component and exported function, plus
-*why*-comments on non-obvious logic.
+_why_-comments on non-obvious logic.
 
 ## 11. Milestones (I check in with you after each one)
 
 Each milestone is built on a feature branch (`feat/…`), uses Conventional Commits, and is
 merged into `main` after your OK.
 
-| # | Milestone | Deliverable |
-|---|---|---|
-| M1 | **Skeleton** | Vite/React/TS app, Tailwind theme (dark/light), routing, layout shell, ESLint/Prettier, Vitest, CI workflow, `vercel.json` |
-| M2 | **Engine** | Content schema + loader + validator, command normalizer, scoring, Leitner, mastery. Fully unit tested |
-| M3 | **Gameplay** | The 5 question components, level runner, boss mode, hints, feedback and explanations |
-| M4 | **Meta-game** | World map, campaign unlocks, practice + review modes, XP/ranks/badges/streaks, persistence + export/import |
-| M5 | **Content** | ~300 items across the 5 domains, checked against the current curriculum and docs. Your review |
-| M6 | **Polish and ship** | Knowledge dashboard, SFX, animations, accessibility pass, mobile pass, Vercel deploy |
+| #   | Milestone           | Deliverable                                                                                                                |
+| --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| M1  | **Skeleton**        | Vite/React/TS app, Tailwind theme (dark/light), routing, layout shell, ESLint/Prettier, Vitest, CI workflow, `vercel.json` |
+| M2  | **Engine**          | Content schema + loader + validator, command normalizer, scoring, Leitner, mastery. Fully unit tested                      |
+| M3  | **Gameplay**        | The 5 question components, level runner, boss mode, hints, feedback and explanations                                       |
+| M4  | **Meta-game**       | World map, campaign unlocks, practice + review modes, XP/ranks/badges/streaks, persistence + export/import                 |
+| M5  | **Content**         | ~300 items across the 5 domains, checked against the current curriculum and docs. Your review                              |
+| M6  | **Polish and ship** | Knowledge dashboard, SFX, animations, accessibility pass, mobile pass, Vercel deploy                                       |
 
 To give you something playable early, M3 ships with ~20 sample items.
 
