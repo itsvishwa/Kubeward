@@ -12,7 +12,7 @@ import type { Outcome, SessionRewards, SessionSummary } from '@/engine/progress'
 import { parSecondsFor } from '@/engine/scoring'
 import { formatClock } from '@/lib/useActiveTimer'
 import { Button } from '@/ui/Button'
-import { NovaFace } from '@/features/nova/Nova'
+import { TharuFace } from '@/features/tharu/Tharu'
 import { Panel } from '@/ui/Panel'
 import { correctCount, type LevelState } from './levelReducer'
 
@@ -29,7 +29,7 @@ const HEADLINES: Record<Outcome, { title: string; sub: string; good: boolean }> 
   },
   victory: {
     title: 'Region freed!',
-    sub: 'You beat the boss and took the region back.',
+    sub: 'You beat the monster and won the region back for the island.',
     good: true,
   },
   defeated: {
@@ -79,8 +79,8 @@ export function ResultScreen({
   return (
     <div className="mx-auto max-w-3xl">
       <Panel className="text-center">
-        {/* Nova reacts: excited for a win, thinking after a loss, smiling after practice. */}
-        <NovaFace
+        {/* Tharu reacts: excited for a win, thinking after a loss, smiling after practice. */}
+        <TharuFace
           mood={!isCampaign ? 'smile' : headline.good ? 'excited' : 'thinking'}
           size={96}
           className="mx-auto mb-4"

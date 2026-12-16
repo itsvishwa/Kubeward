@@ -1,9 +1,9 @@
 /**
  * WelcomeGuide: the story intro shown on a player's first visit.
  *
- * Nova, the player's first mate, explains the story and the rules in six short
+ * Tharu, the Warden's first mate and navigator, explains the story and the rules in six short
  * steps of simple English (the full story is in docs/STORY.md). Each step has
- * a picture made from the game's own art, and Nova's face changes with what
+ * a picture made from the game's own art, and Tharu's face changes with what
  * she says (smiling, excited or thinking).
  *
  * It is a native <dialog> opened with showModal(), so the browser keeps focus
@@ -15,7 +15,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { REGIONS } from '@/content/regions'
 import seaChart from '@/assets/map/sea-chart.webp'
 import { islandImage } from '@/features/map/islandArt'
-import { NovaFace, NovaFull, type NovaMood } from '@/features/nova/Nova'
+import { TharuFace, TharuFull, type TharuMood } from '@/features/tharu/Tharu'
 import { BadgeMedal } from '@/ui/BadgeMedal'
 import { Button } from '@/ui/Button'
 import { RepeatIcon, SkullIcon } from '@/ui/icons'
@@ -23,10 +23,10 @@ import { RankEmblem } from '@/ui/RankBadge'
 
 interface Step {
   title: string
-  /** What Nova says, in simple English. */
+  /** What Tharu says, in simple English. */
   lines: string[]
-  /** Nova's face while she says it. */
-  mood: NovaMood
+  /** Tharu's face while she says it. */
+  mood: TharuMood
   art: ReactNode
 }
 
@@ -42,16 +42,17 @@ function Island({ id, size }: { id: (typeof REGIONS)[number]['id']; size: number
 
 const STEPS: Step[] = [
   {
-    title: 'Welcome, Warden!',
+    title: 'Ayubowan, Warden!',
     lines: [
-      "I'm Nova, your first mate. Our cluster, Kubeward, is in big trouble.",
-      'Things are breaking everywhere, and we need a new Warden to save it. That is you.',
+      // Her first line greets in Sinhala, with the meaning right after.
+      'Ayubowan! That means "may you live long". I\'m Tharu, your first mate and navigator.',
+      'Our island cluster, Kubeward, is in big trouble, and we need a new Warden to save it. That is you.',
     ],
     mood: 'smile',
-    // Nova introduces herself, standing in front of the cluster she wants saved.
+    // Tharu introduces herself, standing in front of the island she wants saved.
     art: (
       <div className="flex items-end gap-6">
-        <NovaFull height={264} />
+        <TharuFull height={264} />
         <img
           src={seaChart}
           alt=""
@@ -61,10 +62,10 @@ const STEPS: Step[] = [
     ),
   },
   {
-    title: 'Five regions have fallen',
+    title: 'Five great places have fallen',
     lines: [
-      'Five monsters have taken over the five regions of our cluster.',
-      "Each region is one part of the CKA exam. You free them one by one, along the sea route. Beat a region's boss, and the next region opens.",
+      'Five sea monsters rose from the deep and took over the five great places of our island: the Lion Rock, the tea hills, the sea fort, the old reservoirs and the deep canyon.',
+      "Each region is one part of the CKA exam. We free them one by one, sailing around the island from Sigiriya to Trinco. Beat a region's monster, and the next region opens.",
     ],
     mood: 'thinking',
     art: (
@@ -143,7 +144,7 @@ const STEPS: Step[] = [
     title: 'The final battle',
     lines: [
       'Free all five regions, and you are ready for the final battle: the real CKA exam.',
-      'Ready, Warden? Pick a region on the map and start your first attack!',
+      "Ready, Warden? Let's sail to Sigiriya and start your first attack!",
     ],
     mood: 'excited',
     // The Cluster Warden medal: the trophy waiting at the end of the story.
@@ -178,7 +179,7 @@ export function WelcomeGuide({ onClose }: { onClose: () => void }) {
         if (e.key === 'ArrowRight') go(step + 1)
         if (e.key === 'ArrowLeft') go(step - 1)
       }}
-      className="hud-frame border-line bg-bg-raised text-text m-auto w-[min(56rem,92vw)] overflow-visible rounded-3xl border p-0 shadow-2xl backdrop:bg-[#04060f]/80 backdrop:backdrop-blur-sm"
+      className="hud-frame border-line bg-bg-raised text-text m-auto w-[min(56rem,92vw)] overflow-visible rounded-3xl border p-0 shadow-2xl backdrop:bg-[#05060d]/80 backdrop:backdrop-blur-sm"
     >
       <div className="flex flex-col">
         <div className="sea-glow relative grid h-72 place-items-center overflow-hidden rounded-t-3xl px-8 pt-6">
@@ -198,10 +199,10 @@ export function WelcomeGuide({ onClose }: { onClose: () => void }) {
 
         <div className="p-8">
           <div className="flex items-start gap-4">
-            <NovaFace mood={current.mood} size={88} />
+            <TharuFace mood={current.mood} size={88} />
             <div className="min-w-0">
               <p className="text-accent text-xs font-bold tracking-[0.25em] uppercase">
-                Nova · First mate
+                Tharu · First mate and navigator
               </p>
               <h2 id="welcome-title" className="mt-1 text-3xl font-bold tracking-tight">
                 {current.title}

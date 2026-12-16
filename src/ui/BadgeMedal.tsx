@@ -47,7 +47,7 @@ export function BadgeMedal({ id, earned, size = 64, className = '' }: BadgeMedal
           className="h-full w-full object-contain"
           style={{
             filter: earned
-              ? `drop-shadow(0 0 ${Math.round(size / 10)}px rgb(79 209 232 / 0.35))`
+              ? `drop-shadow(0 0 ${Math.round(size / 10)}px color-mix(in srgb, var(--accent) 40%, transparent))`
               : 'grayscale(1) brightness(0.55) contrast(0.9)',
             opacity: earned ? 1 : 0.8,
           }}

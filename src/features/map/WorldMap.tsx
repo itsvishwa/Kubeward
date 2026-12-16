@@ -50,7 +50,7 @@ const LAYOUT: Record<
   architecture: { island: { x: 27.5, y: 30, w: 17 }, label: { x: 3, y: 44 } },
   workloads: { island: { x: 55, y: 19.7, w: 17 }, label: { x: 65, y: 11 } },
   networking: { island: { x: 78.5, y: 39.5, w: 16 }, label: { x: 48.5, y: 45 } },
-  storage: { island: { x: 63, y: 69.5, w: 15 }, label: { x: 72, y: 77 } },
+  storage: { island: { x: 63, y: 69.5, w: 15 }, label: { x: 67, y: 79 } },
   troubleshooting: { island: { x: 31, y: 67.8, w: 16 }, label: { x: 6, y: 80 } },
 }
 
@@ -76,7 +76,7 @@ function useStageScale() {
 }
 
 /** Colour for a region on the chart: its own colour, or slate while locked. */
-const LOCKED_COLOR = '#56618c'
+const LOCKED_COLOR = '#5d6591'
 
 export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
   const { ref, scale } = useStageScale()
@@ -212,13 +212,13 @@ function IslandArt({
       </div>
       {/* Locked: a lock badge in the middle of the greyed-out painting. */}
       {!unlocked && (
-        <span className="absolute top-1/2 left-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-[#081129]/80 text-xl text-[#c9d2f0] backdrop-blur-sm">
+        <span className="bg-bg/80 text-muted absolute top-1/2 left-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 text-xl backdrop-blur-sm">
           <LockIcon />
         </span>
       )}
       {/* The anchor sits on the left of the ring, in front of the island. */}
       {selected && (
-        <span className="absolute top-[56%] left-[-4%] grid size-10 place-items-center rounded-full border-2 border-[var(--region)] bg-[#081129] text-xl text-[var(--region)] shadow-[0_0_12px_var(--region)]">
+        <span className="bg-bg absolute top-[56%] left-[-4%] grid size-10 place-items-center rounded-full border-2 border-[var(--region)] text-xl text-[var(--region)] shadow-[0_0_12px_var(--region)]">
           <AnchorIcon />
         </span>
       )}
@@ -244,8 +244,8 @@ function IslandPlaceholder({ region }: { region: Region }) {
           <stop offset="1" stopColor={region.color} stopOpacity="0.35" />
         </linearGradient>
         <linearGradient id={`${id}-rock`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2c3566" />
-          <stop offset="1" stopColor="#0c1230" />
+          <stop offset="0" stopColor="var(--surface-2)" />
+          <stop offset="1" stopColor="var(--bg)" />
         </linearGradient>
       </defs>
       <g transform="translate(0 50)">
@@ -257,7 +257,7 @@ function IslandPlaceholder({ region }: { region: Region }) {
           strokeOpacity="0.4"
         />
         <ellipse cx="200" cy="150" rx="144" ry="52" fill={`url(#${id}-top)`} />
-        <ellipse cx="200" cy="146" rx="120" ry="40" fill="#0b1438" opacity="0.35" />
+        <ellipse cx="200" cy="146" rx="120" ry="40" fill="var(--bg-raised)" opacity="0.35" />
         <text x="200" y="160" textAnchor="middle" fontSize="88">
           {glyphs[region.id]}
         </text>
@@ -287,7 +287,7 @@ function IslandLabel({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className="group flex items-center gap-3 rounded-2xl bg-[#060a1a]/55 py-1.5 pr-4 pl-1.5 text-left backdrop-blur-[2px] [text-shadow:0_1px_8px_#060a1a]"
+      className="group bg-bg/55 flex items-center gap-3 rounded-2xl py-1.5 pr-4 pl-1.5 text-left backdrop-blur-[2px] [text-shadow:0_1px_8px_var(--bg)]"
     >
       <Ring value={mastery} size={62} thickness={5} color={color}>
         <span className="font-mono text-base font-bold">{percent}%</span>
@@ -298,8 +298,8 @@ function IslandLabel({
           <span
             className="mb-1 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wider uppercase [text-shadow:none]"
             style={{
-              background: freed && !selected ? 'var(--success)' : unlocked ? color : '#24305c',
-              color: unlocked ? '#060a1a' : '#c9d2f0',
+              background: freed && !selected ? 'var(--success)' : unlocked ? color : 'var(--line)',
+              color: unlocked ? 'var(--bg)' : 'var(--muted)',
             }}
           >
             {!unlocked && <LockIcon />}
@@ -308,7 +308,7 @@ function IslandLabel({
         )}
         <span
           className={`block text-lg leading-tight font-semibold whitespace-nowrap group-hover:underline ${
-            unlocked ? '' : 'text-[#9aa3c0]'
+            unlocked ? '' : 'text-muted'
           }`}
         >
           {region.name}

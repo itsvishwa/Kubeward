@@ -7,7 +7,7 @@ export function NotFound() {
     <div className="mx-auto max-w-lg py-16 text-center">
       <Panel>
         <p className="text-danger font-mono text-sm">Error from server (NotFound)</p>
-        <h1 className="mt-3 text-2xl font-semibold">This page drifted out of the cluster.</h1>
+        <h1 className="mt-3 text-2xl font-semibold">This page drifted off the map.</h1>
         <p className="text-muted mt-2">There is nothing at this address.</p>
         <Link
           to="/"

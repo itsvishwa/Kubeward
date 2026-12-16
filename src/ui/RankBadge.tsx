@@ -17,8 +17,8 @@ export function RankEmblem({ className = 'size-8' }: { className?: string }) {
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#8b7bff" />
-          <stop offset="1" stopColor="#4fd1e8" />
+          <stop offset="0" stopColor="var(--accent)" />
+          <stop offset="1" stopColor="var(--accent-2)" />
         </linearGradient>
       </defs>
       <path

@@ -1,32 +1,32 @@
 /**
- * Nova, the player's first mate (docs/STORY.md), drawn from her artwork in
- * src/assets/nova.
+ * Tharu, the Warden's first mate and navigator (docs/STORY.md), drawn from her
+ * artwork in src/assets/tharu. Her name is Sinhala for "star".
  *
- * - `NovaFace`: her portrait in a round frame, with a mood:
+ * - `TharuFace`: her portrait in a round frame, with a mood:
  *   `smile` while she talks, `excited` for wins and big news, `thinking` for
  *   setbacks and advice.
- * - `NovaFull`: her full-body pose holding a compass, for introductions.
- * - `NovaAvatar`: her ready-made round framed portrait, for small spots.
+ * - `TharuFull`: her full-body pose holding a compass, for introductions.
+ * - `TharuAvatar`: her ready-made round framed portrait, for small spots.
  *
  * All of them are decorative (alt=""): the text next to them says who speaks.
  */
-import avatar from '@/assets/nova/avatar.webp'
-import excited from '@/assets/nova/excited.webp'
-import full from '@/assets/nova/full.webp'
-import smile from '@/assets/nova/smile.webp'
-import thinking from '@/assets/nova/thinking.webp'
+import avatar from '@/assets/tharu/avatar.webp'
+import excited from '@/assets/tharu/excited.webp'
+import full from '@/assets/tharu/full.webp'
+import smile from '@/assets/tharu/smile.webp'
+import thinking from '@/assets/tharu/thinking.webp'
 
-export type NovaMood = 'smile' | 'excited' | 'thinking'
+export type TharuMood = 'smile' | 'excited' | 'thinking'
 
-const FACES: Record<NovaMood, string> = { smile, excited, thinking }
+const FACES: Record<TharuMood, string> = { smile, excited, thinking }
 
-/** Nova's portrait in a glowing round frame. */
-export function NovaFace({
+/** Tharu's portrait in a glowing round frame. */
+export function TharuFace({
   mood = 'smile',
   size = 88,
   className = '',
 }: {
-  mood?: NovaMood
+  mood?: TharuMood
   size?: number
   className?: string
 }) {
@@ -46,8 +46,8 @@ export function NovaFace({
   )
 }
 
-/** Nova standing, holding her compass. */
-export function NovaFull({
+/** Tharu standing, holding her compass. */
+export function TharuFull({
   height = 256,
   className = '',
 }: {
@@ -65,8 +65,8 @@ export function NovaFull({
   )
 }
 
-/** Nova's framed round avatar. */
-export function NovaAvatar({ size = 56, className = '' }: { size?: number; className?: string }) {
+/** Tharu's framed round avatar. */
+export function TharuAvatar({ size = 56, className = '' }: { size?: number; className?: string }) {
   return (
     <img
       src={avatar}
