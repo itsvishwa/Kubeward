@@ -66,7 +66,12 @@ export function MapPage() {
     <div>
       <section className="flex flex-col gap-8 xl:flex-row xl:items-center xl:justify-between xl:gap-10">
         <div className="max-w-3xl">
-          <p className="text-muted font-mono text-base">kubectl get regions</p>
+          <p className="text-muted font-mono text-base">
+            <span className="text-accent" aria-hidden="true">
+              ${' '}
+            </span>
+            kubectl get regions
+          </p>
           <h1 className="mt-3 text-6xl font-bold tracking-tight">
             Keep the{' '}
             <span className="from-accent to-accent-2 bg-gradient-to-r bg-clip-text text-transparent">
@@ -74,8 +79,8 @@ export function MapPage() {
             </span>
           </h1>
           <p className="text-muted mt-5 text-lg leading-relaxed">
-            Sail the five regions of the CKA exam. Clear levels by recalling commands, flags, paths
-            and procedures, then face the incident waiting at the end of each region.
+            Five regions, one for each CKA domain. Recall the commands, flags and paths the exam
+            expects, then beat the incident guarding each region.
           </p>
         </div>
 
