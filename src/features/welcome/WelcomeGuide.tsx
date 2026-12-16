@@ -179,7 +179,7 @@ export function WelcomeGuide({ onClose }: { onClose: () => void }) {
         if (e.key === 'ArrowRight') go(step + 1)
         if (e.key === 'ArrowLeft') go(step - 1)
       }}
-      className="hud-frame border-line bg-bg-raised text-text m-auto w-[min(56rem,92vw)] overflow-visible rounded-3xl border p-0 shadow-2xl backdrop:bg-[#05060d]/80 backdrop:backdrop-blur-sm"
+      className="border-line bg-bg-raised text-text m-auto w-[min(56rem,92vw)] overflow-visible rounded-3xl border p-0 shadow-2xl backdrop:bg-[#05060d]/80 backdrop:backdrop-blur-sm"
     >
       <div className="flex flex-col">
         <div className="sea-glow relative grid h-72 place-items-center overflow-hidden rounded-t-3xl px-8 pt-6">

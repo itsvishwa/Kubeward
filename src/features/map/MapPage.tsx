@@ -138,7 +138,7 @@ function BriefingDialog({
       onClick={(e) => {
         if (e.target === e.currentTarget) e.currentTarget.close()
       }}
-      className="hud-frame border-line bg-surface text-text m-auto max-h-[92vh] w-[min(68rem,94vw)] overflow-x-hidden overflow-y-auto rounded-3xl border p-8 shadow-2xl backdrop:bg-[#05060d]/75 backdrop:backdrop-blur-sm"
+      className="border-line bg-surface text-text m-auto max-h-[92vh] w-[min(68rem,94vw)] overflow-x-hidden overflow-y-auto rounded-3xl border p-8 shadow-2xl backdrop:bg-[#05060d]/75 backdrop:backdrop-blur-sm"
       style={{ ['--region' as string]: region.color }}
     >
       <button
@@ -373,7 +373,7 @@ function FinalBattleBar({
     <button
       type="button"
       onClick={onOpen}
-      className="hud-frame border-line bg-surface/80 hover:bg-surface-2 mx-auto mt-3 flex shrink-0 items-center gap-6 rounded-2xl border px-6 py-2.5 text-sm backdrop-blur-md transition"
+      className="border-line bg-surface/80 hover:bg-surface-2 mx-auto mt-3 flex shrink-0 items-center gap-6 rounded-2xl border px-6 py-2.5 text-sm backdrop-blur-md transition"
       style={{ ['--region' as string]: 'var(--accent)' }}
     >
       <span className="text-accent text-xs font-bold tracking-[0.25em] uppercase">
@@ -431,7 +431,7 @@ function FinalBattleDialog({
       onClick={(e) => {
         if (e.target === e.currentTarget) e.currentTarget.close()
       }}
-      className="hud-frame border-line bg-surface text-text m-auto w-[min(60rem,94vw)] overflow-hidden rounded-3xl border p-8 pr-20 shadow-2xl backdrop:bg-[#05060d]/75 backdrop:backdrop-blur-sm"
+      className="border-line bg-surface text-text m-auto w-[min(60rem,94vw)] overflow-hidden rounded-3xl border p-8 pr-20 shadow-2xl backdrop:bg-[#05060d]/75 backdrop:backdrop-blur-sm"
       style={{ ['--region' as string]: 'var(--accent)' }}
     >
       <button
