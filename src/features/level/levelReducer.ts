@@ -10,32 +10,17 @@
  */
 import type { Question } from '@/content/schema'
 import { checkAnswer, type CheckResult, type PlayerAnswer } from '@/engine/answerCheck'
-import { ratingForAnswer, type Rating } from '@/engine/leitner'
-import { PASS_ACCURACY, scoreAnswer } from '@/engine/scoring'
-import { BOSS_HEARTS, BOSS_HINT_TOKENS, type LevelDef } from './levels'
+import { ratingForAnswer } from '@/engine/leitner'
+import type { AnswerRecord, Outcome, SessionSummary } from '@/engine/progress'
+import { levelResult, parSecondsFor, PASS_ACCURACY, scoreAnswer } from '@/engine/scoring'
+import { BOSS_HEARTS, BOSS_HINT_TOKENS, type SessionDef } from './levels'
+
+export type { AnswerRecord, Outcome }
 
 export type Phase = 'answering' | 'feedback' | 'finished'
 
-/**
- * How the level ended:
- * - cleared / failed: a normal level, by accuracy;
- * - victory: a boss beaten with hearts left;
- * - defeated / timeout: the boss won.
- */
-export type Outcome = 'cleared' | 'failed' | 'victory' | 'defeated' | 'timeout'
-
-/** What happened on one question; M4 feeds these into saved progress. */
-export interface AnswerRecord {
-  questionId: string
-  correct: boolean
-  hintsUsed: number
-  xp: number
-  /** Leitner rating derived from the answer (or chosen, for flashcards). */
-  rating: Rating
-}
-
 export interface LevelState {
-  level: LevelDef
+  level: SessionDef
   index: number
   phase: Phase
   /** Hints revealed on the current question. */
@@ -61,7 +46,7 @@ export type LevelAction =
   | { type: 'next' }
   | { type: 'timeout' }
 
-export function initialLevelState(level: LevelDef): LevelState {
+export function initialLevelState(level: SessionDef): LevelState {
   return {
     level,
     index: 0,
@@ -129,6 +114,7 @@ export function levelReducer(state: LevelState, action: LevelAction): LevelState
           ...state.records,
           {
             questionId: question.id,
+            format: question.format,
             correct: result.correct,
             hintsUsed: state.hintsShown,
             xp,
@@ -172,4 +158,29 @@ function finalOutcome(state: LevelState): Outcome {
   if (state.level.boss) return state.hearts === 0 ? 'defeated' : 'victory'
   const accuracy = correctCount(state) / state.level.questions.length
   return accuracy >= PASS_ACCURACY ? 'cleared' : 'failed'
+}
+
+/** Builds the summary the progress store needs from the finished state. */
+export function summarize(state: LevelState, elapsedSeconds: number): SessionSummary {
+  const { level } = state
+  const total = level.questions.length
+  const result = levelResult({
+    correctCount: correctCount(state),
+    total,
+    elapsedSeconds,
+    parSeconds: parSecondsFor(level.questions.map((q) => q.format)),
+  })
+  const lostBoss = state.outcome === 'defeated' || state.outcome === 'timeout'
+  return {
+    kind: level.kind,
+    campaign: level.campaign,
+    boss: level.boss,
+    outcome: state.outcome ?? 'failed',
+    records: state.records,
+    // Stars belong to campaign levels, and a lost boss fight earns none.
+    stars: level.kind === 'campaign' && !lostBoss ? result.stars : 0,
+    accuracy: result.accuracy,
+    bestCombo: state.bestCombo,
+    elapsedSeconds,
+  }
 }

@@ -6,7 +6,7 @@ A single-page browser game for learning and self-testing the memorizable parts o
 Certified Kubernetes Administrator (CKA) exam: commands, flags, paths, ports, YAML fields
 and procedures.
 
-**Status:** M3 (gameplay) of 6. See the [design spec](docs/DESIGN.md) and the
+**Status:** M4 (meta-game) of 6. See the [design spec](docs/DESIGN.md) and the
 [requirements answers](docs/REQUIREMENTS_QUESTIONS.md).
 
 ## Getting started
@@ -44,7 +44,7 @@ src/
 │              results), questions (one view per format), practice, stats, profile
 ├─ engine/     pure game logic: command checker, grading, scoring, Leitner, mastery, ranks
 ├─ content/    regions, question schema + validator, and the question bank (bank/*.json)
-├─ store/      Zustand stores (settings now, progress from M4)
+├─ store/      Zustand stores: settings, and progress behind a swappable ProgressRepository
 ├─ lib/        small framework-free helpers
 ├─ ui/         shared components: Panel, Button, Logo, icons
 └─ styles/     Tailwind entry and theme tokens (dark/light)

@@ -1,43 +1,282 @@
 /**
- * Profile: settings now; rank, badges, streak and progress export/import arrive in M4.
+ * Profile: rank, streak and lifetime stats, the badge cabinet, settings, and
+ * progress data tools (export to a JSON file, import one, or reset).
  */
+import { useRef, useState } from 'react'
+import { toDay } from '@/engine/dates'
+import { BADGES } from '@/engine/badges'
+import { displayedStreak } from '@/engine/streak'
+import { formatClock } from '@/lib/useActiveTimer'
+import { useProgress } from '@/store/progressStore'
 import { useSettings } from '@/store/settingsStore'
+import { Button } from '@/ui/Button'
 import { Panel } from '@/ui/Panel'
+import { RankBadge } from '@/ui/RankBadge'
 
 export function ProfilePage() {
+  const save = useProgress((s) => s.save)
+  const { stats, streak, badges } = save
+  const earned = BADGES.filter((b) => badges[b.id]).length
+  const accuracy = stats.answered === 0 ? 0 : stats.correct / stats.answered
+
+  return (
+    <div className="grid grid-cols-[1fr_380px] gap-6">
+      <div className="space-y-6">
+        <div className="flex items-end justify-between">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">Profile</h1>
+            <p className="text-muted mt-2">Your progress is saved in this browser.</p>
+          </div>
+        </div>
+
+        <Panel as="section" aria-label="Summary" className="flex items-stretch gap-4">
+          <RankBadge xp={save.xp} />
+          <dl className="grid flex-1 grid-cols-4 gap-3">
+            <Stat
+              label="Streak"
+              value={`${displayedStreak(streak, toDay())}d`}
+              detail={`best ${streak.best}d`}
+            />
+            <Stat label="Answered" value={String(stats.answered)} />
+            <Stat label="Accuracy" value={`${Math.round(accuracy * 100)}%`} />
+            <Stat
+              label="Time played"
+              value={formatHours(stats.secondsPlayed)}
+              detail={`best combo ×${stats.bestCombo}`}
+            />
+          </dl>
+        </Panel>
+
+        <Panel as="section" aria-labelledby="badges-heading">
+          <div className="flex items-baseline justify-between">
+            <h2 id="badges-heading" className="text-lg font-semibold">
+              Badges
+            </h2>
+            <p className="text-muted font-mono text-sm">
+              {earned}/{BADGES.length}
+            </p>
+          </div>
+          <ul className="mt-4 grid grid-cols-4 gap-3">
+            {BADGES.map((b) => {
+              const day = badges[b.id]
+              return (
+                <li
+                  key={b.id}
+                  className={`rounded-xl border p-3 text-center ${
+                    day ? 'border-accent/40 bg-accent/5' : 'border-line opacity-50'
+                  }`}
+                >
+                  <span aria-hidden="true" className={`block text-3xl ${day ? '' : 'grayscale'}`}>
+                    {day ? b.icon : '❔'}
+                  </span>
+                  <p className="mt-2 text-sm font-semibold">{b.name}</p>
+                  <p className="text-muted mt-0.5 text-xs">{b.description}</p>
+                  <p className="text-muted mt-1 font-mono text-[11px]">
+                    {day ? `earned ${day}` : <span className="sr-only">not earned yet</span>}
+                  </p>
+                </li>
+              )
+            })}
+          </ul>
+        </Panel>
+      </div>
+
+      <div className="space-y-6">
+        <SettingsPanel />
+        <DataPanel />
+      </div>
+    </div>
+  )
+}
+
+/** 3725 seconds → "1h 2m"; under an hour → "m:ss". */
+function formatHours(seconds: number): string {
+  if (seconds < 3600) return formatClock(seconds)
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  return `${h}h ${m}m`
+}
+
+function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
+  return (
+    <div className="bg-surface-2/60 rounded-xl p-3">
+      <dt className="text-muted text-xs">{label}</dt>
+      <dd className="mt-1 font-mono text-xl font-semibold">{value}</dd>
+      {detail && <dd className="text-muted text-xs">{detail}</dd>}
+    </div>
+  )
+}
+
+function SettingsPanel() {
   const { theme, toggleTheme, soundEnabled, setSoundEnabled, musicEnabled, setMusicEnabled } =
     useSettings()
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <h1 className="text-3xl font-semibold tracking-tight">Profile</h1>
-      <p className="text-muted mt-2">Rank, badges and streaks will appear here.</p>
+    <Panel as="section" aria-labelledby="settings-heading">
+      <h2 id="settings-heading" className="text-lg font-semibold">
+        Settings
+      </h2>
+      <div className="divide-line mt-2 divide-y">
+        <Toggle
+          label="Light theme"
+          description="Dark is the default."
+          checked={theme === 'light'}
+          onChange={toggleTheme}
+        />
+        <Toggle
+          label="Sound effects"
+          description="Short sounds for answers and level-ups."
+          checked={soundEnabled}
+          onChange={setSoundEnabled}
+        />
+        <Toggle
+          label="Music"
+          description="Ambient background music."
+          checked={musicEnabled}
+          onChange={setMusicEnabled}
+        />
+      </div>
+    </Panel>
+  )
+}
 
-      <Panel as="section" aria-labelledby="settings-heading" className="mt-8">
-        <h2 id="settings-heading" className="text-lg font-semibold">
-          Settings
-        </h2>
-        <div className="divide-line mt-4 divide-y">
-          <Toggle
-            label="Light theme"
-            description="Dark is the default."
-            checked={theme === 'light'}
-            onChange={toggleTheme}
+type DataStatus =
+  | { kind: 'idle' }
+  | { kind: 'confirm-reset' }
+  | { kind: 'confirm-import'; data: unknown; fileName: string }
+  | { kind: 'message'; text: string; error?: boolean }
+
+/** Export, import and reset. Destructive actions ask for confirmation inline. */
+function DataPanel() {
+  const save = useProgress((s) => s.save)
+  const importSave = useProgress((s) => s.importSave)
+  const reset = useProgress((s) => s.reset)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [status, setStatus] = useState<DataStatus>({ kind: 'idle' })
+
+  const exportProgress = () => {
+    const blob = new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `kubeward-progress-${toDay()}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    setStatus({ kind: 'message', text: 'Progress exported.' })
+  }
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      const data: unknown = JSON.parse(await file.text())
+      setStatus({ kind: 'confirm-import', data, fileName: file.name })
+    } catch {
+      setStatus({ kind: 'message', text: 'That file is not valid JSON.', error: true })
+    }
+    // Clear the input so choosing the same file again still triggers onChange.
+    if (fileInput.current) fileInput.current.value = ''
+  }
+
+  return (
+    <Panel as="section" aria-labelledby="data-heading">
+      <h2 id="data-heading" className="text-lg font-semibold">
+        Your data
+      </h2>
+      <p className="text-muted mt-1 text-sm">
+        Move progress to another browser by exporting it here and importing it there.
+      </p>
+
+      <div className="mt-4 grid gap-2">
+        <Button variant="ghost" onClick={exportProgress}>
+          Export progress
+        </Button>
+        <Button variant="ghost" onClick={() => fileInput.current?.click()}>
+          Import progress…
+        </Button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          aria-hidden="true"
+          tabIndex={-1}
+          onChange={(e) => void onFile(e.target.files?.[0])}
+        />
+        <Button
+          variant="ghost"
+          className="hover:border-danger hover:text-danger"
+          onClick={() => setStatus({ kind: 'confirm-reset' })}
+        >
+          Reset progress…
+        </Button>
+      </div>
+
+      <div aria-live="polite">
+        {status.kind === 'confirm-reset' && (
+          <Confirm
+            text="Delete all XP, stars, badges and review history? This cannot be undone. Export first if you might want it back."
+            action="Delete everything"
+            onConfirm={() => {
+              reset()
+              setStatus({ kind: 'message', text: 'Progress reset.' })
+            }}
+            onCancel={() => setStatus({ kind: 'idle' })}
           />
-          <Toggle
-            label="Sound effects"
-            description="Short sounds for correct answers, mistakes and level-ups."
-            checked={soundEnabled}
-            onChange={setSoundEnabled}
+        )}
+        {status.kind === 'confirm-import' && (
+          <Confirm
+            text={`Replace your current progress with ${status.fileName}?`}
+            action="Replace progress"
+            onConfirm={() =>
+              setStatus(
+                importSave(status.data)
+                  ? { kind: 'message', text: 'Progress imported.' }
+                  : {
+                      kind: 'message',
+                      text: "That file isn't a Kubeward progress export.",
+                      error: true,
+                    },
+              )
+            }
+            onCancel={() => setStatus({ kind: 'idle' })}
           />
-          <Toggle
-            label="Music"
-            description="Ambient background music."
-            checked={musicEnabled}
-            onChange={setMusicEnabled}
-          />
-        </div>
-      </Panel>
+        )}
+        {status.kind === 'message' && (
+          <p className={`mt-4 text-sm ${status.error ? 'text-danger' : 'text-success'}`}>
+            {status.text}
+          </p>
+        )}
+      </div>
+    </Panel>
+  )
+}
+
+function Confirm({
+  text,
+  action,
+  onConfirm,
+  onCancel,
+}: {
+  text: string
+  action: string
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  return (
+    <div
+      role="alertdialog"
+      aria-label={action}
+      className="border-danger/50 bg-danger/5 mt-4 rounded-xl border p-4"
+    >
+      <p className="text-sm">{text}</p>
+      <div className="mt-3 flex justify-end gap-2">
+        <Button variant="ghost" onClick={onCancel} autoFocus>
+          Cancel
+        </Button>
+        <Button className="!bg-danger" onClick={onConfirm}>
+          {action}
+        </Button>
+      </div>
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Question } from '@/content/schema'
 import { shuffle, shuffleChanged } from '@/lib/shuffle'
 import { initialLevelState, levelReducer, type LevelAction, type LevelState } from './levelReducer'
-import { BOSS_HEARTS, buildLevel, parseLevelNumber, type LevelDef } from './levels'
+import { BOSS_HEARTS, buildLevel, parseLevelNumber, type SessionDef } from './levels'
 
 /** Deterministic pseudo-random generator for repeatable shuffles. */
 function seeded(seed: number) {
@@ -39,6 +39,7 @@ describe('buildLevel', () => {
 
     const boss = buildLevel('architecture', 3, seeded(3))!
     expect(boss.boss).toBe(true)
+    expect(boss.campaign).toEqual({ domain: 'architecture', number: 3 })
     expect(boss.title).toBe('The etcd Leviathan')
     expect(boss.timeLimitSeconds).toBeGreaterThan(0)
   })
@@ -66,10 +67,11 @@ function card(id: string, hints: string[] = []): Question {
   }
 }
 
-function level(count: number, boss = false): LevelDef {
+function level(count: number, boss = false): SessionDef {
   return {
-    domain: 'storage',
-    number: boss ? 3 : 1,
+    kind: 'campaign',
+    campaign: { domain: 'storage', number: boss ? 3 : 1 },
+    subtitle: 'Volume Depths',
     boss,
     title: 't',
     questions: Array.from({ length: count }, (_, i) => card(`q${i}`, ['h1', 'h2'])),

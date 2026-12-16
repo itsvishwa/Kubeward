@@ -3,19 +3,17 @@
  * In a boss fight it also shows hearts, the boss's HP and the countdown.
  */
 import { AnimatePresence, motion } from 'motion/react'
-import type { Region } from '@/content/regions'
 import { formatClock } from '@/lib/useActiveTimer'
 import { correctCount, type LevelState } from './levelReducer'
 import { BOSS_HEARTS } from './levels'
 
 interface HudProps {
-  region: Region
   state: LevelState
   /** Boss only: seconds left on the clock. */
   secondsLeft: number | undefined
 }
 
-export function Hud({ region, state, secondsLeft }: HudProps) {
+export function Hud({ state, secondsLeft }: HudProps) {
   const { level, records, index, xp, combo, hearts } = state
   const total = level.questions.length
 
@@ -23,10 +21,10 @@ export function Hud({ region, state, secondsLeft }: HudProps) {
     <div className="border-line bg-surface/70 rounded-2xl border px-5 py-4 backdrop-blur-md">
       <div className="flex items-center gap-6">
         <div className="min-w-0">
-          <p className="text-muted truncate text-xs">{region.name}</p>
+          <p className="text-muted truncate text-xs">{level.subtitle}</p>
           <p
             className="truncate font-semibold"
-            style={{ color: level.boss ? region.color : undefined }}
+            style={{ color: level.boss ? level.color : undefined }}
           >
             {level.title}
           </p>
@@ -97,7 +95,7 @@ export function Hud({ region, state, secondsLeft }: HudProps) {
       {level.boss && (
         <BossHealth
           name={level.title}
-          color={region.color}
+          color={level.color ?? 'var(--accent)'}
           remaining={total - correctCount(state)}
           total={total}
         />
