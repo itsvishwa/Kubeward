@@ -324,7 +324,7 @@ function IslandArt({
       )}
       <div
         className={`island-float relative h-full w-full transition duration-300 hover:scale-[1.04] ${
-          unlocked ? '' : 'brightness-50 grayscale-[0.85]'
+          unlocked ? '' : 'brightness-[0.8] saturate-[0.55]'
         } ${selected ? 'scale-[1.03]' : ''}`}
         style={{ animationDelay: `${-delay * 25}s` }}
       >
@@ -334,6 +334,12 @@ function IslandArt({
           <IslandPlaceholder region={region} />
         )}
       </div>
+      {/* Locked: a lock badge in the middle of the (muted) painting. */}
+      {!unlocked && (
+        <span className="absolute top-1/2 left-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-[#081129]/80 text-xl text-[#c9d2f0] backdrop-blur-sm">
+          <LockIcon />
+        </span>
+      )}
       {/* The anchor sits on the left of the ring, in front of the island. */}
       {selected && (
         <span className="absolute top-[56%] left-[-4%] grid size-10 place-items-center rounded-full border-2 border-[var(--region)] bg-[#081129] text-xl text-[var(--region)] shadow-[0_0_12px_var(--region)]">
