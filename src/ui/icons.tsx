@@ -99,3 +99,46 @@ export const LockIcon = (p: IconProps) => (
     <path d="M8 11V7a4 4 0 0 1 8 0v4" />
   </Icon>
 )
+
+export const AnchorIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="5" r="2.5" />
+    <path d="M12 7.5V21M8 11h8M4 14a8 7 0 0 0 16 0" />
+  </Icon>
+)
+
+export const ArrowRightIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Icon>
+)
+
+export const SkullIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3a8 8 0 0 0-5 14.2V20a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-2.8A8 8 0 0 0 12 3Z" />
+    <circle cx="9" cy="11.5" r="1.6" fill="currentColor" />
+    <circle cx="15" cy="11.5" r="1.6" fill="currentColor" />
+    <path d="M10 21v-2.5M14 21v-2.5" />
+  </Icon>
+)
+
+/** A filled flame in warm orange, for the streak counter. Colours are fixed on purpose. */
+export const FlameIcon = (p: IconProps) => (
+  <svg
+    viewBox="0 0 24 24"
+    width="1.25em"
+    height="1.25em"
+    aria-hidden="true"
+    focusable="false"
+    {...p}
+  >
+    <path
+      d="M12 2c.6 3.2 4.8 5.4 4.8 10.6A4.8 4.8 0 0 1 12 22a6 6 0 0 1-6-6c0-3 1.7-4.6 2.7-6 .3 1.8 1.2 2.8 2.2 3.3C10.5 9 11 5 12 2Z"
+      fill="#ff8a3d"
+    />
+    <path
+      d="M12 12.5c.3 1.6 2.4 2.6 2.4 5A2.4 2.4 0 0 1 12 20a2.6 2.6 0 0 1-2.6-2.6c0-1.8 1.8-2.6 2.6-4.9Z"
+      fill="#ffd36b"
+    />
+  </svg>
+)

@@ -10,6 +10,7 @@ import { formatClock } from '@/lib/useActiveTimer'
 import { useProgress } from '@/store/progressStore'
 import { useSettings } from '@/store/settingsStore'
 import { Button } from '@/ui/Button'
+import { BadgeMedal } from '@/ui/BadgeMedal'
 import { Panel } from '@/ui/Panel'
 import { RankBadge } from '@/ui/RankBadge'
 
@@ -48,37 +49,43 @@ export function ProfilePage() {
         </Panel>
 
         <Panel as="section" aria-labelledby="badges-heading">
-          <div className="flex items-baseline justify-between">
-            <h2 id="badges-heading" className="text-lg font-semibold">
-              Badges
-            </h2>
-            <p className="text-muted font-mono text-sm">
-              {earned}/{BADGES.length}
-            </p>
-          </div>
-          <ul className="mt-4 grid grid-cols-4 gap-3">
+          <h2 id="badges-heading" className="text-sm font-semibold tracking-widest uppercase">
+            Badges{' '}
+            <span className="text-muted font-mono font-normal">
+              ({earned} / {BADGES.length} earned)
+            </span>
+          </h2>
+          <ul className="bg-bg/40 border-line mt-4 grid grid-cols-4 gap-x-3 gap-y-5 rounded-xl border p-5">
             {BADGES.map((b) => {
               const day = badges[b.id]
               return (
                 <li
                   key={b.id}
-                  className={`rounded-xl border p-3 text-center ${
-                    day ? 'border-accent/40 bg-accent/5' : 'border-line border-dashed'
-                  }`}
+                  // Focusable so keyboard players can read the tooltip too.
+                  tabIndex={0}
+                  className="group relative flex flex-col items-center rounded-xl p-1 text-center"
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`block text-3xl ${day ? '' : 'opacity-40 grayscale'}`}
-                  >
-                    {day ? b.icon : '❔'}
-                  </span>
+                  <BadgeMedal
+                    id={b.id}
+                    earned={Boolean(day)}
+                    size={84}
+                    className="transition group-hover:scale-110 group-focus-visible:scale-110"
+                  />
                   <p className={`mt-2 text-sm font-semibold ${day ? '' : 'text-muted'}`}>
                     {b.name}
                   </p>
-                  <p className="text-muted mt-0.5 text-xs">{b.description}</p>
-                  <p className="text-muted mt-1 font-mono text-[11px]">
-                    {day ? `earned ${day}` : <span className="sr-only">not earned yet</span>}
-                  </p>
+                  <span className="sr-only">
+                    {b.description} {day ? `Earned ${day}.` : 'Not earned yet.'}
+                  </span>
+                  {/* Hover / focus tooltip: how to earn it, and when it was earned. */}
+                  <span
+                    aria-hidden="true"
+                    className="border-line bg-surface-2 pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 w-48 -translate-x-1/2 rounded-lg border px-3 py-2 text-xs opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100"
+                  >
+                    <span className="block font-semibold">{b.name}</span>
+                    <span className="text-muted block">{b.description}</span>
+                    {day && <span className="text-accent mt-1 block font-mono">earned {day}</span>}
+                  </span>
                 </li>
               )
             })}

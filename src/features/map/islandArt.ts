@@ -1,0 +1,19 @@
+/**
+ * Island artwork for the world map.
+ *
+ * Images live in src/assets/islands/<region id>.webp (or .png). They are found
+ * with a build-time glob, so adding a file is all it takes: no code change, and
+ * a missing file is simply absent (the map then draws a placeholder island)
+ * instead of a broken image request.
+ */
+import type { DomainId } from '@/content/regions'
+
+const files = import.meta.glob<string>('/src/assets/islands/*.{webp,png}', {
+  eager: true,
+  import: 'default',
+})
+
+/** URL of a region's island image, or undefined if none has been added yet. */
+export function islandImage(id: DomainId): string | undefined {
+  return files[`/src/assets/islands/${id}.webp`] ?? files[`/src/assets/islands/${id}.png`]
+}

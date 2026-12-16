@@ -34,6 +34,8 @@
   --chart-storage: #d98a1f;
   --chart-troubleshooting: #ff5d73;
   --warning: #ffc861;
+  /* How much of a region colour to keep when it's used as text (see MapPage). */
+  --region-ink-mix: 85%;
   --terminal: #03060f;
   --glow-strength: 1;
 }
@@ -57,6 +59,7 @@
   --chart-storage: #c47c0e;
   --chart-troubleshooting: #e0475d;
   --warning: #a86a12;
+  --region-ink-mix: 45%;
   /* The terminal stays dark in both themes, like a real terminal. */
   --terminal: #0b1023;
   --glow-strength: 0.35;
@@ -160,6 +163,45 @@
   }
 }
 
+/* ---------- World map ---------- */
+
+/* Islands drift gently (each gets its own animation-delay, so they're out of step). */
+.island-float {
+  animation: island-float 7s ease-in-out infinite;
+}
+
+@keyframes island-float {
+  50% {
+    translate: 0 -1.2%;
+  }
+}
+
+/* The ring under the selected island. */
+.island-ring {
+  box-shadow:
+    0 0 24px 2px var(--region),
+    inset 0 0 24px 2px color-mix(in oklab, var(--region) 60%, transparent);
+  background: color-mix(in oklab, var(--region) 10%, transparent);
+  animation: ring-pulse 3s ease-in-out infinite;
+}
+
+@keyframes ring-pulse {
+  50% {
+    opacity: 0.65;
+  }
+}
+
+/* Ships bob on the routes. */
+.ship-bob {
+  animation: ship-bob 4s ease-in-out infinite;
+}
+
+@keyframes ship-bob {
+  50% {
+    transform: translateY(-6px) rotate(-3deg);
+  }
+}
+
 /* Respect the OS "reduce motion" setting for all CSS animation. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -169,4 +211,33 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/*
+ * HUD frame: glowing bracket corners on a panel, like a game overlay.
+ * The corners use the region colour when the panel sets --region, else the accent.
+ */
+.hud-frame::before,
+.hud-frame::after {
+  content: '';
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  border-color: var(--region, var(--accent));
+  filter: drop-shadow(0 0 6px var(--region, var(--accent)));
+}
+.hud-frame::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid;
+  border-left: 2px solid;
+  border-top-left-radius: inherit;
+}
+.hud-frame::after {
+  right: -1px;
+  bottom: -1px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  border-bottom-right-radius: inherit;
 }

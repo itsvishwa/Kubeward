@@ -19,6 +19,7 @@ import { useProgress } from '@/store/progressStore'
 import { useSettings } from '@/store/settingsStore'
 import { IconButton } from '@/ui/Button'
 import {
+  AnchorIcon,
   ChartIcon,
   MapIcon,
   MoonIcon,
@@ -81,34 +82,47 @@ export function AppShell() {
         Skip to content
       </a>
 
-      <header className="border-line/60 bg-bg-raised/70 sticky top-0 z-40 border-b backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-8">
-          <NavLink to="/" aria-label="Kubeward home" className="rounded-lg">
-            <Logo />
+      <header className="border-line/60 bg-bg-raised/75 sticky top-0 z-40 border-b backdrop-blur-md">
+        <div className="mx-auto flex h-20 max-w-[90rem] items-stretch gap-4 px-8 xl:gap-8">
+          <NavLink to="/" aria-label="Kubeward home" className="self-center rounded-lg">
+            <Logo size="lg" wordmarkClassName="hidden xl:inline" />
           </NavLink>
 
           <nav aria-label="Main" className="flex-1">
-            <ul className="flex gap-1">
+            <ul className="flex h-full">
               {NAV_ITEMS.map((item) => (
                 <li key={item.to}>
                   <NavLink
                     to={item.to}
                     end={item.to === '/'}
                     className={({ isActive }) =>
-                      `flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition ${
+                      `relative flex h-full items-center gap-2.5 px-3 text-[15px] whitespace-nowrap transition 2xl:px-5 ${
                         isActive
-                          ? 'bg-surface-2 text-text'
-                          : 'text-muted hover:text-text hover:bg-surface-2/60'
+                          ? 'from-accent/0 to-accent/12 text-text bg-gradient-to-b'
+                          : 'text-muted hover:text-text'
                       }`
                     }
                   >
-                    {item.icon}
-                    {item.label}
-                    {item.to === '/review' && due > 0 && (
-                      <span className="bg-accent text-bg rounded-full px-1.5 font-mono text-[11px] font-semibold">
-                        {due}
-                        <span className="sr-only"> due</span>
-                      </span>
+                    {({ isActive }) => (
+                      <>
+                        <span className="text-lg">{item.icon}</span>
+                        {item.label}
+                        {item.to === '/review' && due > 0 && (
+                          <span className="bg-danger text-bg rounded-full px-2 py-0.5 font-mono text-xs font-bold">
+                            {due}
+                            <span className="sr-only"> due</span>
+                          </span>
+                        )}
+                        {/* Active tab: a glowing underline with an anchor hanging from it. */}
+                        {isActive && (
+                          <>
+                            <span className="bg-accent absolute inset-x-3 bottom-0 h-0.5 shadow-[0_0_12px_var(--accent)]" />
+                            <span className="border-accent/70 bg-bg-raised text-accent absolute -bottom-3.5 left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full border text-sm">
+                              <AnchorIcon />
+                            </span>
+                          </>
+                        )}
+                      </>
                     )}
                   </NavLink>
                 </li>
@@ -116,20 +130,23 @@ export function AppShell() {
             </ul>
           </nav>
 
-          <div className="ml-auto flex items-center gap-1">
-            <NavLink to="/profile" className="mr-2 rounded-xl">
+          <div className="ml-auto flex shrink-0 items-center gap-3">
+            <NavLink to="/profile" className="rounded-2xl">
               <RankBadge xp={xp} compact />
             </NavLink>
+            <span className="bg-line h-8 w-px" aria-hidden="true" />
             <IconButton
               label={soundEnabled ? 'Mute sound effects' : 'Unmute sound effects'}
               aria-pressed={!soundEnabled}
               icon={soundEnabled ? <VolumeIcon /> : <MuteIcon />}
               onClick={() => setSoundEnabled(!soundEnabled)}
+              className="border-line bg-surface-2/70 h-11 w-11 border"
             />
             <IconButton
               label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              icon={theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+              icon={theme === 'dark' ? <MoonIcon /> : <SunIcon />}
               onClick={toggleTheme}
+              className="border-line bg-surface-2/70 h-11 w-11 border"
             />
           </div>
         </div>
@@ -142,7 +159,7 @@ export function AppShell() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="mx-auto max-w-7xl"
+          className="mx-auto max-w-[90rem]"
         >
           <Outlet />
         </motion.div>
