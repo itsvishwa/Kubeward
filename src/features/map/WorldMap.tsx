@@ -107,12 +107,22 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
           visibility: fit === null ? 'hidden' : 'visible',
         }}
       >
+        {/* The sea around the chart: a wide glow, and each region's aura. */}
+        <div className="map-sea-glow" aria-hidden="true" />
+        {islands.map((island) => (
+          <Aura key={island.region.id} island={island} />
+        ))}
+
         <img
           src={seaChart}
           alt=""
           draggable={false}
           className="pointer-events-none absolute inset-0 h-full w-full select-none"
         />
+
+        {/* Slow sea mist over the chart's edges, under the islands. */}
+        <div className="map-mist" aria-hidden="true" />
+        <div className="map-mist map-mist-slow" aria-hidden="true" />
 
         {islands.map((island, i) => (
           <IslandArt
@@ -144,6 +154,31 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
         </ul>
       </div>
     </div>
+  )
+}
+
+/**
+ * A region's aura: a soft glow in its colour behind its island, wide enough
+ * to reach past the chart's edge into the page. Locked regions glow faintly;
+ * open ones more, and freed ones most, so the sea lights up as the player
+ * wins the island back.
+ */
+function Aura({ island }: { island: IslandState }) {
+  const { x, y, w } = LAYOUT[island.region.id]
+  const size = w * 2.6
+  return (
+    <span
+      aria-hidden="true"
+      className="map-aura"
+      style={{
+        ['--region' as string]: island.region.color,
+        left: pct(x - size / 2),
+        top: pct(y - (size * STAGE.w) / STAGE.h / 2),
+        width: pct(size),
+        height: pct((size * STAGE.w) / STAGE.h),
+        opacity: island.freed ? 0.5 : island.unlocked ? 0.38 : 0.14,
+      }}
+    />
   )
 }
 

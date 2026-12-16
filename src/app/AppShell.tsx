@@ -125,8 +125,9 @@ export function AppShell() {
       <main
         id="main"
         tabIndex={-1}
-        // The map screen fits the window exactly (no scrolling), so it gets slim padding.
-        className={`flex-1 px-8 outline-none ${location.pathname === '/' ? 'py-4' : 'pt-10 pb-16'}`}
+        // The map screen fits the window exactly (no scrolling), so it gets slim padding;
+        // its sea glow reaches past the map, so it is clipped at the window's edges.
+        className={`flex-1 px-8 outline-none ${location.pathname === '/' ? 'overflow-clip py-4' : 'pt-10 pb-16'}`}
       >
         <motion.div
           // Re-keying on the path replays the entrance animation for every screen.
