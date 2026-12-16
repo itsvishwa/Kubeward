@@ -168,6 +168,20 @@ function IslandArt({
         } as CSSProperties
       }
     >
+      {/*
+        Locked: grey out the region's painted spot on the chart under the
+        island too, with a soft-edged patch that desaturates what's behind it.
+      */}
+      {!unlocked && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-[-32%] top-[-10%] bottom-[-34%] rounded-[50%] backdrop-grayscale"
+          style={{
+            maskImage: 'radial-gradient(closest-side, black 62%, transparent 100%)',
+            WebkitMaskImage: 'radial-gradient(closest-side, black 62%, transparent 100%)',
+          }}
+        />
+      )}
       {/* Selection: a glowing ring on the water under the island, with an anchor. */}
       {selected && (
         <>
@@ -176,12 +190,19 @@ function IslandArt({
       )}
       <div
         className={`island-float relative h-full w-full transition duration-300 hover:scale-[1.04] ${
-          unlocked ? '' : 'brightness-[0.8] saturate-[0.55]'
-        } ${selected ? 'scale-[1.03]' : ''}`}
+          selected ? 'scale-[1.03]' : ''
+        }`}
         style={{
           animationDelay: `${-delay * 25}s`,
-          // The selected island glows in its region colour.
-          filter: selected ? 'drop-shadow(0 0 14px var(--region))' : undefined,
+          // Locked islands are greyed out (still bright enough to see the
+          // painting); the selected island glows. One filter, so both can apply.
+          filter:
+            [
+              unlocked ? '' : 'grayscale(1) brightness(0.85)',
+              selected ? 'drop-shadow(0 0 14px var(--region))' : '',
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined,
         }}
       >
         {src ? (
@@ -190,7 +211,7 @@ function IslandArt({
           <IslandPlaceholder region={region} />
         )}
       </div>
-      {/* Locked: a lock badge in the middle of the (muted) painting. */}
+      {/* Locked: a lock badge in the middle of the greyed-out painting. */}
       {!unlocked && (
         <span className="absolute top-1/2 left-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-[#081129]/80 text-xl text-[#c9d2f0] backdrop-blur-sm">
           <LockIcon />
@@ -286,7 +307,11 @@ function IslandLabel({
             {selected ? 'Selected' : freed ? 'Freed' : unlocked ? 'Unlocked' : 'Locked'}
           </span>
         )}
-        <span className="block text-lg leading-tight font-semibold whitespace-nowrap group-hover:underline">
+        <span
+          className={`block text-lg leading-tight font-semibold whitespace-nowrap group-hover:underline ${
+            unlocked ? '' : 'text-[#9aa3c0]'
+          }`}
+        >
           {region.name}
         </span>
         <span className="mt-0.5 block font-mono text-sm">
