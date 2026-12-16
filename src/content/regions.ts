@@ -27,6 +27,8 @@ export interface Region {
   tagline: string
   /** Signature colour for glows/borders on the map (hex). */
   color: string
+  /** The Boss Incident waiting in this region's final level. */
+  boss: string
   unlock: UnlockRule
 }
 
@@ -39,6 +41,7 @@ export const REGIONS: readonly Region[] = [
     weight: 25,
     tagline: 'kubeadm, etcd and RBAC guard the gates.',
     color: '#8b7bff',
+    boss: 'The etcd Leviathan',
     unlock: { kind: 'open' },
   },
   {
@@ -48,6 +51,7 @@ export const REGIONS: readonly Region[] = [
     weight: 15,
     tagline: 'Rollouts, taints and affinities in shifting water.',
     color: '#3dd6c6',
+    boss: 'The Evicted Hydra',
     unlock: { kind: 'open' },
   },
   {
@@ -57,6 +61,7 @@ export const REGIONS: readonly Region[] = [
     weight: 20,
     tagline: 'Services, DNS and policies chart every route.',
     color: '#4fa8ff',
+    boss: 'The DNS Siren',
     unlock: { kind: 'open' },
   },
   {
@@ -66,6 +71,7 @@ export const REGIONS: readonly Region[] = [
     weight: 10,
     tagline: 'Volumes and claims anchored far below.',
     color: '#ffb44f',
+    boss: 'The Unbound Kraken',
     unlock: { kind: 'open' },
   },
   {
@@ -75,6 +81,7 @@ export const REGIONS: readonly Region[] = [
     weight: 30,
     tagline: 'Where broken clusters sink. Bring them back.',
     color: '#ff5d73',
+    boss: 'The CrashLoop Behemoth',
     unlock: { kind: 'afterRegions', count: 2 },
   },
 ]

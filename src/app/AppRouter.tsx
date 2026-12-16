@@ -6,6 +6,7 @@
  * vercel.json rewrites every path to index.html so deep links work.
  */
 import { createBrowserRouter, RouterProvider } from 'react-router'
+import { LevelPage } from '@/features/level/LevelPage'
 import { MapPage } from '@/features/map/MapPage'
 import { PracticePage } from '@/features/practice/PracticePage'
 import { ReviewPage } from '@/features/practice/ReviewPage'
@@ -20,6 +21,7 @@ const router = createBrowserRouter([
     errorElement: <NotFound />,
     children: [
       { path: '/', element: <MapPage /> },
+      { path: '/play/:domain/:level', element: <LevelPage /> },
       { path: '/practice', element: <PracticePage /> },
       { path: '/review', element: <ReviewPage /> },
       { path: '/stats', element: <StatsPage /> },

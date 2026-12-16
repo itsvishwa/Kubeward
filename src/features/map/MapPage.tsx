@@ -1,11 +1,14 @@
 /**
  * MapPage: the Campaign hub.
  *
- * M1 shows the five regions as cards with their exam weight and unlock state.
- * M4 replaces the grid with the illustrated map, real progress and level entry.
+ * Shows the five regions as cards with their exam weight and unlock rule, and
+ * a button per level. M4 adds saved progress, stars and real unlocking; until
+ * then every level is playable so the game can be tried end to end.
  */
 import { motion } from 'motion/react'
+import { Link } from 'react-router'
 import { describeUnlock, REGIONS, type Region } from '@/content/regions'
+import { LEVEL_NUMBERS } from '@/features/level/levels'
 import { LockIcon } from '@/ui/icons'
 import { Panel } from '@/ui/Panel'
 
@@ -97,6 +100,25 @@ function RegionCard({ region }: { region: Region }) {
         </div>
 
         {locked && <p className="text-muted mt-4 text-xs">{describeUnlock(region.unlock)}</p>}
+
+        <nav aria-label={`${region.name} levels`} className="mt-5 flex gap-2">
+          {LEVEL_NUMBERS.map((n) => {
+            const boss = n === 3
+            return (
+              <Link
+                key={n}
+                to={`/play/${region.id}/${n}`}
+                className={`border-line hover:bg-surface-2 flex-1 rounded-lg border px-2 py-1.5 text-center text-xs font-medium transition ${
+                  boss ? 'hover:border-[var(--region)]' : 'hover:border-accent/60'
+                }`}
+                style={boss ? { color: 'var(--region)' } : undefined}
+                title={boss ? region.boss : undefined}
+              >
+                {boss ? 'Boss' : `Level ${n}`}
+              </Link>
+            )
+          })}
+        </nav>
       </div>
     </Panel>
   )

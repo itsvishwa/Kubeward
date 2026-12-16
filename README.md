@@ -6,7 +6,7 @@ A single-page browser game for learning and self-testing the memorizable parts o
 Certified Kubernetes Administrator (CKA) exam: commands, flags, paths, ports, YAML fields
 and procedures.
 
-**Status:** M2 (engine) of 6. See the [design spec](docs/DESIGN.md) and the
+**Status:** M3 (gameplay) of 6. See the [design spec](docs/DESIGN.md) and the
 [requirements answers](docs/REQUIREMENTS_QUESTIONS.md).
 
 ## Getting started
@@ -40,7 +40,8 @@ push to `main` and on every pull request. Vercel deploys through its Git integra
 ```
 src/
 ├─ app/        routes and the app shell (header, nav, page transitions)
-├─ features/   one folder per screen: map, practice (+ review), stats, profile
+├─ features/   one folder per screen: map, level (runner, HUD, feedback,
+│              results), questions (one view per format), practice, stats, profile
 ├─ engine/     pure game logic: command checker, grading, scoring, Leitner, mastery, ranks
 ├─ content/    regions, question schema + validator, and the question bank (bank/*.json)
 ├─ store/      Zustand stores (settings now, progress from M4)
