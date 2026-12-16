@@ -27,7 +27,9 @@
     "format": "flashcard",
     "difficulty": 1,
     "prompt": "Default secure port of the kube-apiserver on a kubeadm cluster?",
-    "data": { "back": "6443 (TCP)" },
+    "data": {
+      "back": "6443 (TCP)"
+    },
     "explanation": "kubeadm configures the API server to listen on 6443. It is the port in every kubeconfig's server URL.",
     "docs": "https://kubernetes.io/docs/reference/networking/ports-and-protocols/",
     "tags": ["ports"]
@@ -84,14 +86,11 @@
     "difficulty": 2,
     "prompt": "Create a Role named pod-reader in namespace dev that allows get, list and watch on pods.",
     "data": {
-      "answers": [
-        "kubectl create role pod-reader --verb=get,list,watch --resource=pods -n dev",
-        "kubectl create role pod-reader --verb=get --verb=list --verb=watch --resource=pods -n dev"
-      ],
+      "answers": ["kubectl create role pod-reader --verb=get,list,watch --resource=pods -n dev"],
       "ignoreFlags": ["dry-run", "output"]
     },
     "hints": ["kubectl create role NAME --verb=... --resource=..."],
-    "explanation": "kubectl create role takes the verbs and resources as flags. Verbs can be comma-separated or repeated. Resource short names like po also work.",
+    "explanation": "kubectl create role takes the verbs and resources as flags. Verbs can be comma-separated or repeated, in any order, and resource short names like po also work.",
     "docs": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/#kubectl-create-role"
   },
   {
@@ -110,5 +109,1254 @@
     ],
     "explanation": "kubectl auth can-i answers yes or no for the current user, or for any user you impersonate with --as. ServiceAccount usernames have the form system:serviceaccount:<namespace>:<name>.",
     "docs": "https://kubernetes.io/docs/reference/access-authn-authz/authorization/#checking-api-access"
+  },
+  {
+    "id": "arch-rbac-create-clusterrole",
+    "domain": "architecture",
+    "topic": "rbac",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Create a ClusterRole named node-viewer that allows get, list and watch on nodes.",
+    "data": {
+      "answers": ["kubectl create clusterrole node-viewer --verb=get,list,watch --resource=nodes"],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["Same shape as kubectl create role, but for a cluster-scoped object."],
+    "explanation": "Nodes are cluster-scoped, so a namespaced Role cannot grant access to them: you need a ClusterRole. kubectl create clusterrole takes the same --verb and --resource flags as kubectl create role.",
+    "docs": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/#kubectl-create-clusterrole"
+  },
+  {
+    "id": "arch-rbac-rolebinding-serviceaccount",
+    "domain": "architecture",
+    "topic": "rbac",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "In namespace dev, create a RoleBinding named ci-deployer that grants the existing Role deployer to the ServiceAccount ci (also in namespace dev).",
+    "data": {
+      "answers": [
+        "kubectl create rolebinding ci-deployer --role=deployer --serviceaccount=dev:ci -n dev"
+      ],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": [
+      "kubectl create rolebinding NAME --role=... plus a subject flag.",
+      "The --serviceaccount flag takes NAMESPACE:NAME."
+    ],
+    "explanation": "--serviceaccount always needs the namespace:name form, even when the ServiceAccount lives in the binding's own namespace. Use --role for a Role, or --clusterrole to bind a ClusterRole inside one namespace.",
+    "docs": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/#kubectl-create-rolebinding"
+  },
+  {
+    "id": "arch-rbac-clusterrolebinding-user",
+    "domain": "architecture",
+    "topic": "rbac",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Create a ClusterRoleBinding named auditor-view that grants the built-in ClusterRole view to the user alice in every namespace.",
+    "data": {
+      "answers": ["kubectl create clusterrolebinding auditor-view --clusterrole=view --user=alice"],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["A binding that applies in all namespaces is a ClusterRoleBinding."],
+    "explanation": "A ClusterRoleBinding grants a ClusterRole across the whole cluster. Bind the same ClusterRole with a RoleBinding instead if the access should be limited to one namespace.",
+    "docs": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/#kubectl-create-clusterrolebinding"
+  },
+  {
+    "id": "arch-rbac-rolebinding-clusterrole-scope",
+    "domain": "architecture",
+    "topic": "rbac",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "A RoleBinding in namespace dev references the ClusterRole secret-reader (get, list on secrets) and has the user dave as its subject. Where can dave read Secrets?",
+    "data": {
+      "choices": [
+        "Only in namespace dev",
+        "In every namespace, because the role is a ClusterRole",
+        "Nowhere: a RoleBinding cannot reference a ClusterRole",
+        "In namespace dev and in kube-system"
+      ],
+      "answer": [0]
+    },
+    "hints": ["The binding, not the role, decides the scope."],
+    "explanation": "A RoleBinding may reference a ClusterRole, but it only grants those permissions inside the RoleBinding's own namespace. This lets you define common roles once and reuse them per namespace.",
+    "docs": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/#rolebinding-and-clusterrolebinding"
+  },
+  {
+    "id": "arch-rbac-roleref-immutable",
+    "domain": "architecture",
+    "topic": "rbac",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "An existing RoleBinding web-binding points at the Role web-reader. You must make it point at the Role web-admin instead. What works?",
+    "data": {
+      "choices": [
+        "Delete the RoleBinding and create it again with the new roleRef",
+        "kubectl edit rolebinding web-binding and change roleRef.name",
+        "kubectl patch the RoleBinding's roleRef.name field",
+        "kubectl set subject rolebinding web-binding --role=web-admin"
+      ],
+      "answer": [0]
+    },
+    "hints": ["The API server rejects any change to one field of a binding."],
+    "explanation": "roleRef is immutable: changing it with edit or patch fails validation. You must delete and recreate the binding (kubectl auth reconcile can do this for you). kubectl set subject only changes the subjects.",
+    "docs": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/#rolebinding-and-clusterrolebinding"
+  },
+  {
+    "id": "arch-rbac-rolebinding-yaml",
+    "domain": "architecture",
+    "topic": "rbac",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Complete the RoleBinding that grants the Role pod-reader to the ServiceAccount monitor in namespace ops.",
+    "data": {
+      "template": "apiVersion: {{0}}\nkind: RoleBinding\nmetadata:\n  name: monitor-pods\n  namespace: ops\nsubjects:\n- kind: {{1}}\n  name: monitor\n  namespace: ops\n{{2}}:\n  kind: Role\n  name: pod-reader\n  apiGroup: rbac.authorization.k8s.io",
+      "blanks": [
+        {
+          "answers": ["rbac.authorization.k8s.io/v1"]
+        },
+        {
+          "answers": ["ServiceAccount"]
+        },
+        {
+          "answers": ["roleRef"]
+        }
+      ]
+    },
+    "hints": ["The subject kinds are User, Group and ServiceAccount."],
+    "explanation": "RBAC objects live in rbac.authorization.k8s.io/v1. A ServiceAccount subject needs its namespace and no apiGroup, while User and Group subjects use apiGroup rbac.authorization.k8s.io. roleRef names the Role or ClusterRole being granted.",
+    "docs": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/#referring-to-subjects"
+  },
+  {
+    "id": "arch-rbac-role-yaml-apigroups",
+    "domain": "architecture",
+    "topic": "rbac",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Complete the Role so it allows get, list and update on Deployments in namespace dev.",
+    "data": {
+      "template": "apiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: deploy-editor\n  namespace: dev\n{{0}}:\n- apiGroups: [{{1}}]\n  resources: [\"deployments\"]\n  verbs: [\"get\", \"list\", \"update\"]",
+      "blanks": [
+        {
+          "answers": ["rules"]
+        },
+        {
+          "answers": ["apps"]
+        }
+      ]
+    },
+    "hints": ["Deployments are not in the core API group; look at their apiVersion."],
+    "explanation": "Each rule lists apiGroups, resources and verbs. Deployments belong to the apps group (apiVersion apps/v1), while core resources such as pods use the empty group \"\".",
+    "docs": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/#role-example"
+  },
+  {
+    "id": "arch-rbac-create-token",
+    "domain": "architecture",
+    "topic": "rbac",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Request an API token for the ServiceAccount build-bot in namespace ci that is valid for 2 hours.",
+    "data": {
+      "answers": [
+        "kubectl create token build-bot -n ci --duration=2h",
+        "kubectl create token build-bot -n ci --duration=120m"
+      ]
+    },
+    "hints": ["kubectl create token SERVICE_ACCOUNT_NAME", "The lifetime flag is --duration."],
+    "explanation": "kubectl create token asks the TokenRequest API for a short-lived, bound token; nothing is stored in a Secret. The server may issue a token with a slightly different lifetime than requested.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_token/"
+  },
+  {
+    "id": "arch-rbac-aggregate-label",
+    "domain": "architecture",
+    "topic": "rbac",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "You created a ClusterRole that grants access to a custom resource. Which label on it makes its rules show up in the built-in edit ClusterRole?",
+    "data": {
+      "choices": [
+        "rbac.authorization.k8s.io/aggregate-to-edit: \"true\"",
+        "rbac.authorization.k8s.io/autoupdate: \"true\"",
+        "kubernetes.io/bootstrapping: rbac-defaults",
+        "rbac.authorization.k8s.io/aggregate: \"edit\""
+      ],
+      "answer": [0]
+    },
+    "hints": [
+      "The built-in user-facing roles select other ClusterRoles by an aggregate-to-* label."
+    ],
+    "explanation": "admin, edit and view are aggregated ClusterRoles: the control plane copies in the rules of every ClusterRole that matches their aggregationRule label selectors (aggregate-to-admin, aggregate-to-edit, aggregate-to-view). The other strings are real RBAC markers used for auto-reconciliation and default roles.",
+    "docs": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/#aggregated-clusterroles"
+  },
+  {
+    "id": "arch-rbac-serviceaccount-username",
+    "domain": "architecture",
+    "topic": "rbac",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "RBAC username of the ServiceAccount robot in namespace qa, and the group holding all ServiceAccounts of qa?",
+    "data": {
+      "back": "User: system:serviceaccount:qa:robot — group: system:serviceaccounts:qa"
+    },
+    "explanation": "The username prefix is singular (system:serviceaccount:) and the group prefix is plural (system:serviceaccounts:). Use the username with kubectl auth can-i --as, and the group to bind every ServiceAccount in a namespace at once.",
+    "docs": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/#referring-to-subjects"
+  },
+  {
+    "id": "arch-kubeadm-ip-forward-sysctl",
+    "domain": "architecture",
+    "topic": "kubeadm",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "Which sysctl must be set to 1 on a Linux node so it can route IPv4 packets for Pods, and how do you apply sysctl files without a reboot?",
+    "data": {
+      "back": "net.ipv4.ip_forward = 1 (e.g. in /etc/sysctl.d/k8s.conf), then sysctl --system"
+    },
+    "explanation": "By default the Linux kernel does not forward IPv4 packets between interfaces, which Pod networking needs. Writing the setting to a file under /etc/sysctl.d makes it survive reboots.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/#prerequisite-ipv4-forwarding-optional",
+    "tags": ["node-prep"]
+  },
+  {
+    "id": "arch-kubeadm-swap-default",
+    "domain": "architecture",
+    "topic": "kubeadm",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "With its default configuration, what does the kubelet do when it detects swap memory on the node?",
+    "data": {
+      "choices": [
+        "It fails to start",
+        "It starts and lets Pods use swap",
+        "It turns swap off by itself and starts",
+        "It starts but keeps the node NotReady"
+      ],
+      "answer": [0]
+    },
+    "hints": ["This is why setup guides run swapoff -a."],
+    "explanation": "The kubelet's failSwapOn setting defaults to true, so it refuses to start with swap on. Either disable swap (swapoff -a, and remove it from /etc/fstab) or set failSwapOn: false; even then Pods get no swap unless swapBehavior allows it.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/#swap-configuration",
+    "tags": ["node-prep"]
+  },
+  {
+    "id": "arch-kubeadm-init-pod-cidr",
+    "domain": "architecture",
+    "topic": "kubeadm",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Initialize a control-plane node with kubeadm. The API server must advertise 192.168.56.10, and the Pod network add-on expects the Pod CIDR 10.244.0.0/16.",
+    "data": {
+      "answers": [
+        "kubeadm init --apiserver-advertise-address=192.168.56.10 --pod-network-cidr=10.244.0.0/16"
+      ]
+    },
+    "hints": ["Two flags: one for the API server's address, one for the Pod network."],
+    "explanation": "--apiserver-advertise-address sets the IP this node's API server advertises; without it kubeadm uses the address on the default-gateway interface. --pod-network-cidr makes the control plane allocate a Pod CIDR to every node.",
+    "docs": "https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/"
+  },
+  {
+    "id": "arch-kubeadm-print-join-command",
+    "domain": "architecture",
+    "topic": "kubeadm",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "The join command from kubeadm init has expired. On the control-plane node, create a new bootstrap token and print the full kubeadm join command for a worker.",
+    "data": {
+      "answers": ["kubeadm token create --print-join-command"]
+    },
+    "hints": ["kubeadm token create has a flag that prints the whole join line."],
+    "explanation": "Bootstrap tokens from kubeadm init expire after 24 hours by default. kubeadm token create --print-join-command makes a new token and prints it with the API endpoint and the --discovery-token-ca-cert-hash.",
+    "docs": "https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-token/"
+  },
+  {
+    "id": "arch-kubeadm-control-plane-endpoint",
+    "domain": "architecture",
+    "topic": "kubeadm",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "You are building a single control-plane cluster with kubeadm today but plan to make it highly available later. Which kubeadm init flag must you set now?",
+    "data": {
+      "choices": [
+        "--control-plane-endpoint",
+        "--apiserver-advertise-address",
+        "--apiserver-cert-extra-sans",
+        "--upload-certs"
+      ],
+      "answer": [0]
+    },
+    "hints": ["It sets the shared address every control-plane node will sit behind."],
+    "explanation": "--control-plane-endpoint sets a shared DNS name or load-balancer address for all control-plane nodes. kubeadm does not support turning a cluster created without it into an HA cluster.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/#considerations-about-apiserver-advertise-address-and-controlplaneendpoint"
+  },
+  {
+    "id": "arch-kubeadm-cluster-setup-order",
+    "domain": "architecture",
+    "topic": "kubeadm",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "Put the steps for building a new kubeadm cluster in order.",
+    "data": {
+      "steps": [
+        "Install a container runtime on every node",
+        "Install kubeadm, kubelet and kubectl on every node",
+        "Run kubeadm init on the control-plane node",
+        "Install a Pod network (CNI) add-on",
+        "Run kubeadm join on each worker node"
+      ]
+    },
+    "hints": ["CoreDNS does not start until a Pod network exists."],
+    "explanation": "Every node needs a runtime and the kubeadm packages first. After kubeadm init you deploy a CNI add-on; once CoreDNS is Running you join the workers with the token from kubeadm init.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/"
+  },
+  {
+    "id": "arch-kubeadm-join-ca-cert-hash",
+    "domain": "architecture",
+    "topic": "kubeadm",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "What does the --discovery-token-ca-cert-hash sha256:... value in a kubeadm join command let the joining node check?",
+    "data": {
+      "choices": [
+        "That the cluster CA's public key matches, so it trusts the right control plane",
+        "That the bootstrap token has not expired",
+        "That its own kubelet certificate was signed by the cluster CA",
+        "That the API server certificate includes the node's IP as a SAN"
+      ],
+      "answer": [0]
+    },
+    "hints": ["It is a hash of a public key from /etc/kubernetes/pki/ca.crt."],
+    "explanation": "The hash pins the root CA's public key, so the joining node can verify the cluster information it downloads with the token. You can compute it from /etc/kubernetes/pki/ca.crt with openssl, or get it from kubeadm token create --print-join-command.",
+    "docs": "https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/"
+  },
+  {
+    "id": "arch-upgrade-plan",
+    "domain": "architecture",
+    "topic": "kubeadm-upgrade",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "Which kubeadm command, run on the first control-plane node after upgrading the kubeadm package, checks that the cluster can be upgraded and lists the target versions?",
+    "data": {
+      "back": "kubeadm upgrade plan"
+    },
+    "explanation": "kubeadm upgrade plan checks the cluster is upgradeable and shows the versions you can move to plus the component config state. It is only needed on the first control-plane node.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/#call-kubeadm-upgrade"
+  },
+  {
+    "id": "arch-upgrade-apply",
+    "domain": "architecture",
+    "topic": "kubeadm-upgrade",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "kubeadm 1.37.2 is installed on the first control-plane node. Upgrade the control plane to v1.37.2.",
+    "data": {
+      "answers": ["kubeadm upgrade apply v1.37.2"]
+    },
+    "hints": ["kubeadm upgrade <subcommand> <version>"],
+    "explanation": "kubeadm upgrade apply upgrades the static Pod control-plane components, renews their certificates, and (once every control-plane node is done) the CoreDNS and kube-proxy add-ons. It does not touch the kubelet package.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/#call-kubeadm-upgrade"
+  },
+  {
+    "id": "arch-upgrade-node-command",
+    "domain": "architecture",
+    "topic": "kubeadm-upgrade",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "The first control-plane node was upgraded with kubeadm upgrade apply. Which kubeadm command do you run on the other control-plane nodes and on the worker nodes?",
+    "data": {
+      "choices": [
+        "kubeadm upgrade node",
+        "kubeadm upgrade apply v1.x.y",
+        "kubeadm join --upgrade",
+        "kubeadm upgrade plan"
+      ],
+      "answer": [0]
+    },
+    "hints": ["apply runs only once per cluster."],
+    "explanation": "kubeadm upgrade node fetches the ClusterConfiguration from the cluster and upgrades the local kubelet configuration, and on control-plane nodes also the static Pod manifests. Neither upgrade plan nor the CNI upgrade is repeated on these nodes.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/#call-kubeadm-upgrade"
+  },
+  {
+    "id": "arch-upgrade-worker-order",
+    "domain": "architecture",
+    "topic": "kubeadm-upgrade",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "Put the steps for upgrading a Linux worker node with kubeadm in order.",
+    "data": {
+      "steps": [
+        "Upgrade the kubeadm package on the worker",
+        "Run kubeadm upgrade node on the worker",
+        "Drain the worker from a control-plane node",
+        "Upgrade the kubelet package on the worker",
+        "Run systemctl daemon-reload and systemctl restart kubelet",
+        "Uncordon the worker"
+      ]
+    },
+    "hints": ["The node is drained just before its kubelet changes."],
+    "explanation": "On a worker, kubeadm upgrade node only refreshes the local kubelet configuration, so it runs before the drain. Draining protects workloads while the kubelet is replaced and restarted, and uncordoning makes the node schedulable again.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/upgrading-linux-nodes/",
+    "tags": ["upgrade"]
+  },
+  {
+    "id": "arch-upgrade-skip-minor",
+    "domain": "architecture",
+    "topic": "kubeadm-upgrade",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "A kubeadm cluster runs v1.35.4 and must end up on v1.37. What is the supported path?",
+    "data": {
+      "choices": [
+        "Upgrade to the latest 1.36 patch release, then to 1.37",
+        "Upgrade straight to 1.37 with kubeadm upgrade apply",
+        "Upgrade the workers to 1.37 first, then the control plane",
+        "Reinstall the cluster: kubeadm cannot upgrade across minor versions"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Minor versions cannot be skipped."],
+    "explanation": "kubeadm supports upgrading one minor version at a time (or between patch versions of the same minor). The control plane always goes first, because no component may be newer than the kube-apiserver.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/"
+  },
+  {
+    "id": "arch-upgrade-kubelet-skew",
+    "domain": "architecture",
+    "topic": "kubeadm-upgrade",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "Every kube-apiserver in the cluster runs 1.37. Which kubelet versions are supported? Select all that apply.",
+    "data": {
+      "choices": ["1.38", "1.37", "1.36", "1.35", "1.34", "1.33"],
+      "answer": [1, 2, 3, 4],
+      "shuffle": false
+    },
+    "hints": ["The kubelet may never be newer than the API server."],
+    "explanation": "The kubelet must not be newer than kube-apiserver and may be up to three minor versions older. kube-proxy follows the same rule, while kubectl may be one minor version older or newer.",
+    "docs": "https://kubernetes.io/releases/version-skew-policy/#kubelet",
+    "tags": ["version-skew"]
+  },
+  {
+    "id": "arch-etcd-restore-etcdutl",
+    "domain": "architecture",
+    "topic": "etcd",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Restore the etcd snapshot /opt/backup/etcd.db into the new data directory /var/lib/etcd-restore, using the tool the Kubernetes docs recommend for restores.",
+    "data": {
+      "answers": ["etcdutl --data-dir=/var/lib/etcd-restore snapshot restore /opt/backup/etcd.db"]
+    },
+    "hints": [
+      "Restoring works on files, not over the network, so it is not etcdctl.",
+      "Use --data-dir for the target directory."
+    ],
+    "explanation": "etcdutl works directly on etcd data files and creates the --data-dir during the restore. etcdctl snapshot restore is deprecated since etcd v3.5. No endpoint or TLS flags are needed because no running etcd is contacted.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/#restoring-an-etcd-cluster",
+    "tags": ["backup"]
+  },
+  {
+    "id": "arch-etcd-restore-manifest",
+    "domain": "architecture",
+    "topic": "etcd",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "You restored an etcd snapshot into /var/lib/etcd-restore on a kubeadm control-plane node. Complete the volume in /etc/kubernetes/manifests/etcd.yaml so etcd uses the restored data.",
+    "data": {
+      "template": "  volumes:\n  - hostPath:\n      path: /etc/kubernetes/pki/etcd\n      type: DirectoryOrCreate\n    name: etcd-certs\n  - hostPath:\n      path: {{0}}\n      type: DirectoryOrCreate\n    name: {{1}}",
+      "blanks": [
+        {
+          "answers": ["/var/lib/etcd-restore", "/var/lib/etcd-restore/"]
+        },
+        {
+          "answers": ["etcd-data"]
+        }
+      ]
+    },
+    "hints": ["The data volume is the one that is not the certificates."],
+    "explanation": "Changing the hostPath of the etcd-data volume points the etcd static Pod at the restored directory; the kubelet then recreates the Pod. On kubeadm clusters also set etcd.local.dataDir in the kubeadm-config ConfigMap, or the next upgrade writes the old path back.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/#restoring-an-etcd-cluster",
+    "tags": ["backup", "paths"]
+  },
+  {
+    "id": "arch-etcd-snapshot-status",
+    "domain": "architecture",
+    "topic": "etcd",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Verify the snapshot file /opt/backup/etcd.db and print its hash, revision, key count and size as a table, using the non-deprecated tool.",
+    "data": {
+      "answers": ["etcdutl --write-out=table snapshot status /opt/backup/etcd.db"]
+    },
+    "hints": ["The output format flag is --write-out (short -w)."],
+    "explanation": "etcdutl snapshot status reads the file directly; the etcdctl version of this command is deprecated. A readable table is a quick check that a backup is not empty or corrupt.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/#backing-up-an-etcd-cluster",
+    "tags": ["backup"]
+  },
+  {
+    "id": "arch-etcd-restore-order",
+    "domain": "architecture",
+    "topic": "etcd",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "Put the steps for restoring etcd from a snapshot on a single kubeadm control-plane node in order.",
+    "data": {
+      "steps": [
+        "Run etcdutl snapshot restore with --data-dir set to a new directory",
+        "Point the etcd-data hostPath in /etc/kubernetes/manifests/etcd.yaml at the new directory",
+        "Let the kubelet recreate the etcd Pod (restart the kubelet if it does not)",
+        "Check with kubectl that the restored objects are back"
+      ]
+    },
+    "hints": ["The data must exist before etcd is pointed at it."],
+    "explanation": "The restore creates a fresh data directory; editing the static Pod manifest makes the kubelet restart etcd on it. Restarting the kubelet or deleting the etcd mirror Pod forces the change if it is slow to appear.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/#restoring-an-etcd-cluster",
+    "tags": ["backup"]
+  },
+  {
+    "id": "arch-etcd-cacert-flag",
+    "domain": "architecture",
+    "topic": "etcd",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "Which etcdctl flag takes /etc/kubernetes/pki/etcd/ca.crt when you talk to a kubeadm etcd?",
+    "data": {
+      "choices": ["--cacert", "--cert", "--trusted-ca-file", "--ca-file"],
+      "answer": [0]
+    },
+    "hints": ["--trusted-ca-file is a flag of the etcd server itself."],
+    "explanation": "etcdctl uses --cacert for the CA, --cert and --key for the client certificate. --trusted-ca-file is what the etcd server uses for the same CA, which is why it shows up in etcd.yaml.",
+    "docs": "https://kubernetes.io/docs/setup/best-practices/certificates/#certificate-paths",
+    "tags": ["paths"]
+  },
+  {
+    "id": "arch-etcd-etcdutl-vs-etcdctl",
+    "domain": "architecture",
+    "topic": "etcd",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "Which statement about etcdctl and etcdutl is correct?",
+    "data": {
+      "choices": [
+        "etcdctl talks to a running etcd over the network; etcdutl works directly on etcd data files, for example to restore a snapshot",
+        "etcdutl talks to a running etcd over the network; etcdctl works directly on data files",
+        "They are aliases of the same binary",
+        "etcdutl is only for etcd v2 data"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Taking a snapshot needs a live member; restoring needs only the file."],
+    "explanation": "Use etcdctl for network operations such as snapshot save, member list and health checks. Use etcdutl for file-level work such as snapshot restore, snapshot status and defragmenting an offline database.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/#understanding-etcdctl-and-etcdutl"
+  },
+  {
+    "id": "arch-ha-stacked-etcd",
+    "domain": "architecture",
+    "topic": "ha-control-plane",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "In kubeadm's default stacked etcd HA topology, where do the etcd members run?",
+    "data": {
+      "choices": [
+        "One member on each control-plane node, talking only to that node's kube-apiserver",
+        "On three dedicated etcd hosts outside the control plane",
+        "As a Deployment on the worker nodes",
+        "One member on the first control-plane node only"
+      ],
+      "answer": [0]
+    },
+    "hints": ["\"Stacked\" means etcd sits on top of the control-plane nodes."],
+    "explanation": "kubeadm init and kubeadm join --control-plane create a local etcd member on each control-plane node. It is simpler to run, but losing one node loses both an API server and an etcd member, so run at least three control-plane nodes.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/ha-topology/#stacked-etcd-topology"
+  },
+  {
+    "id": "arch-ha-external-etcd-hosts",
+    "domain": "architecture",
+    "topic": "ha-control-plane",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "What is the minimum number of hosts for an HA control plane with the external etcd topology?",
+    "data": {
+      "choices": [
+        "6: three control-plane nodes and three etcd nodes",
+        "3: three control-plane nodes that also run etcd",
+        "4: three control-plane nodes and one etcd node",
+        "5: two control-plane nodes and three etcd nodes"
+      ],
+      "answer": [0]
+    },
+    "hints": ["External etcd needs its own quorum, separate from the control plane."],
+    "explanation": "External etcd decouples etcd from the control plane, so losing one host hurts redundancy less, but it needs twice as many hosts as the stacked topology. etcd needs an odd number of members (three or more) to keep quorum.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/ha-topology/#external-etcd-topology"
+  },
+  {
+    "id": "arch-ha-init-upload-certs",
+    "domain": "architecture",
+    "topic": "ha-control-plane",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "Initialize the first control-plane node of an HA cluster behind the load balancer k8s-lb.example.com:6443, and have kubeadm upload the shared control-plane certificates to the cluster so other control-plane nodes can fetch them.",
+    "data": {
+      "answers": ["kubeadm init --control-plane-endpoint=k8s-lb.example.com:6443 --upload-certs"],
+      "ignoreFlags": ["pod-network-cidr", "kubernetes-version"]
+    },
+    "hints": [
+      "One flag for the shared endpoint, one for the certificates.",
+      "The certificates end up in the kubeadm-certs Secret."
+    ],
+    "explanation": "--control-plane-endpoint must be the load balancer's address and port. --upload-certs encrypts the shared certificates into the kubeadm-certs Secret, and kubeadm init prints the --certificate-key needed to decrypt them on join.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/#steps-for-the-first-control-plane-node"
+  },
+  {
+    "id": "arch-ha-join-control-plane-flags",
+    "domain": "architecture",
+    "topic": "ha-control-plane",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "You have the worker join command (endpoint, --token, --discovery-token-ca-cert-hash). Which flags turn it into a join that adds a new control-plane node, using certificates uploaded with --upload-certs?",
+    "data": {
+      "choices": [
+        "--control-plane --certificate-key <key>",
+        "--upload-certs --certificate-key <key>",
+        "--control-plane-endpoint <lb:port>",
+        "--apiserver-advertise-address <ip> --upload-certs"
+      ],
+      "answer": [0]
+    },
+    "hints": ["One flag says what kind of node, the other unlocks the shared certificates."],
+    "explanation": "--control-plane makes kubeadm join create control-plane components on the node, and --certificate-key decrypts the certificates stored in the kubeadm-certs Secret. Without the key you must copy the certificates to the node yourself.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/#steps-for-the-rest-of-the-control-plane-nodes"
+  },
+  {
+    "id": "arch-ha-reupload-certs",
+    "domain": "architecture",
+    "topic": "ha-control-plane",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "It is three hours after kubeadm init --upload-certs, and a new control-plane node fails to join because the uploaded certificates are gone. On an existing control-plane node, upload the certificates again and print a new certificate key.",
+    "data": {
+      "answers": ["kubeadm init phase upload-certs --upload-certs"]
+    },
+    "hints": [
+      "You only need one phase of kubeadm init.",
+      "The phase has the same name as the flag."
+    ],
+    "explanation": "The kubeadm-certs Secret and its decryption key expire after two hours. Running only the upload-certs phase of kubeadm init re-uploads the certificates and prints a fresh key for kubeadm join --certificate-key.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/#steps-for-the-first-control-plane-node"
+  },
+  {
+    "id": "arch-ha-setup-order",
+    "domain": "architecture",
+    "topic": "ha-control-plane",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "Put the steps for building a stacked-etcd HA control plane with kubeadm in order.",
+    "data": {
+      "steps": [
+        "Create a TCP load balancer for kube-apiserver that targets the control-plane nodes",
+        "Run kubeadm init --control-plane-endpoint <lb>:<port> --upload-certs on the first control-plane node",
+        "Install the CNI plugin",
+        "Run kubeadm join ... --control-plane --certificate-key <key> on each other control-plane node"
+      ]
+    },
+    "hints": ["kubeadm init needs the load balancer's address."],
+    "explanation": "kubeadm init is given the load balancer's address as the shared control-plane endpoint, so the load balancer must exist and reach the first node. The docs ask for the network plugin before more nodes join, and the uploaded certificates expire after two hours.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/"
+  },
+  {
+    "id": "arch-certs-check-expiration",
+    "domain": "architecture",
+    "topic": "certificates",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "Which command lists when each kubeadm-managed certificate and CA on a control-plane node expires?",
+    "data": {
+      "back": "kubeadm certs check-expiration"
+    },
+    "explanation": "It reports the certificates in /etc/kubernetes/pki and the client certificates embedded in admin.conf, controller-manager.conf and scheduler.conf. kubelet.conf is not listed because the kubelet rotates its own client certificate.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/#check-certificate-expiration"
+  },
+  {
+    "id": "arch-certs-renew-all",
+    "domain": "architecture",
+    "topic": "certificates",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Renew every kubeadm-managed certificate on this control-plane node in one command.",
+    "data": {
+      "answers": ["kubeadm certs renew all"]
+    },
+    "hints": ["kubeadm certs renew takes either a certificate name or a word meaning everything."],
+    "explanation": "Renewal uses the CA in /etc/kubernetes/pki. Afterwards restart the control-plane static Pods (for example by moving their manifests out of /etc/kubernetes/manifests and back), and repeat on every control-plane node.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/#manual-certificate-renewal"
+  },
+  {
+    "id": "arch-certs-ca-path",
+    "domain": "architecture",
+    "topic": "certificates",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "On a kubeadm cluster, where is the cluster's general Kubernetes CA certificate (the one that signs the API server certificate)?",
+    "data": {
+      "choices": [
+        "/etc/kubernetes/pki/ca.crt",
+        "/etc/kubernetes/pki/etcd/ca.crt",
+        "/etc/kubernetes/ca.crt",
+        "/var/lib/kubelet/pki/ca.crt"
+      ],
+      "answer": [0]
+    },
+    "hints": ["etcd has its own separate CA in a subdirectory."],
+    "explanation": "kubeadm keeps three CAs: ca.crt/key for the cluster, etcd/ca.crt/key for etcd, and front-proxy-ca.crt/key for the front proxy, all under /etc/kubernetes/pki. The service account key pair sa.key and sa.pub lives there too.",
+    "docs": "https://kubernetes.io/docs/setup/best-practices/certificates/#single-root-ca",
+    "tags": ["paths"]
+  },
+  {
+    "id": "arch-certs-csr-approve",
+    "domain": "architecture",
+    "topic": "certificates",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "A CertificateSigningRequest named jane is Pending. Approve it.",
+    "data": {
+      "answers": ["kubectl certificate approve jane"]
+    },
+    "hints": ["The kubectl command is not 'csr' but the full word for what is being signed."],
+    "explanation": "kubectl certificate approve sets the Approved condition; the signer then issues the certificate into .status.certificate. kubectl certificate deny rejects a request instead.",
+    "docs": "https://kubernetes.io/docs/reference/access-authn-authz/certificate-signing-requests/#approval-rejection"
+  },
+  {
+    "id": "arch-certs-csr-yaml",
+    "domain": "architecture",
+    "topic": "certificates",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "Complete the CertificateSigningRequest for a user client certificate that the API server will accept.",
+    "data": {
+      "template": "apiVersion: certificates.k8s.io/v1\nkind: CertificateSigningRequest\nmetadata:\n  name: jane\nspec:\n  request: LS0tLS1CRUdJTi...\n  signerName: {{0}}\n  expirationSeconds: 86400\n  usages:\n  - {{1}}",
+      "blanks": [
+        {
+          "answers": ["kubernetes.io/kube-apiserver-client"]
+        },
+        {
+          "answers": ["client auth"]
+        }
+      ]
+    },
+    "hints": [
+      "The built-in signer names start with kubernetes.io/.",
+      "A user certificate authenticates a client."
+    ],
+    "explanation": "kubernetes.io/kube-apiserver-client issues certificates the API server accepts for client authentication, and it is never auto-approved. request holds the base64-encoded PEM CSR, and usages must include client auth.",
+    "docs": "https://kubernetes.io/docs/tasks/tls/certificate-issue-client-csr/"
+  },
+  {
+    "id": "arch-certs-user-csr-order",
+    "domain": "architecture",
+    "topic": "certificates",
+    "format": "order",
+    "difficulty": 3,
+    "prompt": "Put the steps for giving a new user jane a client certificate signed by the cluster CA in order.",
+    "data": {
+      "steps": [
+        "Generate a private key with openssl genrsa",
+        "Create an X.509 CSR with openssl req -subj \"/CN=jane\"",
+        "Create a CertificateSigningRequest object holding the base64-encoded CSR",
+        "Approve it with kubectl certificate approve jane",
+        "Save .status.certificate, base64-decoded, to jane.crt",
+        "Add the key and certificate to a kubeconfig with kubectl config set-credentials"
+      ]
+    },
+    "hints": ["The private key comes first; everything else is built from it."],
+    "explanation": "The CN of the CSR becomes the username and O the group, so RBAC bindings refer to jane. The signer only issues the certificate after approval, and kubectl config set-context then ties the new credentials to a cluster.",
+    "docs": "https://kubernetes.io/docs/tasks/tls/certificate-issue-client-csr/"
+  },
+  {
+    "id": "arch-kubeconfig-admin-setup-order",
+    "domain": "architecture",
+    "topic": "kubeconfig",
+    "format": "order",
+    "difficulty": 1,
+    "prompt": "kubeadm init has finished. Put the commands that let a regular user run kubectl against the new cluster in order.",
+    "data": {
+      "steps": [
+        "mkdir -p $HOME/.kube",
+        "sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config",
+        "sudo chown $(id -u):$(id -g) $HOME/.kube/config"
+      ]
+    },
+    "hints": ["The directory has to exist before you copy into it."],
+    "explanation": "kubeadm writes the admin kubeconfig to /etc/kubernetes/admin.conf, readable only by root. Copying it to $HOME/.kube/config, the default kubectl location, and taking ownership lets your user use it; root can instead export KUBECONFIG=/etc/kubernetes/admin.conf.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/#more-information",
+    "tags": ["paths"]
+  },
+  {
+    "id": "arch-kubeconfig-use-context",
+    "domain": "architecture",
+    "topic": "kubeconfig",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Switch kubectl to the context named prod-admin.",
+    "data": {
+      "answers": ["kubectl config use-context prod-admin"]
+    },
+    "hints": ["kubectl config <verb>-context"],
+    "explanation": "use-context changes current-context in your kubeconfig, so every later command goes to that context's cluster, user and namespace. kubectl config get-contexts lists the choices and marks the current one.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_use-context/"
+  },
+  {
+    "id": "arch-kubeconfig-set-namespace",
+    "domain": "architecture",
+    "topic": "kubeconfig",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Make dev the default namespace for the current kubectl context, so you no longer need -n dev.",
+    "data": {
+      "answers": ["kubectl config set-context --current --namespace=dev"]
+    },
+    "hints": [
+      "You modify the context rather than switch to another one.",
+      "There is a flag that means \"the context I am using now\"."
+    ],
+    "explanation": "set-context --current edits the active context in place. The namespace stored in a context is used whenever a command has no -n flag.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/quick-reference/#kubectl-context-and-configuration"
+  },
+  {
+    "id": "arch-kubeconfig-merge-precedence",
+    "domain": "architecture",
+    "topic": "kubeconfig",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "KUBECONFIG=/root/a.yaml:/root/b.yaml. Both files set current-context: a.yaml to dev and b.yaml to prod. No --context flag is given. Which context does kubectl use?",
+    "data": {
+      "choices": [
+        "dev, because the first file to set a value wins",
+        "prod, because later files override earlier ones",
+        "Neither: kubectl reports a conflict",
+        "Whatever is in $HOME/.kube/config"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Merging never changes a value once a file has set it."],
+    "explanation": "When KUBECONFIG lists several files, kubectl merges them and the first file to set a value or map key wins. A --kubeconfig flag skips merging altogether and uses only that file.",
+    "docs": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/#merging-kubeconfig-files"
+  },
+  {
+    "id": "arch-kubeconfig-context-yaml",
+    "domain": "architecture",
+    "topic": "kubeconfig",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Complete this kubeconfig excerpt so the dev context uses the user developer and is the active context.",
+    "data": {
+      "template": "apiVersion: v1\nkind: Config\ncontexts:\n- name: dev\n  context:\n    cluster: development\n    {{0}}: developer\n    namespace: frontend\n{{1}}: dev",
+      "blanks": [
+        {
+          "answers": ["user"]
+        },
+        {
+          "answers": ["current-context"]
+        }
+      ]
+    },
+    "hints": ["A context ties together a cluster, a user and a namespace."],
+    "explanation": "A context names a cluster entry, a user entry and an optional namespace. The top-level current-context field picks which context kubectl uses when no --context flag is given.",
+    "docs": "https://kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/"
+  },
+  {
+    "id": "arch-helm-repo-add",
+    "domain": "architecture",
+    "topic": "helm",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Add the Helm chart repository https://charts.example.com under the local name example.",
+    "data": {
+      "answers": ["helm repo add example https://charts.example.com"]
+    },
+    "hints": ["helm repo add NAME URL"],
+    "explanation": "The local name becomes the prefix for the repository's charts, as in example/nginx. helm repo update later refreshes the chart lists of all added repositories.",
+    "docs": "https://helm.sh/docs/helm/helm_repo_add/"
+  },
+  {
+    "id": "arch-helm-install-create-namespace",
+    "domain": "architecture",
+    "topic": "helm",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Install the chart example/nginx as a release named web into the namespace web-ns, which does not exist yet.",
+    "data": {
+      "answers": ["helm install web example/nginx --namespace web-ns --create-namespace"]
+    },
+    "hints": ["helm install RELEASE CHART", "One flag picks the namespace, another creates it."],
+    "explanation": "Without --create-namespace the install fails when the namespace is missing. The release record is stored in that namespace, so later helm commands for it need the same -n.",
+    "docs": "https://helm.sh/docs/helm/helm_install/"
+  },
+  {
+    "id": "arch-helm-install-set-version",
+    "domain": "architecture",
+    "topic": "helm",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "In namespace apps, install version 1.2.0 of the chart example/nginx as release web, overriding the value replicaCount to 3 on the command line.",
+    "data": {
+      "answers": ["helm install web example/nginx -n apps --version 1.2.0 --set replicaCount=3"]
+    },
+    "hints": [
+      "Chart version and values are separate flags.",
+      "Command-line values use --set key=value."
+    ],
+    "explanation": "--version pins the chart version; without it Helm uses the latest. --set overrides single values and -f/--values takes a YAML file; both can repeat, and the right-most one wins.",
+    "docs": "https://helm.sh/docs/helm/helm_install/"
+  },
+  {
+    "id": "arch-helm-upgrade-values-file",
+    "domain": "architecture",
+    "topic": "helm",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Upgrade the release web in namespace apps to the chart example/nginx, using the values in prod-values.yaml.",
+    "data": {
+      "answers": ["helm upgrade web example/nginx -n apps -f prod-values.yaml"],
+      "ignoreFlags": ["install"]
+    },
+    "hints": ["helm upgrade RELEASE CHART", "A values file is passed with -f (or --values)."],
+    "explanation": "Each helm upgrade creates a new revision of the release that you can roll back to. Add --install (-i) to create the release if it does not exist yet.",
+    "docs": "https://helm.sh/docs/helm/helm_upgrade/"
+  },
+  {
+    "id": "arch-helm-rollback",
+    "domain": "architecture",
+    "topic": "helm",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Roll the release web in namespace apps back to revision 2.",
+    "data": {
+      "answers": ["helm rollback web 2 -n apps"]
+    },
+    "hints": [
+      "helm rollback RELEASE [REVISION]",
+      "helm history web -n apps shows the revision numbers."
+    ],
+    "explanation": "The rollback itself is recorded as a new revision. If you leave out the revision number (or pass 0), Helm rolls back to the previous release.",
+    "docs": "https://helm.sh/docs/helm/helm_rollback/"
+  },
+  {
+    "id": "arch-helm-list-all-namespaces",
+    "domain": "architecture",
+    "topic": "helm",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "List the Helm releases in every namespace.",
+    "data": {
+      "answers": ["helm list -A", "helm ls -A"]
+    },
+    "hints": ["Like kubectl, Helm uses -A for all namespaces."],
+    "explanation": "Without -A (--all-namespaces), helm list shows only releases in the current namespace, which is a common reason a release seems to be missing.",
+    "docs": "https://helm.sh/docs/helm/helm_list/"
+  },
+  {
+    "id": "arch-helm-template",
+    "domain": "architecture",
+    "topic": "helm",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "Which Helm command renders a chart's templates locally and prints the resulting manifests, without installing anything?",
+    "data": {
+      "back": "helm template RELEASE CHART (e.g. helm template web example/nginx -f values.yaml)"
+    },
+    "explanation": "helm template fakes any lookups it would normally make against the cluster and prints plain YAML, which you can inspect or pipe to kubectl apply -f -. It accepts the same --set and -f flags as helm install.",
+    "docs": "https://helm.sh/docs/helm/helm_template/"
+  },
+  {
+    "id": "arch-kustomize-apply",
+    "domain": "architecture",
+    "topic": "kustomize",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Apply the kustomization in the directory overlays/prod to the cluster.",
+    "data": {
+      "answers": ["kubectl apply -k overlays/prod"]
+    },
+    "hints": ["kubectl has Kustomize built in; the flag is the letter k."],
+    "explanation": "-k (--kustomize) tells kubectl to build the kustomization.yaml in that directory and apply the result. get, describe, diff and delete accept -k too.",
+    "docs": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/#how-to-apply-view-delete-objects-using-kustomize"
+  },
+  {
+    "id": "arch-kustomize-build",
+    "domain": "architecture",
+    "topic": "kustomize",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "Which kubectl command prints the manifests a kustomization directory produces, without applying them?",
+    "data": {
+      "back": "kubectl kustomize <dir> (apply them with kubectl apply -k <dir>)"
+    },
+    "explanation": "kubectl kustomize renders the kustomization to stdout so you can check it before running kubectl apply -k on the same directory.",
+    "docs": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/#overview-of-kustomize"
+  },
+  {
+    "id": "arch-kustomize-fields-yaml",
+    "domain": "architecture",
+    "topic": "kustomize",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Complete this kustomization.yaml so it puts every object in namespace staging, prefixes every name with staging-, and includes the two manifest files.",
+    "data": {
+      "template": "namespace: staging\n{{0}}: staging-\n{{1}}:\n- deployment.yaml\n- service.yaml",
+      "blanks": [
+        {
+          "answers": ["namePrefix"]
+        },
+        {
+          "answers": ["resources"]
+        }
+      ]
+    },
+    "hints": ["There is also a nameSuffix field."],
+    "explanation": "resources lists the files or directories (such as ../base) that the kustomization builds on. namePrefix, nameSuffix and namespace are applied to every resource, and references such as a Deployment's ConfigMap name are updated to match.",
+    "docs": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/#setting-cross-cutting-fields"
+  },
+  {
+    "id": "arch-kustomize-images-yaml",
+    "domain": "architecture",
+    "topic": "kustomize",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "Complete the kustomization.yaml so every container using the image nginx runs tag 1.27 instead, without writing a patch.",
+    "data": {
+      "template": "resources:\n- deployment.yaml\n{{0}}:\n- name: nginx\n  {{1}}: \"1.27\"",
+      "blanks": [
+        {
+          "answers": ["images"]
+        },
+        {
+          "answers": ["newTag"]
+        }
+      ]
+    },
+    "hints": ["The list entry may also have newName or digest."],
+    "explanation": "The images field rewrites the name, tag or digest of matching container images in every resource. It is the quickest way for an overlay to pin a different version than the base.",
+    "docs": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/#composing-and-customizing-resources"
+  },
+  {
+    "id": "arch-kustomize-generator-hash",
+    "domain": "architecture",
+    "topic": "kustomize",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "A configMapGenerator entry is named app-config. What name does the generated ConfigMap get by default?",
+    "data": {
+      "choices": [
+        "app-config followed by a hash of its contents, e.g. app-config-g2hdhfc6tk",
+        "Exactly app-config",
+        "kustomize-app-config",
+        "app-config followed by the current timestamp"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Changing the data should roll out the Pods that use it."],
+    "explanation": "The content hash suffix gives a changed ConfigMap a new name, and Kustomize updates the references in Deployments, so the Pods roll out. Set generatorOptions.disableNameSuffixHash: true to turn it off.",
+    "docs": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/#generating-resources"
+  },
+  {
+    "id": "arch-ext-cni-paths",
+    "domain": "architecture",
+    "topic": "extension-interfaces",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "Default directories for CNI configuration files and for CNI plugin binaries on a node?",
+    "data": {
+      "back": "Config: /etc/cni/net.d — binaries: /opt/cni/bin"
+    },
+    "explanation": "The container runtime, not the kubelet, loads the CNI plugins named in the config files under /etc/cni/net.d and runs the matching binaries from /opt/cni/bin. Both paths can be changed in the runtime's configuration.",
+    "docs": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/",
+    "tags": ["paths"]
+  },
+  {
+    "id": "arch-ext-containerd-socket",
+    "domain": "architecture",
+    "topic": "extension-interfaces",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "On Linux, which CRI socket endpoint belongs to containerd (one of the endpoints kubeadm detects automatically)?",
+    "data": {
+      "choices": [
+        "unix:///var/run/containerd/containerd.sock",
+        "unix:///var/run/crio/crio.sock",
+        "unix:///var/run/cri-dockerd.sock",
+        "unix:///var/run/docker.sock"
+      ],
+      "answer": [0]
+    },
+    "hints": ["The socket is named after the runtime."],
+    "explanation": "kubeadm looks for the well-known sockets of containerd, CRI-O and cri-dockerd, and needs --cri-socket if more than one is present. /var/run/docker.sock is Docker Engine's own API, which does not implement CRI.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/#installing-runtime",
+    "tags": ["paths"]
+  },
+  {
+    "id": "arch-ext-cri-cni-csi",
+    "domain": "architecture",
+    "topic": "extension-interfaces",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "What do CRI, CNI and CSI each plug into Kubernetes?",
+    "data": {
+      "back": "CRI: container runtimes (kubelet ↔ containerd/CRI-O over gRPC). CNI: Pod networking plugins. CSI: storage drivers for volumes."
+    },
+    "explanation": "These interfaces let runtimes, network plugins and storage drivers be swapped without recompiling Kubernetes. The kubelet is the CRI gRPC client; CNI plugins are loaded by the container runtime; CSI drivers run out-of-tree and csi is the recommended volume type.",
+    "docs": "https://kubernetes.io/docs/concepts/architecture/cri/"
+  },
+  {
+    "id": "arch-ext-systemd-cgroup",
+    "domain": "architecture",
+    "topic": "extension-interfaces",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "The kubelet uses the systemd cgroup driver. Complete the runc options in /etc/containerd/config.toml (containerd 2.x) so containerd uses it too.",
+    "data": {
+      "template": "[plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runc.options]\n  {{0}} = {{1}}",
+      "blanks": [
+        {
+          "answers": ["SystemdCgroup"]
+        },
+        {
+          "answers": ["true"]
+        }
+      ]
+    },
+    "hints": ["The key name joins the two words in CamelCase."],
+    "explanation": "The kubelet and the container runtime must use the same cgroup driver, and systemd is recommended on cgroup v2 hosts. Restart containerd after editing the file.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/#containerd-systemd"
+  },
+  {
+    "id": "arch-crd-yaml",
+    "domain": "architecture",
+    "topic": "crds-operators",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Complete the CustomResourceDefinition for a namespaced CronTab resource in the group stable.example.com.",
+    "data": {
+      "template": "apiVersion: {{0}}\nkind: CustomResourceDefinition\nmetadata:\n  name: {{1}}\nspec:\n  group: stable.example.com\n  versions:\n  - name: v1\n    served: true\n    storage: true\n    schema:\n      openAPIV3Schema:\n        type: object\n  scope: {{2}}\n  names:\n    plural: crontabs\n    singular: crontab\n    kind: CronTab",
+      "blanks": [
+        {
+          "answers": ["apiextensions.k8s.io/v1"]
+        },
+        {
+          "answers": ["crontabs.stable.example.com"]
+        },
+        {
+          "answers": ["Namespaced"]
+        }
+      ]
+    },
+    "hints": ["The CRD's name must be <plural>.<group>.", "scope is either Namespaced or Cluster."],
+    "explanation": "A CRD's metadata.name must be its plural name plus its group. scope decides whether the custom objects are namespaced or cluster-wide; the CRD object itself is always cluster-scoped.",
+    "docs": "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#create-a-customresourcedefinition"
+  },
+  {
+    "id": "arch-crd-storage-version",
+    "domain": "architecture",
+    "topic": "crds-operators",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "A CRD lists the versions v1beta1 and v1, both served. How many of its versions must have storage: true?",
+    "data": {
+      "choices": [
+        "Exactly one",
+        "All served versions",
+        "At least one",
+        "None: storage is optional"
+      ],
+      "answer": [0]
+    },
+    "hints": ["etcd keeps each object in a single version."],
+    "explanation": "Any number of versions can be served, but exactly one is the storage version that objects are saved as in etcd. served: false hides a version from the API without deleting data.",
+    "docs": "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#create-a-customresourcedefinition"
+  },
+  {
+    "id": "arch-operator-definition",
+    "domain": "architecture",
+    "topic": "crds-operators",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "What is a Kubernetes operator?",
+    "data": {
+      "choices": [
+        "A controller that watches custom resources and acts to make the application match them",
+        "A CustomResourceDefinition that adds a new API",
+        "An admission webhook that rejects invalid objects",
+        "A cluster administrator with the cluster-admin role"
+      ],
+      "answer": [0]
+    },
+    "hints": ["It follows the same control loop as built-in controllers."],
+    "explanation": "An operator pairs one or more custom resources with controller code, usually run as a Deployment, that encodes the knowledge of a human operator: installing, backing up or upgrading an app. The CRD only defines the API; the controller does the work.",
+    "docs": "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/"
+  },
+  {
+    "id": "arch-static-pod-staticpodpath",
+    "domain": "architecture",
+    "topic": "static-pods",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Complete the kubelet configuration file so the kubelet runs static Pods from /etc/kubernetes/manifests.",
+    "data": {
+      "template": "apiVersion: kubelet.config.k8s.io/v1beta1\nkind: {{0}}\n{{1}}: /etc/kubernetes/manifests",
+      "blanks": [
+        {
+          "answers": ["KubeletConfiguration"]
+        },
+        {
+          "answers": ["staticPodPath"]
+        }
+      ]
+    },
+    "hints": ["On kubeadm nodes this file is /var/lib/kubelet/config.yaml."],
+    "explanation": "The kubelet scans staticPodPath and starts or stops Pods as files appear or disappear; the --pod-manifest-path flag does the same but is deprecated. Restart the kubelet after changing its config file.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/#configuration-files"
+  },
+  {
+    "id": "arch-static-pod-backup-file",
+    "domain": "architecture",
+    "topic": "static-pods",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "Before editing it, you run cp kube-apiserver.yaml kube-apiserver.yaml.bak inside /etc/kubernetes/manifests. What does the kubelet do with the .bak file?",
+    "data": {
+      "choices": [
+        "It reads it too and tries to run a static Pod from it, which can break the API server",
+        "It ignores it because the name does not end in .yaml",
+        "It ignores it because only one manifest per component is allowed",
+        "It renames it to kube-apiserver.yaml.disabled"
+      ],
+      "answer": [0]
+    },
+    "hints": ["The kubelet only skips files whose names start with a dot."],
+    "explanation": "The kubelet processes every file in the static Pod directory that does not start with a dot, whatever its extension. Two manifests defining the same Pod lead to undefined behavior, so keep backups outside the directory.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/#configuration-files",
+    "tags": ["paths"]
+  },
+  {
+    "id": "arch-ports-etcd-peer",
+    "domain": "architecture",
+    "topic": "ports",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "On which port do etcd members talk to each other (peer traffic), as opposed to the client port the API server uses?",
+    "data": {
+      "choices": ["2380", "2379", "10250", "6443"],
+      "answer": [0]
+    },
+    "hints": ["It is one above the client port."],
+    "explanation": "etcd serves clients such as the kube-apiserver on 2379 and peers on 2380, so the control-plane firewall must allow 2379-2380. etcdctl always connects to the client port.",
+    "docs": "https://kubernetes.io/docs/reference/networking/ports-and-protocols/",
+    "tags": ["ports"]
+  },
+  {
+    "id": "arch-ports-scheduler-controller-manager",
+    "domain": "architecture",
+    "topic": "ports",
+    "format": "flashcard",
+    "difficulty": 2,
+    "prompt": "Default secure ports of kube-scheduler and kube-controller-manager, and of the kubelet API?",
+    "data": {
+      "back": "kube-scheduler 10259, kube-controller-manager 10257, kubelet 10250 (all TCP)"
+    },
+    "explanation": "The ports page lists 10259 and 10257 as used only by the component itself on the control-plane node. The kubelet API on 10250 runs on every node and must be reachable from the control plane.",
+    "docs": "https://kubernetes.io/docs/reference/networking/ports-and-protocols/",
+    "tags": ["ports"]
   }
 ]

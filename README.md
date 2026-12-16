@@ -6,7 +6,7 @@ A single-page browser game for learning and self-testing the memorizable parts o
 Certified Kubernetes Administrator (CKA) exam: commands, flags, paths, ports, YAML fields
 and procedures.
 
-**Status:** M4 (meta-game) of 6. See the [design spec](docs/DESIGN.md) and the
+**Status:** M5 (content) of 6. See the [design spec](docs/DESIGN.md) and the
 [requirements answers](docs/REQUIREMENTS_QUESTIONS.md).
 
 ## Getting started
@@ -20,17 +20,19 @@ npm run dev        # start the dev server at http://localhost:5173
 
 ## Scripts
 
-| Command                    | What it does                       |
-| -------------------------- | ---------------------------------- |
-| `npm run dev`              | Dev server with hot reload         |
-| `npm run build`            | Type-check and build to `dist/`    |
-| `npm run preview`          | Serve the production build locally |
-| `npm test`                 | Run unit tests once (Vitest)       |
-| `npm run test:watch`       | Run unit tests in watch mode       |
-| `npm run validate:content` | Check every question in the bank   |
-| `npm run lint`             | ESLint                             |
-| `npm run typecheck`        | TypeScript, no output              |
-| `npm run format`           | Format everything with Prettier    |
+| Command                               | What it does                                                |
+| ------------------------------------- | ----------------------------------------------------------- |
+| `npm run dev`                         | Dev server with hot reload                                  |
+| `npm run build`                       | Type-check and build to `dist/`                             |
+| `npm run preview`                     | Serve the production build locally                          |
+| `npm test`                            | Run unit tests once (Vitest)                                |
+| `npm run test:watch`                  | Run unit tests in watch mode                                |
+| `npm run validate:content`            | Check every question in the bank                            |
+| `npm run try:command -- <id> "<cmd>"` | Check a typed command against a question, as the game would |
+| `npm run check:links`                 | Check that every docs link still resolves (needs network)   |
+| `npm run lint`                        | ESLint                                                      |
+| `npm run typecheck`                   | TypeScript, no output                                       |
+| `npm run format`                      | Format everything with Prettier                             |
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, content validation, tests and build on every
 push to `main` and on every pull request. Vercel deploys through its Git integration.

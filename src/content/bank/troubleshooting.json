@@ -2,7 +2,7 @@
   {
     "id": "trbl-kubelet-logs",
     "domain": "troubleshooting",
-    "topic": "kubelet",
+    "topic": "nodes",
     "format": "command",
     "difficulty": 1,
     "prompt": "A node is NotReady. Show the kubelet's logs on that node.",
@@ -31,7 +31,7 @@
   {
     "id": "trbl-pending-insufficient-cpu",
     "domain": "troubleshooting",
-    "topic": "scheduling-failures",
+    "topic": "pods",
     "format": "mcq",
     "difficulty": 2,
     "prompt": "A Pod is stuck in Pending with the event \"0/3 nodes are available: 3 Insufficient cpu.\" What is the most likely cause?",
@@ -50,7 +50,7 @@
   {
     "id": "trbl-crictl-ps-all",
     "domain": "troubleshooting",
-    "topic": "crictl",
+    "topic": "components",
     "format": "command",
     "difficulty": 1,
     "prompt": "On a node, list all containers known to the container runtime, including exited ones.",
@@ -60,5 +60,1569 @@
     "hints": ["crictl works like docker ps."],
     "explanation": "crictl talks to the CRI runtime directly. ps -a includes exited containers, which helps when a control-plane static Pod keeps crashing.",
     "docs": "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/"
+  },
+  {
+    "id": "trbl-node-kubelet-status",
+    "domain": "troubleshooting",
+    "topic": "nodes",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "You are on worker node node01, which shows NotReady. Check whether the kubelet service is running and see its most recent log lines.",
+    "data": {
+      "answers": ["systemctl status kubelet"],
+      "ignoreFlags": ["no-pager", "l", "full"]
+    },
+    "hints": ["The kubelet is a systemd unit, so ask systemd about it."],
+    "explanation": "systemctl status shows whether the unit is active, failed or inactive, and prints the last few journal lines. That is usually enough to tell a stopped kubelet from one that crashes on a bad flag or config file.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/#the-kubelet-drop-in-file-for-systemd",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-node-kubelet-enable-now",
+    "domain": "troubleshooting",
+    "topic": "nodes",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "After a reboot, node02 is NotReady because the kubelet service is inactive and disabled. Start the kubelet now and make it start on every boot, with a single systemctl command.",
+    "context": "$ systemctl is-enabled kubelet\ndisabled\n$ systemctl is-active kubelet\ninactive",
+    "data": {
+      "answers": ["systemctl enable --now kubelet"]
+    },
+    "hints": [
+      "enable alone only affects the next boot.",
+      "enable has a flag that also starts the unit."
+    ],
+    "explanation": "systemctl enable --now both enables the unit at boot and starts it immediately. Plain enable would leave the node NotReady until the next reboot, and plain start would not survive one.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/#the-kubelet-drop-in-file-for-systemd",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-node-dropin-change-order",
+    "domain": "troubleshooting",
+    "topic": "nodes",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "On a kubeadm node, the kubelet fails because of a wrong flag in its systemd drop-in file. Put the repair steps in order.",
+    "data": {
+      "steps": [
+        "Read journalctl -u kubelet to find the failing flag",
+        "Fix the flag in the kubelet drop-in file",
+        "Run systemctl daemon-reload",
+        "Run systemctl restart kubelet",
+        "Check that the node is Ready with kubectl get nodes"
+      ]
+    },
+    "hints": ["systemd caches unit files until it is told to reload them."],
+    "explanation": "Changes to unit or drop-in files are only picked up after systemctl daemon-reload; restarting the kubelet before that would reuse the old flags. kubeadm itself runs the same daemon-reload and restart pair after writing kubelet config.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/#the-kubelet-drop-in-file-for-systemd",
+    "tags": ["procedure"]
+  },
+  {
+    "id": "trbl-node-kubelet-config-path",
+    "domain": "troubleshooting",
+    "topic": "nodes",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "On a kubeadm node, which file holds the kubelet's configuration (its KubeletConfiguration)?",
+    "data": {
+      "back": "/var/lib/kubelet/config.yaml"
+    },
+    "explanation": "kubeadm writes the KubeletConfiguration to /var/lib/kubelet/config.yaml and passes it with --config. Settings like staticPodPath, clusterDNS and cgroupDriver live there.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/#the-kubelet-drop-in-file-for-systemd",
+    "tags": ["paths"]
+  },
+  {
+    "id": "trbl-node-kubelet-kubeconfig-path",
+    "domain": "troubleshooting",
+    "topic": "nodes",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "The kubelet on a kubeadm node logs authentication errors when talking to the API server. Which kubeconfig file holds the kubelet's own identity?",
+    "data": {
+      "choices": [
+        "/etc/kubernetes/kubelet.conf",
+        "/etc/kubernetes/admin.conf",
+        "/var/lib/kubelet/config.yaml",
+        "/etc/kubernetes/controller-manager.conf"
+      ],
+      "answer": [0]
+    },
+    "hints": ["It sits next to the other component kubeconfigs, named after the component."],
+    "explanation": "The kubelet uses /etc/kubernetes/kubelet.conf (passed with --kubeconfig) to reach the API server. /var/lib/kubelet/config.yaml is its settings file, not a kubeconfig, and admin.conf belongs to the cluster admin.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/#the-kubelet-drop-in-file-for-systemd",
+    "tags": ["paths"]
+  },
+  {
+    "id": "trbl-node-kubelet-extra-args",
+    "domain": "troubleshooting",
+    "topic": "nodes",
+    "format": "flashcard",
+    "difficulty": 3,
+    "prompt": "On a Debian/Ubuntu kubeadm node, which file should you edit to add your own kubelet flags through KUBELET_EXTRA_ARGS?",
+    "data": {
+      "back": "/etc/default/kubelet (on RPM-based systems: /etc/sysconfig/kubelet)"
+    },
+    "explanation": "The kubeadm drop-in sources this file, so flags put there survive kubeadm runs. /var/lib/kubelet/kubeadm-flags.env is rewritten by kubeadm, so manual edits to it can be lost.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/#the-kubelet-drop-in-file-for-systemd",
+    "tags": ["paths"]
+  },
+  {
+    "id": "trbl-node-yaml-cluster-dns",
+    "domain": "troubleshooting",
+    "topic": "nodes",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Pods on node05 can't resolve Service names, and their /etc/resolv.conf lists the node's own nameserver. Fill in the kubelet settings so Pods use cluster DNS at 10.96.0.10 with the domain cluster.local.",
+    "data": {
+      "template": "# /var/lib/kubelet/config.yaml (excerpt)\napiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\n{{0}}:\n- 10.96.0.10\n{{1}}: cluster.local",
+      "blanks": [
+        {
+          "answers": ["clusterDNS"]
+        },
+        {
+          "answers": ["clusterDomain"]
+        }
+      ]
+    },
+    "hints": ["Both keys start with cluster."],
+    "explanation": "clusterDNS is the list of DNS server IPs the kubelet writes into each Pod's resolv.conf, normally the kube-dns Service's ClusterIP, and clusterDomain sets the search suffix. Without clusterDNS, Pods with the default ClusterFirst policy fall back to the node's resolver. Restart the kubelet after editing the file.",
+    "docs": "https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/",
+    "tags": ["paths"]
+  },
+  {
+    "id": "trbl-node-runtime-down",
+    "domain": "troubleshooting",
+    "topic": "nodes",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "node03 is NotReady. journalctl -u kubelet repeats: \"failed to connect to container runtime: dial unix /run/containerd/containerd.sock: connect: no such file or directory\". What is the best next step on node03?",
+    "data": {
+      "choices": [
+        "Check and start the container runtime: systemctl status containerd, then systemctl start containerd",
+        "Delete the Node object and run kubeadm join again",
+        "Restart the kube-proxy Pod on node03",
+        "Uncordon node03 with kubectl uncordon"
+      ],
+      "answer": [0]
+    },
+    "hints": ["The socket belongs to a different service than the kubelet."],
+    "explanation": "The kubelet cannot run containers without its CRI runtime; the missing socket means containerd is not running. Starting (and enabling) containerd lets the kubelet connect and report Ready again.",
+    "docs": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/",
+    "tags": ["runtime"]
+  },
+  {
+    "id": "trbl-node-conditions",
+    "domain": "troubleshooting",
+    "topic": "nodes",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "Which of these are node condition types you can see in kubectl describe node? Select all that apply.",
+    "data": {
+      "choices": [
+        "Ready",
+        "MemoryPressure",
+        "DiskPressure",
+        "PIDPressure",
+        "CPUPressure",
+        "Schedulable"
+      ],
+      "answer": [0, 1, 2, 3]
+    },
+    "hints": ["The kubelet evicts Pods based on memory, disk and process IDs, but not CPU."],
+    "explanation": "Node conditions include Ready, MemoryPressure, DiskPressure, PIDPressure and NetworkUnavailable. There is no CPU pressure condition, and a cordoned node is marked unschedulable in its spec, not through a condition.",
+    "docs": "https://kubernetes.io/docs/reference/node/node-status/#condition"
+  },
+  {
+    "id": "trbl-node-ready-unknown",
+    "domain": "troubleshooting",
+    "topic": "nodes",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "kubectl describe node node02 shows every condition with Status Unknown and the message \"Kubelet stopped posting node status.\" What does that tell you?",
+    "data": {
+      "choices": [
+        "The control plane has not heard from the kubelet on node02 for longer than the grace period, so the kubelet is down or unreachable",
+        "node02 is low on memory and is evicting Pods",
+        "node02 has been cordoned for maintenance",
+        "The CNI plugin is not installed on node02"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Unknown is not the same as False."],
+    "explanation": "Unknown means the node controller got no status updates within node-monitor-grace-period (50 seconds by default). Check the node itself: is it up, and is the kubelet running?",
+    "docs": "https://kubernetes.io/docs/reference/node/node-status/#condition"
+  },
+  {
+    "id": "trbl-node-not-ready-taint",
+    "domain": "troubleshooting",
+    "topic": "nodes",
+    "format": "flashcard",
+    "difficulty": 3,
+    "prompt": "Which taints does the control plane add to a node whose Ready condition is False, and to one whose Ready condition is Unknown?",
+    "data": {
+      "back": "False → node.kubernetes.io/not-ready; Unknown → node.kubernetes.io/unreachable"
+    },
+    "explanation": "The node controller turns these conditions into taints, so the scheduler stops placing new Pods there and NoExecute taints can evict running ones. Seeing these taints in describe node points you to the node's health, not to the Pod.",
+    "docs": "https://kubernetes.io/docs/reference/node/node-status/#condition",
+    "tags": ["taints"]
+  },
+  {
+    "id": "trbl-node-drain",
+    "domain": "troubleshooting",
+    "topic": "nodes",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "Prepare node01 for maintenance by evicting its Pods. It runs DaemonSet Pods and Pods that use emptyDir volumes, which would otherwise make the drain fail.",
+    "data": {
+      "answers": ["kubectl drain node01 --ignore-daemonsets --delete-emptydir-data"]
+    },
+    "hints": [
+      "You need two extra flags, one per blocker.",
+      "One flag mentions daemonsets, the other emptydir."
+    ],
+    "explanation": "kubectl drain cordons the node and evicts its Pods. --ignore-daemonsets skips DaemonSet Pods (their controller would recreate them anyway), and --delete-emptydir-data accepts that emptyDir data is lost.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-node-uncordon",
+    "domain": "troubleshooting",
+    "topic": "nodes",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Maintenance on node01 is finished. Allow the scheduler to place new Pods on it again.",
+    "data": {
+      "answers": ["kubectl uncordon node01"]
+    },
+    "hints": ["It is the opposite of cordon."],
+    "explanation": "drain and cordon set the node unschedulable; uncordon clears it. Pods that were evicted do not move back by themselves, but new Pods can now land on the node.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_uncordon/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-node-yaml-eviction-hard",
+    "domain": "troubleshooting",
+    "topic": "nodes",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "Pods on node04 are evicted while the node reports MemoryPressure. You find this in the kubelet config. Fill in the setting name and the eviction signal it uses.",
+    "data": {
+      "template": "apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\n{{0}}:\n  {{1}}: \"2Gi\"\n  nodefs.available: \"10%\"",
+      "blanks": [
+        {
+          "answers": ["evictionHard"]
+        },
+        {
+          "answers": ["memory.available"]
+        }
+      ]
+    },
+    "hints": [
+      "Hard thresholds evict immediately, with no grace period.",
+      "The disk signal next to it follows the same naming pattern."
+    ],
+    "explanation": "evictionHard sets thresholds that make the kubelet evict Pods at once. A memory.available threshold that is too high (the default is 100Mi on Linux) makes a node report MemoryPressure and evict Pods early.",
+    "docs": "https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#hard-eviction-thresholds",
+    "tags": ["eviction"]
+  },
+  {
+    "id": "trbl-comp-apiserver-refused",
+    "domain": "troubleshooting",
+    "topic": "components",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "After someone edited the control plane, every kubectl command fails with \"The connection to the server 192.168.1.10:6443 was refused\". What should you do first on the control-plane node?",
+    "data": {
+      "choices": [
+        "Look for the kube-apiserver container with crictl ps -a and check its manifest in /etc/kubernetes/manifests",
+        "Run kubectl rollout restart deployment kube-apiserver -n kube-system",
+        "Restart the kube-proxy DaemonSet",
+        "Delete the CoreDNS Pods so they are recreated"
+      ],
+      "answer": [0]
+    },
+    "hints": ["kubectl itself needs the API server, so anything kubectl-based will fail."],
+    "explanation": "The API server is a static Pod run by the kubelet, not a Deployment. With the API down you inspect it on the node: crictl shows whether its container keeps exiting, and the manifest is where a bad edit usually is.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/#behavior-of-static-pods"
+  },
+  {
+    "id": "trbl-comp-crictl-logs",
+    "domain": "troubleshooting",
+    "topic": "components",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "The API server is down, so kubectl does not work. Show the logs of the exited kube-apiserver container below.",
+    "context": "$ crictl ps -a | grep kube-apiserver\n3f9c2b71d0e4a   6f1a2c9e0b7d   20 seconds ago   Exited   kube-apiserver   7   a1b2c3d4e5f60",
+    "data": {
+      "answers": ["crictl logs 3f9c2b71d0e4a"],
+      "ignoreFlags": ["tail"]
+    },
+    "hints": ["The runtime CLI has a logs subcommand that takes a container ID."],
+    "explanation": "crictl logs reads a container's output straight from the runtime, so it works while the API server is down. A crashing API server usually prints the bad flag or unreadable file in its last lines.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/#get-a-container-s-logs",
+    "tags": ["crictl"]
+  },
+  {
+    "id": "trbl-comp-scheduler-down",
+    "domain": "troubleshooting",
+    "topic": "components",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "Every new Pod in the cluster stays Pending. kubectl describe shows no node assigned and no scheduling events at all. Nodes are Ready and have plenty of free resources. Which component is most likely broken?",
+    "data": {
+      "choices": ["kube-scheduler", "kube-controller-manager", "kube-proxy", "CoreDNS"],
+      "answer": [0]
+    },
+    "hints": ["Something has to pick a node for each Pod."],
+    "explanation": "The scheduler sets a Pod's node. When it is down, Pods are created but never bound and get no FailedScheduling events. Check its static Pod in kube-system and its manifest at /etc/kubernetes/manifests/kube-scheduler.yaml.",
+    "docs": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
+  },
+  {
+    "id": "trbl-comp-controller-manager-down",
+    "domain": "troubleshooting",
+    "topic": "components",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "You scale Deployment web from 2 to 5 replicas. The Deployment's spec shows 5, but no new Pods appear, not even Pending ones. Existing Pods keep running. Which component is most likely down?",
+    "data": {
+      "choices": [
+        "kube-controller-manager",
+        "kube-scheduler",
+        "kubelet on the worker nodes",
+        "etcd"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Pending Pods would mean they were created but not scheduled."],
+    "explanation": "The Deployment and ReplicaSet controllers run inside kube-controller-manager and create the Pod objects. If no Pods are created at all, the controllers are not reconciling; if Pods existed but stayed Pending, you would suspect the scheduler.",
+    "docs": "https://kubernetes.io/docs/concepts/architecture/controller/"
+  },
+  {
+    "id": "trbl-comp-pod-log-dir",
+    "domain": "troubleshooting",
+    "topic": "components",
+    "format": "flashcard",
+    "difficulty": 2,
+    "prompt": "On a Linux node, in which directory does the container runtime write Pod container logs by default (useful when the API server is down)?",
+    "data": {
+      "back": "/var/log/pods"
+    },
+    "explanation": "The kubelet tells the runtime to write logs under /var/log/pods, one directory per Pod. You can read a crashed control-plane container's log there with cat or tail even when kubectl is unusable.",
+    "docs": "https://kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node",
+    "tags": ["paths"]
+  },
+  {
+    "id": "trbl-comp-apiserver-fix-order",
+    "domain": "troubleshooting",
+    "topic": "components",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "kubectl reports \"connection refused\" after an edit to the API server. Put the recovery steps in order.",
+    "data": {
+      "steps": [
+        "SSH to the control-plane node",
+        "Find the exited kube-apiserver container with crictl ps -a",
+        "Read its error with crictl logs <container-id>",
+        "Fix the mistake in /etc/kubernetes/manifests/kube-apiserver.yaml",
+        "Wait for the kubelet to recreate the static Pod, then run kubectl get nodes"
+      ]
+    },
+    "hints": ["You cannot use kubectl until the very end."],
+    "explanation": "With the API server down, you work on the node with crictl. Once the manifest is fixed and saved, the kubelet notices the change and restarts the static Pod by itself, so no kubectl apply is needed.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/",
+    "tags": ["procedure"]
+  },
+  {
+    "id": "trbl-comp-yaml-scheduler-kubeconfig",
+    "domain": "troubleshooting",
+    "topic": "components",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "The kube-scheduler static Pod keeps crashing with \"stat /etc/kubernetes/scheduler.config: no such file or directory\". Fill in the correct kubeconfig path in its manifest.",
+    "data": {
+      "template": "# /etc/kubernetes/manifests/kube-scheduler.yaml (excerpt)\nspec:\n  containers:\n  - name: kube-scheduler\n    command:\n    - kube-scheduler\n    - --kubeconfig={{0}}\n    - --leader-elect=true",
+      "blanks": [
+        {
+          "answers": ["/etc/kubernetes/scheduler.conf"]
+        }
+      ]
+    },
+    "hints": ["kubeadm names each component kubeconfig <component>.conf."],
+    "explanation": "kubeadm writes the scheduler's kubeconfig to /etc/kubernetes/scheduler.conf. A wrong path here makes the scheduler exit at startup, and every new Pod stays Pending.",
+    "docs": "https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/#constants-and-well-known-values-and-paths",
+    "tags": ["paths"]
+  },
+  {
+    "id": "trbl-comp-yaml-apiserver-etcd",
+    "domain": "troubleshooting",
+    "topic": "components",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "The API server logs \"dial tcp 127.0.0.1:2380: connect: connection refused\" while talking to etcd. Fix the etcd client port and the namespace in its static Pod manifest.",
+    "data": {
+      "template": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: kube-apiserver\n  namespace: {{1}}\nspec:\n  containers:\n  - name: kube-apiserver\n    command:\n    - kube-apiserver\n    - --etcd-servers=https://127.0.0.1:{{0}}",
+      "blanks": [
+        {
+          "answers": ["2379"]
+        },
+        {
+          "answers": ["kube-system"]
+        }
+      ]
+    },
+    "hints": ["2380 is etcd's peer port; clients use the port just below it."],
+    "explanation": "etcd serves clients on 2379 and talks to its peers on 2380. Pointing --etcd-servers at the peer port is a classic break; kubeadm's control-plane static Pods all live in kube-system.",
+    "docs": "https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/#api-server",
+    "tags": ["ports"]
+  },
+  {
+    "id": "trbl-comp-mirror-pod-delete",
+    "domain": "troubleshooting",
+    "topic": "components",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "You run kubectl delete pod kube-scheduler-controlplane -n kube-system. What happens?",
+    "data": {
+      "choices": [
+        "The kubelet keeps running the static Pod, and the Pod object reappears in the API",
+        "The scheduler is removed until you run kubeadm init again",
+        "The Pod is deleted and the kube-scheduler Deployment creates a new one",
+        "The command fails because kube-system Pods are protected"
+      ],
+      "answer": [0]
+    },
+    "hints": ["What you see through the API is only a mirror."],
+    "explanation": "Static Pods are owned by the kubelet; the API object is a read-only mirror Pod. Deleting the mirror does not stop the static Pod. To really stop it, move its manifest out of /etc/kubernetes/manifests.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/#behavior-of-static-pods"
+  },
+  {
+    "id": "trbl-comp-kube-system-pods",
+    "domain": "troubleshooting",
+    "topic": "components",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Check the state of the control-plane and add-on Pods (API server, scheduler, CoreDNS, kube-proxy, …) on a kubeadm cluster.",
+    "data": {
+      "answers": ["kubectl get pods -n kube-system"],
+      "ignoreFlags": ["output"]
+    },
+    "hints": ["They all live in one system namespace."],
+    "explanation": "kubeadm runs the control plane as static Pods and the add-ons as Deployments or DaemonSets, all in kube-system. A Pod there in CrashLoopBackOff or Pending is the quickest pointer to a broken component.",
+    "docs": "https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/#constants-and-well-known-values-and-paths",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-comp-yaml-crictl-endpoint",
+    "domain": "troubleshooting",
+    "topic": "components",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "crictl on a containerd node is slow and warns that no runtime endpoint is set. Fill in /etc/crictl.yaml.",
+    "data": {
+      "template": "# /etc/crictl.yaml\n{{0}}: unix:///var/run/containerd/containerd.sock\nimage-endpoint: unix:///var/run/containerd/containerd.sock\ntimeout: 10",
+      "blanks": [
+        {
+          "answers": ["runtime-endpoint"]
+        }
+      ]
+    },
+    "hints": ["It mirrors the key on the next line."],
+    "explanation": "runtime-endpoint and image-endpoint tell crictl which CRI socket to use. Without them crictl tries a list of known sockets, which is slower; the --runtime-endpoint flag sets the same thing for one command.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/#general-usage",
+    "tags": ["crictl"]
+  },
+  {
+    "id": "trbl-comp-mirror-pod-name",
+    "domain": "troubleshooting",
+    "topic": "components",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "A static Pod defined as kube-apiserver runs on the node named controlplane. What is the name of its Pod in kubectl get pods -n kube-system?",
+    "data": {
+      "back": "kube-apiserver-controlplane (the node name is appended)"
+    },
+    "explanation": "The kubelet appends the node's hostname to the mirror Pod name, with a dash. That suffix tells you which node runs the static Pod, and you need the full name for kubectl logs or describe.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
+  },
+  {
+    "id": "trbl-comp-who-runs-static-pods",
+    "domain": "troubleshooting",
+    "topic": "components",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "The API server is down. Which component will still start it again from its manifest once the manifest is fixed?",
+    "data": {
+      "choices": [
+        "The kubelet on the control-plane node",
+        "kube-controller-manager",
+        "kube-scheduler",
+        "kubeadm"
+      ],
+      "answer": [0]
+    },
+    "hints": ["It must work without the API server."],
+    "explanation": "The kubelet watches the static Pod directory and runs whatever manifests it finds, with no help from the API server. That is why the control plane can bootstrap itself, and why a fixed manifest is enough to recover.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
+  },
+  {
+    "id": "trbl-pod-imagepullbackoff",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "Pod web shows STATUS ImagePullBackOff. Its events say: Failed to pull image \"nginx:1.277\": ... not found. What is the fix?",
+    "data": {
+      "choices": [
+        "Correct the image tag (for example with kubectl set image) to one that exists",
+        "Increase the Pod's memory limit",
+        "Add a toleration for the node's taints",
+        "Restart the kubelet on the node"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Read the event: what was not found?"],
+    "explanation": "ImagePullBackOff means the kubelet could not pull the image and is waiting longer between retries. Here the tag does not exist, so only a correct image reference helps; the Pod was already scheduled, so taints are not the issue.",
+    "docs": "https://kubernetes.io/docs/concepts/containers/images/#imagepullbackoff"
+  },
+  {
+    "id": "trbl-pod-crashloopbackoff",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "What does the status CrashLoopBackOff mean?",
+    "data": {
+      "back": "The container keeps exiting, and the kubelet waits longer before each restart (10s, 20s, 40s … up to 5 minutes)."
+    },
+    "explanation": "CrashLoopBackOff is not the cause, only the back-off between restarts. Find the cause with kubectl logs --previous and the Last State / exit code in kubectl describe pod.",
+    "docs": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#container-restarts"
+  },
+  {
+    "id": "trbl-pod-oomkilled",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "For Pod report, kubectl describe pod shows: Last State: Terminated, Reason: OOMKilled, Exit Code: 137. What happened?",
+    "data": {
+      "choices": [
+        "The container used more memory than its memory limit and was killed",
+        "The node ran out of disk space",
+        "A liveness probe failed",
+        "The image could not be pulled"
+      ],
+      "answer": [0]
+    },
+    "hints": ["OOM stands for out of memory."],
+    "explanation": "When a container goes over its memory limit, the kernel kills it and Kubernetes reports OOMKilled with exit code 137. Raise the limit or fix the app's memory use.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/#exceed-a-container-s-memory-limit"
+  },
+  {
+    "id": "trbl-pod-exit-code-1",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "A Pod in CrashLoopBackOff shows Last State: Terminated, Reason: Error, Exit Code: 1. What is the most useful next step?",
+    "data": {
+      "choices": [
+        "Read the crashed container's output with kubectl logs --previous",
+        "Raise the container's memory limit",
+        "Drain the node the Pod runs on",
+        "Check the Service's endpoints"
+      ],
+      "answer": [0]
+    },
+    "hints": ["The process ended itself; it was not killed by a signal."],
+    "explanation": "Exit code 1 means the application itself exited with an error, for example a bad argument or missing config. Its own output from the last run usually says why; memory limits matter for 137/OOMKilled, not here.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/#my-pod-is-crashing-or-otherwise-unhealthy"
+  },
+  {
+    "id": "trbl-pod-missing-secret",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "Pod api never starts (STATUS CreateContainerConfigError). kubectl describe shows the event: Error: secret \"db-creds\" not found. Which fixes work? Select all that apply.",
+    "data": {
+      "choices": [
+        "Create the Secret db-creds in the Pod's namespace",
+        "Mark the Secret reference as optional: true if the app can run without it",
+        "Add more CPU to the node",
+        "Create the Secret db-creds in the default namespace only"
+      ],
+      "answer": [0, 1]
+    },
+    "hints": ["Secrets are namespaced."],
+    "explanation": "The kubelet cannot build the container's environment or volumes until the referenced Secret exists, and it keeps retrying. Creating it in the Pod's own namespace fixes it; an optional reference lets the Pod start without it.",
+    "docs": "https://kubernetes.io/docs/concepts/configuration/secret/#using-a-secret"
+  },
+  {
+    "id": "trbl-pod-describe",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Pod checkout in namespace shop is stuck. Show its details, container states and recent events.",
+    "data": {
+      "answers": ["kubectl describe pod checkout -n shop"]
+    },
+    "hints": ["This command prints an Events section at the bottom."],
+    "explanation": "kubectl describe pod shows each container's state, last state, exit code and restart count, plus events such as FailedScheduling, image pull errors or probe failures. It is the first stop for almost every Pod problem.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/#debugging-pods",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-pod-events-sorted",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "List all events in namespace shop, oldest first and newest last, sorted by when they were created.",
+    "data": {
+      "answers": ["kubectl get events -n shop --sort-by=.metadata.creationTimestamp"]
+    },
+    "hints": ["Use --sort-by with a JSONPath to a metadata timestamp."],
+    "explanation": "kubectl get events is not sorted in time order by default. --sort-by=.metadata.creationTimestamp puts the latest events at the bottom, right above your prompt.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/quick-reference/#viewing-and-finding-resources",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-pod-events-for",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "Show only the events about Pod web in namespace shop, using the kubectl events command.",
+    "data": {
+      "answers": ["kubectl events --for pod/web -n shop"]
+    },
+    "hints": ["kubectl events has a flag that takes TYPE/NAME."],
+    "explanation": "kubectl events --for TYPE/NAME filters events down to one object. The older way is kubectl get events --field-selector involvedObject.name=web, which also works.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_events/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-pod-field-selector-not-running",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "List the Pods in all namespaces whose phase is not Running, using a field selector.",
+    "data": {
+      "answers": ["kubectl get pods -A --field-selector status.phase!=Running"],
+      "ignoreFlags": ["output"]
+    },
+    "hints": ["Field selectors support = , == and !=."],
+    "explanation": "status.phase is one of the Pod fields the API server can filter on. This lists Pending, Failed, Succeeded and Unknown Pods across the cluster in one go.",
+    "docs": "https://kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/#supported-operators",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-pod-pending-node-selector",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "A Pod is Pending with: \"0/3 nodes are available: 1 node(s) had untolerated taint {node-role.kubernetes.io/control-plane: }, 2 node(s) didn't match Pod's node affinity/selector.\" The two workers are Ready and nearly idle. What is the most likely fix?",
+    "data": {
+      "choices": [
+        "Fix the Pod's nodeSelector/affinity or add the missing label to a worker node",
+        "Remove the control-plane taint",
+        "Give the Pod more CPU",
+        "Restart the kube-scheduler"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Read each part of the message: which nodes are rejected and why?"],
+    "explanation": "The control-plane node is excluded by its taint, which is normal. The workers are excluded because their labels do not match the Pod's nodeSelector or affinity, so the label or the selector is wrong.",
+    "docs": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#nodeselector"
+  },
+  {
+    "id": "trbl-pod-yaml-image-pull-secret",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "Pod api fails with ErrImagePull: \"pull access denied ... authorization failed\". A docker-registry Secret named regcred exists in the namespace. Fill in the field that makes the Pod use it.",
+    "data": {
+      "template": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: api\nspec:\n  containers:\n  - name: api\n    image: registry.example.com/team/api:2.1\n  {{0}}:\n  - name: regcred",
+      "blanks": [
+        {
+          "answers": ["imagePullSecrets"]
+        }
+      ]
+    },
+    "hints": ["It is a Pod-level list, next to containers."],
+    "explanation": "spec.imagePullSecrets lists Secrets of type kubernetes.io/dockerconfigjson that the kubelet uses to log in to the registry. Without it, a private image fails to pull with an authorization error.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/#create-a-pod-that-uses-your-secret"
+  },
+  {
+    "id": "trbl-pod-yaml-termination-message",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "A crashing container writes nothing to /dev/termination-log, so describe shows no message. Make Kubernetes use the end of its log output as the termination message instead.",
+    "data": {
+      "template": "spec:\n  containers:\n  - name: worker\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"exit 3\"]\n    {{0}}: {{1}}",
+      "blanks": [
+        {
+          "answers": ["terminationMessagePolicy"]
+        },
+        {
+          "answers": ["FallbackToLogsOnError"]
+        }
+      ]
+    },
+    "hints": ["The field name ends in Policy.", "The value falls back to logs on error."],
+    "explanation": "With terminationMessagePolicy: FallbackToLogsOnError, a container that fails without writing its termination file gets the tail of its logs as the message. You then see the reason in kubectl describe pod without hunting for logs.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-application/determine-reason-pod-failure/#customizing-the-termination-message"
+  },
+  {
+    "id": "trbl-pod-yaml-memory-limit",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "yaml",
+    "difficulty": 1,
+    "prompt": "Container app is OOMKilled at 128Mi. Raise its memory limit to 512Mi by filling in the keys.",
+    "data": {
+      "template": "spec:\n  containers:\n  - name: app\n    image: example/app:1.0\n    resources:\n      requests:\n        memory: 256Mi\n      {{0}}:\n        {{1}}: 512Mi",
+      "blanks": [
+        {
+          "answers": ["limits"]
+        },
+        {
+          "answers": ["memory"]
+        }
+      ]
+    },
+    "hints": ["Requests guide scheduling; the other block caps usage."],
+    "explanation": "resources.limits.memory is the cap that triggers the OOM kill. Raising it (when the app really needs the memory) stops the OOMKilled restarts; requests only affect where the Pod is scheduled.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/#specify-a-memory-request-and-a-memory-limit"
+  },
+  {
+    "id": "trbl-pod-init-stuck",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "kubectl get pods shows Pod web with STATUS Init:0/1 for many minutes. What does that mean, and where do you look next?",
+    "data": {
+      "choices": [
+        "Its init container has not completed yet; check that init container's logs with kubectl logs web -c <init-container>",
+        "The Pod is waiting to be scheduled; check node resources",
+        "The image is still being pulled for the main container; wait",
+        "One of two replicas is ready; check the Deployment"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Init:X/Y counts init containers, not replicas."],
+    "explanation": "Init:0/1 means zero of one init containers have finished, and app containers only start after all of them succeed. Init containers often wait on a Service or DNS name; their logs and describe output show what they are stuck on.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-init-containers/#understanding-pod-status"
+  },
+  {
+    "id": "trbl-logs-container",
+    "domain": "troubleshooting",
+    "topic": "logs",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Pod web has two containers, app and log-agent. Show the logs of the log-agent container.",
+    "data": {
+      "answers": ["kubectl logs web -c log-agent"]
+    },
+    "hints": ["With several containers, kubectl needs to know which one."],
+    "explanation": "For a multi-container Pod, -c (--container) picks the container. Without it, kubectl uses the default container, which may not be the one you need.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-logs-tail",
+    "domain": "troubleshooting",
+    "topic": "logs",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Show only the last 50 lines of the logs of Pod api.",
+    "data": {
+      "answers": ["kubectl logs api --tail=50"]
+    },
+    "hints": ["The flag has the same name as the Unix command for the end of a file."],
+    "explanation": "--tail=N limits output to the most recent N lines, which keeps a long-running Pod's log readable. Combine it with -f to follow from that point.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-logs-since",
+    "domain": "troubleshooting",
+    "topic": "logs",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Show only the log lines that Pod api wrote in the last 2 hours.",
+    "data": {
+      "answers": ["kubectl logs api --since=2h"]
+    },
+    "hints": ["Relative durations look like 5s, 10m or 3h."],
+    "explanation": "--since takes a relative duration; --since-time takes an absolute RFC3339 timestamp. Only one of them may be used at a time.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-logs-selector",
+    "domain": "troubleshooting",
+    "topic": "logs",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Show the logs of all Pods with the label app=web in the current namespace, in one command.",
+    "data": {
+      "answers": ["kubectl logs -l app=web"],
+      "ignoreFlags": ["prefix", "tail", "all-containers"]
+    },
+    "hints": ["kubectl logs accepts a label selector instead of a Pod name."],
+    "explanation": "-l (--selector) fetches logs from every matching Pod. --prefix adds the Pod and container name to each line, which helps tell replicas apart.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-logs-selector-tail-default",
+    "domain": "troubleshooting",
+    "topic": "logs",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "kubectl logs api-7d9f-x2k shows thousands of lines, but kubectl logs -l app=api shows only a few lines per Pod. Why?",
+    "data": {
+      "choices": [
+        "With a selector, --tail defaults to 10 lines per container; add --tail=-1 for everything",
+        "The other Pods have rotated their logs",
+        "kubectl logs -l only reads the first Pod it finds",
+        "Selector queries return only stderr"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Look at the default value of --tail."],
+    "explanation": "--tail defaults to -1 (all lines) for a single Pod, but to 10 when a selector is given. Pass --tail=-1 (or a bigger number) to see the full logs of every matching Pod.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/"
+  },
+  {
+    "id": "trbl-logs-all-containers",
+    "domain": "troubleshooting",
+    "topic": "logs",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Pod web has three containers. Print the logs of all of them in one command.",
+    "data": {
+      "answers": ["kubectl logs web --all-containers"],
+      "ignoreFlags": ["prefix"]
+    },
+    "hints": ["The flag name says exactly what you want."],
+    "explanation": "--all-containers prints every container's logs instead of only the default one. Add --prefix to label each line with its container.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-logs-deployment",
+    "domain": "troubleshooting",
+    "topic": "logs",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Without looking up Pod names, show the logs of a Pod of Deployment api in namespace prod.",
+    "data": {
+      "answers": ["kubectl logs deployment/api -n prod"]
+    },
+    "hints": ["kubectl logs accepts TYPE/NAME as well as a Pod name."],
+    "explanation": "kubectl logs deploy/NAME picks one Pod of the Deployment and shows its logs. To see every Pod's logs use --all-pods, or a label selector.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-logs-to-file",
+    "domain": "troubleshooting",
+    "topic": "logs",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Save the current logs of Pod api in namespace prod to the file /opt/out/api.log.",
+    "data": {
+      "answers": ["kubectl logs api -n prod > /opt/out/api.log"]
+    },
+    "hints": ["Use shell redirection."],
+    "explanation": "Exam tasks often ask for output in a file; redirecting with > writes exactly what kubectl prints. Check the file afterwards with cat, since a typo in the Pod name writes an empty file.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+    "tags": ["commands", "exam"]
+  },
+  {
+    "id": "trbl-logs-static-pod",
+    "domain": "troubleshooting",
+    "topic": "logs",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "The API server is up. Show the logs of the etcd static Pod running on the node controlplane.",
+    "data": {
+      "answers": ["kubectl logs etcd-controlplane -n kube-system"]
+    },
+    "hints": [
+      "Static Pods get the node name appended.",
+      "Control-plane Pods live in a system namespace."
+    ],
+    "explanation": "The mirror Pod etcd-controlplane in kube-system lets you read the static Pod's logs through the API. If the API server is down, use crictl logs on the node instead.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/#behavior-of-static-pods",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-logs-streams",
+    "domain": "troubleshooting",
+    "topic": "logs",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "Which output streams of a container does kubectl logs show?",
+    "data": {
+      "back": "Its standard output (stdout) and standard error (stderr)."
+    },
+    "explanation": "The runtime captures stdout and stderr into the container log that kubectl logs reads. An app that only writes to a file inside the container shows nothing there, which is why sidecars stream such files to stdout.",
+    "docs": "https://kubernetes.io/docs/concepts/cluster-administration/logging/#basic-logging-in-kubernetes"
+  },
+  {
+    "id": "trbl-logs-rotation",
+    "domain": "troubleshooting",
+    "topic": "logs",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "A Pod has written about 40 MiB of logs, but kubectl logs returns only about 10 MiB. Why, with default kubelet settings?",
+    "data": {
+      "choices": [
+        "The kubelet rotates container logs at containerLogMaxSize (10Mi by default), and kubectl logs reads only the latest file",
+        "kubectl logs truncates output to 10 MiB unless --limit-bytes is set",
+        "The API server drops log lines older than one hour",
+        "The container runtime only keeps stderr"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Think about how the log files on the node are rotated."],
+    "explanation": "The kubelet rotates each container log at containerLogMaxSize (10Mi) and keeps containerLogMaxFiles (5). kubectl logs returns only the current file, so older lines must be read from /var/log/pods on the node.",
+    "docs": "https://kubernetes.io/docs/concepts/cluster-administration/logging/#log-rotation"
+  },
+  {
+    "id": "trbl-mon-top-nodes",
+    "domain": "troubleshooting",
+    "topic": "monitoring",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Show the current CPU and memory usage of every node.",
+    "data": {
+      "answers": ["kubectl top nodes"]
+    },
+    "hints": ["kubectl has a top command, like the Linux tool."],
+    "explanation": "kubectl top node reads live usage from the Metrics API and shows it next to the percentage of allocatable capacity. It needs metrics-server running in the cluster.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_top/kubectl_top_node/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-mon-metrics-api-missing",
+    "domain": "troubleshooting",
+    "topic": "monitoring",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "kubectl top pods fails with \"error: Metrics API not available\". What is the cause?",
+    "data": {
+      "choices": [
+        "metrics-server is not installed or not running, so nothing serves the Metrics API",
+        "The kubelet's cAdvisor is disabled on every node",
+        "kubectl top needs the --all-namespaces flag",
+        "The Pods have no resource requests"
+      ],
+      "answer": [0]
+    },
+    "hints": ["kubectl top does not collect metrics itself."],
+    "explanation": "kubectl top queries the metrics.k8s.io API, which metrics-server provides as a cluster add-on. Check that its Pod in kube-system is running and Ready.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/#metrics-server"
+  },
+  {
+    "id": "trbl-mon-top-sort-cpu",
+    "domain": "troubleshooting",
+    "topic": "monitoring",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "List the Pods in all namespaces with their resource usage, highest CPU usage first.",
+    "data": {
+      "answers": ["kubectl top pods -A --sort-by=cpu"]
+    },
+    "hints": ["kubectl top pod accepts --sort-by with cpu or memory."],
+    "explanation": "--sort-by=cpu (or memory) orders kubectl top output from highest to lowest, so the heaviest Pod is on the first line. -A covers all namespaces.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_top/kubectl_top_pod/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-mon-top-containers",
+    "domain": "troubleshooting",
+    "topic": "monitoring",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Pod web in namespace shop has three containers. Show the CPU and memory usage of each container separately.",
+    "data": {
+      "answers": ["kubectl top pod web -n shop --containers"]
+    },
+    "hints": ["kubectl top pod has a flag to break usage down."],
+    "explanation": "--containers splits the Pod's usage per container, which shows whether the app or a sidecar is the one eating memory.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_top/kubectl_top_pod/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-mon-top-label",
+    "domain": "troubleshooting",
+    "topic": "monitoring",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Show the resource usage of only the Pods labeled app=api in the current namespace.",
+    "data": {
+      "answers": ["kubectl top pods -l app=api"]
+    },
+    "hints": ["kubectl top pod takes the same label selector flag as kubectl get."],
+    "explanation": "kubectl top pod supports -l/--selector, so you can narrow usage to one application before sorting or comparing replicas.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_top/kubectl_top_pod/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-mon-metrics-api-group",
+    "domain": "troubleshooting",
+    "topic": "monitoring",
+    "format": "flashcard",
+    "difficulty": 3,
+    "prompt": "Which API group does metrics-server serve, the one kubectl top reads from?",
+    "data": {
+      "back": "metrics.k8s.io"
+    },
+    "explanation": "metrics-server registers the Metrics API (metrics.k8s.io) through the API aggregation layer. You can query it directly with kubectl get --raw /apis/metrics.k8s.io/... to check it works.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/#metrics-api"
+  },
+  {
+    "id": "trbl-mon-usage-vs-requests",
+    "domain": "troubleshooting",
+    "topic": "monitoring",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "A Pod is Pending with \"Insufficient cpu\", yet kubectl top nodes shows every node at about 20% CPU. How can both be true?",
+    "data": {
+      "choices": [
+        "The scheduler counts CPU requests of the Pods on each node, not their actual usage",
+        "kubectl top shows usage averaged over a day",
+        "metrics-server is reporting wrong numbers",
+        "The Pending Pod has no CPU request"
+      ],
+      "answer": [0]
+    },
+    "hints": [
+      "Compare kubectl top with the \"Allocated resources\" section of kubectl describe node."
+    ],
+    "explanation": "Scheduling is based on the sum of requests versus allocatable capacity. Nodes can be fully requested while mostly idle; describe node's Allocated resources shows the requested total.",
+    "docs": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#how-pods-with-resource-requests-are-scheduled"
+  },
+  {
+    "id": "trbl-svc-no-endpoints",
+    "domain": "troubleshooting",
+    "topic": "services-networking",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "Service web exists and its Pods are Running and Ready, but the Service's EndpointSlice lists no endpoints. What is the most likely cause?",
+    "data": {
+      "choices": [
+        "The Service's selector does not match the Pods' labels",
+        "The Service type should be NodePort",
+        "kube-proxy is not running",
+        "CoreDNS is down"
+      ],
+      "answer": [0]
+    },
+    "hints": ["Endpoints come from matching the selector against Pod labels."],
+    "explanation": "The EndpointSlice controller adds Ready Pods whose labels match spec.selector. A typo such as app=web versus app=web-app leaves the Service with no endpoints; compare the selector with kubectl get pods --show-labels.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices"
+  },
+  {
+    "id": "trbl-svc-describe",
+    "domain": "troubleshooting",
+    "topic": "services-networking",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Show Service web in namespace shop with its selector, ports, target ports and endpoints in one view.",
+    "data": {
+      "answers": ["kubectl describe service web -n shop"]
+    },
+    "explanation": "kubectl describe service lists the Selector, Port, TargetPort and Endpoints together, so a selector that matches nothing or a wrong targetPort stands out at once.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+  },
+  {
+    "id": "trbl-svc-wrong-target-port",
+    "domain": "troubleshooting",
+    "topic": "services-networking",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "Service api (port 80) has endpoints 10.244.1.5:80 and 10.244.2.7:80. The app containers listen on 8080. Requests to the Service get \"connection refused\". What should you fix?",
+    "data": {
+      "choices": [
+        "Set the Service's targetPort to 8080",
+        "Set the Service's port to 8080",
+        "Change the Service type to NodePort",
+        "Add the label app=api to the Pods"
+      ],
+      "answer": [0]
+    },
+    "hints": ["The endpoints show which port traffic is sent to on the Pods."],
+    "explanation": "targetPort is the Pod port that traffic is forwarded to; here it is 80 but nothing listens there. The selector is fine, since endpoints exist; port is only what clients use to reach the Service.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/#is-the-service-defined-correctly"
+  },
+  {
+    "id": "trbl-svc-yaml-fix-selector",
+    "domain": "troubleshooting",
+    "topic": "services-networking",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "The Pods behind this Service are labeled tier=backend and listen on port 8080. The Service has no endpoints. Fill in the selector key and the targetPort.",
+    "data": {
+      "template": "apiVersion: v1\nkind: Service\nmetadata:\n  name: backend\nspec:\n  selector:\n    {{0}}: backend\n  ports:\n  - port: 80\n    targetPort: {{1}}",
+      "blanks": [
+        {
+          "answers": ["tier"]
+        },
+        {
+          "answers": ["8080"]
+        }
+      ]
+    },
+    "hints": ["The selector must use the same key as the Pod label."],
+    "explanation": "spec.selector must match the Pod labels key and value exactly, and targetPort must be the port the container listens on. Get both from kubectl get pods --show-labels and the Pod's containerPort.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/#is-the-service-defined-correctly"
+  },
+  {
+    "id": "trbl-svc-yaml-named-port",
+    "domain": "troubleshooting",
+    "topic": "services-networking",
+    "format": "yaml",
+    "difficulty": 3,
+    "prompt": "The Service uses a named targetPort but its traffic goes nowhere. Fill in the container port name so it matches the Service.",
+    "data": {
+      "template": "# Pod (excerpt)\n  containers:\n  - name: web\n    image: nginx:1.27\n    ports:\n    - {{0}}: http-web\n      containerPort: 80\n---\n# Service (excerpt)\n  ports:\n  - port: 80\n    targetPort: http-web",
+      "blanks": [
+        {
+          "answers": ["name"]
+        }
+      ]
+    },
+    "hints": ["A named targetPort is looked up among the container's ports."],
+    "explanation": "A string targetPort refers to a container port by its name, so the container must declare ports[].name with the same value. Named ports let you change the number in the Pod without touching the Service.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/service/#field-spec-ports"
+  },
+  {
+    "id": "trbl-svc-exec-curl",
+    "domain": "troubleshooting",
+    "topic": "services-networking",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "From the running Pod client, send an HTTP request to the Service web in namespace shop (port 80) to check that it answers. Use curl or wget inside the Pod.",
+    "data": {
+      "answers": [
+        "kubectl exec client -- curl http://web.shop",
+        "kubectl exec client -- curl -s http://web.shop",
+        "kubectl exec client -- curl web.shop",
+        "kubectl exec client -- wget -qO- http://web.shop",
+        "kubectl exec client -- wget -O- http://web.shop",
+        "kubectl exec client -- wget -qO- web.shop"
+      ],
+      "ignoreFlags": ["stdin", "tty"]
+    },
+    "hints": ["kubectl exec POD -- COMMAND runs a command inside the Pod."],
+    "explanation": "Testing from inside a Pod uses the same DNS and Service routing as your applications. If the name fails but the ClusterIP works, suspect DNS; if both fail but the Pod IP works, suspect the Service or kube-proxy.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+  },
+  {
+    "id": "trbl-svc-exec-nslookup",
+    "domain": "troubleshooting",
+    "topic": "services-networking",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "From the running Pod dnsutils, check that cluster DNS works by looking up kubernetes.default.",
+    "data": {
+      "answers": ["kubectl exec dnsutils -- nslookup kubernetes.default"],
+      "ignoreFlags": ["stdin", "tty"]
+    },
+    "hints": ["Run a command inside an existing Pod; separate it with --."],
+    "explanation": "The kubernetes Service in the default namespace always exists, so if it does not resolve, cluster DNS itself is broken. If it resolves but your Service does not, look at that Service or its namespace.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#create-a-simple-pod-to-use-as-a-test-environment",
+    "tags": ["commands", "dns"]
+  },
+  {
+    "id": "trbl-svc-coredns-pods",
+    "domain": "troubleshooting",
+    "topic": "services-networking",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "DNS lookups fail in every Pod. List the CoreDNS Pods by their label in namespace kube-system.",
+    "data": {
+      "answers": ["kubectl get pods -n kube-system -l k8s-app=kube-dns"],
+      "ignoreFlags": ["output"]
+    },
+    "hints": ["For backward compatibility, the label still uses the old DNS add-on's name."],
+    "explanation": "CoreDNS Pods carry the label k8s-app=kube-dns, kept from the original kube-dns add-on. If none are Running, no Pod can resolve Service names.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#check-if-the-dns-pod-is-running",
+    "tags": ["commands", "dns"]
+  },
+  {
+    "id": "trbl-svc-resolv-conf",
+    "domain": "troubleshooting",
+    "topic": "services-networking",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "You check /etc/resolv.conf inside a Pod in namespace shop on a cluster with domain cluster.local. Which lines would you expect to see? Select all that apply.",
+    "data": {
+      "choices": [
+        "nameserver <ClusterIP of the kube-dns Service>",
+        "search shop.svc.cluster.local svc.cluster.local cluster.local",
+        "options ndots:5",
+        "nameserver 127.0.0.53",
+        "search default.cluster.local"
+      ],
+      "answer": [0, 1, 2]
+    },
+    "hints": ["The search list starts with the Pod's own namespace."],
+    "explanation": "The kubelet points Pods at the cluster DNS Service and adds search domains for the Pod's namespace, svc and the cluster domain, with ndots:5. A wrong nameserver or search line explains why short Service names fail to resolve.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-work-by-dns-name"
+  },
+  {
+    "id": "trbl-svc-kube-proxy-down",
+    "domain": "troubleshooting",
+    "topic": "services-networking",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "Service web has endpoints, and curl to a backend Pod's IP and targetPort works from another Pod. curl to the Service's ClusterIP times out from every Pod on every node. Which component do you check next?",
+    "data": {
+      "choices": [
+        "kube-proxy, which runs as a DaemonSet in kube-system",
+        "CoreDNS, which runs as a Deployment in kube-system",
+        "kube-scheduler, which runs as a static Pod",
+        "The EndpointSlice controller in kube-controller-manager"
+      ],
+      "answer": [0]
+    },
+    "explanation": "The Pods work and the Service has endpoints, so the failing layer is the virtual IP, which kube-proxy implements with node rules. Check that the kube-proxy Pods are running and read their logs; DNS isn't involved because the ClusterIP was used directly.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+  },
+  {
+    "id": "trbl-svc-port-forward",
+    "domain": "troubleshooting",
+    "topic": "services-networking",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Forward local port 8080 to port 80 of Service web in namespace shop, to test it from your machine.",
+    "data": {
+      "answers": ["kubectl port-forward svc/web 8080:80 -n shop"],
+      "ignoreFlags": ["address"]
+    },
+    "hints": ["The port pair is LOCAL:REMOTE."],
+    "explanation": "kubectl port-forward tunnels a local port to a Pod selected through the Service, bypassing kube-proxy and NodePorts. If this works but in-cluster access fails, suspect the Service routing or NetworkPolicy rather than the app.",
+    "docs": "https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/#forward-a-local-port-to-a-port-on-the-pod",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-svc-debug-order",
+    "domain": "troubleshooting",
+    "topic": "services-networking",
+    "format": "order",
+    "difficulty": 3,
+    "prompt": "A Service does not respond. Put these checks in the order the Kubernetes guide to debugging Services follows.",
+    "data": {
+      "steps": [
+        "Does the Service exist?",
+        "Does the Service resolve by DNS name?",
+        "Does the Service work by its ClusterIP?",
+        "Is the Service's port and targetPort defined correctly?",
+        "Does the Service have EndpointSlices?",
+        "Do the Pods answer when reached directly?",
+        "Is kube-proxy running and programming rules?"
+      ]
+    },
+    "hints": ["Start from the client side and move toward the node's plumbing."],
+    "explanation": "The checks move from the object, to name resolution, to the Service IP, to the selected Pods, and finally to kube-proxy. Each step rules out one layer, so you do not dig into iptables for a typo in a selector.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/",
+    "tags": ["procedure"]
+  },
+  {
+    "id": "trbl-svc-netpol-default-deny",
+    "domain": "troubleshooting",
+    "topic": "services-networking",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "In namespace shop, the Service has endpoints, the Pods answer to kubectl port-forward, but requests from other Pods time out. kubectl get networkpolicy -n shop shows one policy with podSelector: {} and policyTypes: [Ingress] and no ingress rules. What is happening?",
+    "data": {
+      "choices": [
+        "The policy denies all ingress to every Pod in shop; add a policy that allows the needed traffic",
+        "The policy has no effect because it has no rules",
+        "The policy only blocks egress",
+        "The policy only affects Pods without labels"
+      ],
+      "answer": [0]
+    },
+    "hints": ["An empty podSelector selects all Pods in the namespace."],
+    "explanation": "A policy that selects every Pod and lists Ingress with no rules is a default deny for incoming traffic from other Pods. kubectl port-forward still worked because it reaches the Pod through the kubelet and the container runtime, not as Pod-to-Pod traffic, so it can't prove that the network path is open.",
+    "docs": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#default-deny-all-ingress-traffic"
+  },
+  {
+    "id": "trbl-kctl-current-context",
+    "domain": "troubleshooting",
+    "topic": "kubectl-skills",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "Before answering a task, print only the name of the context kubectl is currently using.",
+    "data": {
+      "answers": ["kubectl config current-context"]
+    },
+    "explanation": "current-context prints just the active context's name. Checking it before each task catches the classic mistake of solving the task on the wrong cluster; kubectl config use-context NAME switches.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_current-context/"
+  },
+  {
+    "id": "trbl-kctl-get-contexts",
+    "domain": "troubleshooting",
+    "topic": "kubectl-skills",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "Which command lists all contexts in your kubeconfig and marks the current one with *?",
+    "data": {
+      "back": "kubectl config get-contexts"
+    },
+    "explanation": "get-contexts shows each context with its cluster, user and namespace, with * on the active one. kubectl config current-context prints only the active name.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_get-contexts/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-kctl-jsonpath-internal-ip",
+    "domain": "troubleshooting",
+    "topic": "kubectl-skills",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "Print the InternalIP address of every node, using -o jsonpath with a filter on the address type.",
+    "data": {
+      "answers": [
+        "kubectl get nodes -o jsonpath='{.items[*].status.addresses[?(@.type==\"InternalIP\")].address}'",
+        "kubectl get nodes -o jsonpath=\"{.items[*].status.addresses[?(@.type=='InternalIP')].address}\""
+      ]
+    },
+    "hints": [
+      "Addresses are a list under .status.addresses.",
+      "Filter with [?(@.type==\"InternalIP\")]."
+    ],
+    "explanation": "JSONPath filters like [?(@.type==\"InternalIP\")] pick list entries by a field value. The same pattern selects conditions by type, for example a node's Ready status.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/quick-reference/#viewing-and-finding-resources",
+    "tags": ["jsonpath"]
+  },
+  {
+    "id": "trbl-kctl-jsonpath-range",
+    "domain": "troubleshooting",
+    "topic": "kubectl-skills",
+    "format": "mcq",
+    "difficulty": 3,
+    "prompt": "Which -o jsonpath template prints each Pod's name and its node, one Pod per line?",
+    "data": {
+      "choices": [
+        "'{range .items[*]}{.metadata.name}{\"\\t\"}{.spec.nodeName}{\"\\n\"}{end}'",
+        "'{.items[*].metadata.name}{\"\\t\"}{.items[*].spec.nodeName}'",
+        "'{.items[*].metadata.name} {.items[*].spec.nodeName}{\"\\n\"}'",
+        "'{range .items}{.name}{\"\\n\"}{.nodeName}{end}'"
+      ],
+      "answer": [0]
+    },
+    "hints": ["To get one line per item you have to iterate."],
+    "explanation": "range … end repeats the template for each item, so the name, a tab, the node and a newline are printed per Pod. Without range, .items[*] prints all names on one line followed by all nodes.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/jsonpath/",
+    "tags": ["jsonpath"]
+  },
+  {
+    "id": "trbl-kctl-custom-columns",
+    "domain": "troubleshooting",
+    "topic": "kubectl-skills",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "List the Pods in the current namespace as a table with two columns: NAME (the Pod name) and IMAGE (the images of its containers). Use custom columns.",
+    "data": {
+      "answers": [
+        "kubectl get pods -o custom-columns=NAME:.metadata.name,IMAGE:.spec.containers[*].image",
+        "kubectl get pods -o custom-columns=NAME:metadata.name,IMAGE:spec.containers[*].image"
+      ]
+    },
+    "hints": [
+      "The format is HEADER:JSONPATH, comma-separated.",
+      "Containers are a list, so use [*]."
+    ],
+    "explanation": "-o custom-columns builds a table from JSONPath expressions, with no braces needed. It is quicker than jsonpath when you want headers and one row per object.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/#custom-columns",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-kctl-explain-recursive",
+    "domain": "troubleshooting",
+    "topic": "kubectl-skills",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "You forgot the field names under a Pod's spec.containers.resources. Show every field under it, recursively, from the cluster's own API docs.",
+    "data": {
+      "answers": [
+        "kubectl explain pod.spec.containers.resources --recursive",
+        "kubectl explain pods.spec.containers.resources --recursive",
+        "kubectl explain po.spec.containers.resources --recursive"
+      ]
+    },
+    "hints": ["kubectl explain takes a dotted field path."],
+    "explanation": "kubectl explain reads the schema from the API server, so it matches your cluster's version. --recursive prints the whole field tree at once without descriptions.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_explain/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-kctl-dry-run-yaml",
+    "domain": "troubleshooting",
+    "topic": "kubectl-skills",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Write a Pod manifest for a Pod named web with image nginx:1.27 to the file web.yaml, without creating the Pod.",
+    "data": {
+      "answers": ["kubectl run web --image=nginx:1.27 --dry-run=client -o yaml > web.yaml"]
+    },
+    "hints": [
+      "Generate the object on the client side and print it as YAML.",
+      "Redirect the output into the file."
+    ],
+    "explanation": "--dry-run=client builds the object locally without sending it, and -o yaml prints it. Editing the generated file is faster and safer than writing a manifest from scratch.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_run/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-kctl-show-labels",
+    "domain": "troubleshooting",
+    "topic": "kubectl-skills",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "List the Pods in namespace shop with all of their labels, to compare them with a Service's selector.",
+    "data": {
+      "answers": ["kubectl get pods -n shop --show-labels"]
+    },
+    "hints": ["There is a boolean flag for this on kubectl get."],
+    "explanation": "--show-labels adds a LABELS column. It is the quickest way to see why a selector does or does not match.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+    "tags": ["commands"]
+  },
+  {
+    "id": "trbl-kctl-all-namespaces",
+    "domain": "troubleshooting",
+    "topic": "kubectl-skills",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "Short form of kubectl's --all-namespaces flag?",
+    "data": {
+      "back": "-A"
+    },
+    "explanation": "kubectl get pods -A lists Pods in every namespace and adds a NAMESPACE column. When you do not know where a broken Pod lives, start there.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"
+  },
+  {
+    "id": "trbl-kctl-yaml-kubeconfig-context",
+    "domain": "troubleshooting",
+    "topic": "kubectl-skills",
+    "format": "yaml",
+    "difficulty": 2,
+    "prompt": "kubectl keeps talking to the wrong cluster. Fill in the keys of this kubeconfig so it uses the context dev by default.",
+    "data": {
+      "template": "apiVersion: v1\nkind: Config\n{{0}}: dev\ncontexts:\n- name: dev\n  context:\n    cluster: dev-cluster\n    {{1}}: dev-admin\n    namespace: team-a",
+      "blanks": [
+        {
+          "answers": ["current-context"]
+        },
+        {
+          "answers": ["user"]
+        }
+      ]
+    },
+    "hints": [
+      "The top-level key is the same as the kubectl config subcommand that prints it.",
+      "A context ties a cluster to a ..."
+    ],
+    "explanation": "current-context names the context kubectl uses by default, and each context pairs a cluster with a user and an optional namespace. kubectl config use-context just rewrites current-context.",
+    "docs": "https://kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/#define-clusters-users-and-contexts"
+  },
+  {
+    "id": "trbl-pod-crashloop-order",
+    "domain": "troubleshooting",
+    "topic": "pods",
+    "format": "order",
+    "difficulty": 1,
+    "prompt": "Pod api is in CrashLoopBackOff. Put the diagnosis steps in a sensible order.",
+    "data": {
+      "steps": [
+        "Run kubectl get pods to confirm the status and restart count",
+        "Run kubectl describe pod api to read Last State, exit code and events",
+        "Run kubectl logs api --previous to read the crashed run's output",
+        "Fix the cause (command, config, image or limits)",
+        "Watch the Pod with kubectl get pods -w until it stays Running"
+      ]
+    },
+    "hints": ["Start broad, then read the evidence the crash left behind."],
+    "explanation": "describe tells you how the container ended (exit code, OOMKilled, probe failures) and logs --previous tells you why the app stopped. Only then change the spec, and watch the restart count stop climbing.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/#my-pod-is-crashing-or-otherwise-unhealthy",
+    "tags": ["procedure"]
+  },
+  {
+    "id": "trbl-comp-scheduler-fix-order",
+    "domain": "troubleshooting",
+    "topic": "components",
+    "format": "order",
+    "difficulty": 3,
+    "prompt": "New Pods stay Pending with no events, and kube-scheduler-controlplane is in CrashLoopBackOff. Put the repair steps in order.",
+    "data": {
+      "steps": [
+        "Run kubectl get pods -n kube-system to spot the failing scheduler Pod",
+        "Read its error with kubectl logs kube-scheduler-controlplane -n kube-system",
+        "Fix the mistake in /etc/kubernetes/manifests/kube-scheduler.yaml on the control-plane node",
+        "Wait for the kubelet to restart the static Pod and check it is Running",
+        "Check that the Pending Pods now get a node"
+      ]
+    },
+    "hints": ["The API server still works here, so kubectl is available."],
+    "explanation": "Unlike an API server outage, a broken scheduler can be read through kubectl. The fix is still made in the static Pod manifest on the node, which the kubelet reloads by itself.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
+    "tags": ["procedure"]
+  },
+  {
+    "id": "trbl-svc-dns-debug-order",
+    "domain": "troubleshooting",
+    "topic": "services-networking",
+    "format": "order",
+    "difficulty": 3,
+    "prompt": "nslookup kubernetes.default fails from a test Pod. Put the DNS checks in the order the Kubernetes DNS debugging guide uses.",
+    "data": {
+      "steps": [
+        "Check the Pod's /etc/resolv.conf",
+        "Check that the CoreDNS Pods (k8s-app=kube-dns) are running",
+        "Read the CoreDNS Pod logs for errors",
+        "Check that the kube-dns Service exists in kube-system",
+        "Check that the kube-dns Service has endpoints"
+      ]
+    },
+    "hints": ["Start inside the client Pod, then move to the DNS server."],
+    "explanation": "A wrong resolv.conf breaks lookups even with a healthy CoreDNS, so it comes first. Then check the DNS Pods, their logs, the Service, and its endpoints, which link the Service to the Pods.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/",
+    "tags": ["procedure", "dns"]
+  },
+  {
+    "id": "trbl-mon-top-cpu-file-order",
+    "domain": "troubleshooting",
+    "topic": "monitoring",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "Task: write the name of the Pod in namespace prod that uses the most CPU to /opt/top-cpu.txt. Put the steps in order.",
+    "data": {
+      "steps": [
+        "Switch to the context named in the task",
+        "Make sure metrics-server is running in kube-system",
+        "Run kubectl top pods -n prod --sort-by=cpu",
+        "Take the Pod name from the first row",
+        "Write that name to /opt/top-cpu.txt and check the file with cat"
+      ]
+    },
+    "hints": ["kubectl top cannot work without the Metrics API."],
+    "explanation": "kubectl top needs metrics-server, and --sort-by=cpu puts the heaviest Pod first. Working in the task's context and checking the file afterwards are cheap steps that save lost points.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_top/kubectl_top_pod/",
+    "tags": ["procedure", "exam"]
   }
 ]
