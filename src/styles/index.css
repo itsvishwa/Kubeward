@@ -215,6 +215,38 @@
     0 0 18px color-mix(in oklab, var(--accent) 55%, transparent);
 }
 
+/* ---------- Map: region banners ---------- */
+
+/*
+ * A region's nameplate on the map: a dark banner with notched ends, like a
+ * strategy game's map label, with a stripe in the region's colour (--region)
+ * along its top. The glow for the selected region goes on the wrapper as a
+ * drop-shadow, because clip-path would cut off a box-shadow.
+ */
+.map-banner {
+  clip-path: polygon(
+    12px 0,
+    calc(100% - 12px) 0,
+    100% 50%,
+    calc(100% - 12px) 100%,
+    12px 100%,
+    0 50%
+  );
+  background: linear-gradient(180deg, rgb(22 27 52 / 0.94), rgb(6 8 18 / 0.94));
+  box-shadow:
+    inset 0 2px 0 var(--region),
+    inset 0 -1px 0 rgb(255 255 255 / 0.06);
+  transition:
+    transform 0.15s,
+    opacity 0.15s;
+}
+.map-banner:hover {
+  transform: translateY(-1px);
+}
+.map-banner-selected {
+  filter: drop-shadow(0 0 10px var(--region));
+}
+
 /* Soft night-sea glow behind the welcome guide's pictures. */
 .sea-glow {
   background:

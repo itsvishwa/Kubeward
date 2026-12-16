@@ -16,7 +16,7 @@
  */
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { REGIONS, type DomainId, type Region } from '@/content/regions'
+import type { DomainId, Region } from '@/content/regions'
 import { AnchorIcon, LockIcon } from '@/ui/icons'
 import seaChart from '@/assets/map/sea-chart.webp'
 import { islandImage } from './islandArt'
@@ -42,18 +42,26 @@ interface WorldMapProps {
  * Where each region sits, in % of the chart: the island's centre and width
  * (each island stands on its painted spot), and the top-left of its label.
  */
-const LAYOUT: Record<
-  DomainId,
-  { island: { x: number; y: number; w: number }; label: { x: number; y: number } }
-> = {
-  architecture: { island: { x: 27.5, y: 30, w: 17 }, label: { x: 3, y: 44 } },
-  workloads: { island: { x: 55, y: 19.7, w: 17 }, label: { x: 65, y: 11 } },
-  networking: { island: { x: 78.5, y: 39.5, w: 16 }, label: { x: 75, y: 51 } },
-  storage: { island: { x: 63, y: 69.5, w: 15 }, label: { x: 67, y: 79 } },
-  troubleshooting: { island: { x: 31, y: 67.8, w: 16 }, label: { x: 6, y: 80 } },
+const LAYOUT: Record<DomainId, { x: number; y: number; w: number }> = {
+  architecture: { x: 27.5, y: 30, w: 17 },
+  workloads: { x: 55, y: 19.7, w: 17 },
+  networking: { x: 78.5, y: 39.5, w: 16 },
+  storage: { x: 63, y: 69.5, w: 15 },
+  troubleshooting: { x: 31, y: 67.8, w: 16 },
 }
 
 const pct = (n: number) => `${n}%`
+
+/**
+ * Where a region's banner goes: centred under its island, overlapping the
+ * island's base a little, in % of the chart.
+ */
+function bannerSpot(id: DomainId) {
+  const { x, y, w } = LAYOUT[id]
+  // The island box is square, so its height in % of the chart is w × (stage width / height).
+  const bottom = y + (w * STAGE.w) / STAGE.h / 2
+  return { left: x, top: bottom - 3 }
+}
 
 /** The design size of the chart; it is scaled to fit its container. */
 const STAGE = { w: 1000, h: 604 }
@@ -120,10 +128,10 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
           {islands.map((island) => (
             <li
               key={island.region.id}
-              className="absolute"
+              className="absolute -translate-x-1/2"
               style={{
-                left: pct(LAYOUT[island.region.id].label.x),
-                top: pct(LAYOUT[island.region.id].label.y),
+                left: pct(bannerSpot(island.region.id).left),
+                top: pct(bannerSpot(island.region.id).top),
               }}
             >
               <IslandLabel
@@ -152,7 +160,7 @@ function IslandArt({
   onSelect: () => void
 }) {
   const { region, unlocked } = island
-  const { x, y, w } = LAYOUT[region.id].island
+  const { x, y, w } = LAYOUT[region.id]
   const src = islandImage(region.id)
 
   return (
@@ -273,11 +281,12 @@ function IslandPlaceholder({ region }: { region: Region }) {
 }
 
 /**
- * The region's tag on the map, and the map's real button: a round badge with
- * the region's step on the route (a lock while locked, a tick once freed),
- * its name, and one short status line. The selected region's tag glows in
- * its colour. Mastery and the boss live in the mission briefing popup, so the
- * map stays easy to read.
+ * The region's banner on the map, and the map's real button: a notched
+ * nameplate under the island (.map-banner) with a stripe in the region's
+ * colour. Open regions show their stars, freed ones a green tick. Locked ones
+ * are just a dimmed name: the lock on the island already says so. The
+ * selected region's banner glows. Mastery and the boss live in the mission
+ * briefing popup, so the map stays calm.
  */
 function IslandLabel({
   island,
@@ -289,55 +298,46 @@ function IslandLabel({
   onSelect: () => void
 }) {
   const { region, unlocked, stars, freed } = island
-  const step = REGIONS.findIndex((r) => r.id === region.id) + 1
   const color = unlocked ? region.color : LOCKED_COLOR
-  // A gated region that has just opened says "New!" until its first star.
+  // A gated region that has just opened says "New" until its first star.
   const fresh = unlocked && region.unlock.kind !== 'open' && stars === 0
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={selected}
-      className="group bg-bg/80 flex items-center gap-3 rounded-xl border py-2 pr-4 pl-2 text-left backdrop-blur-sm transition hover:-translate-y-px"
-      style={{
-        borderColor: selected ? color : 'var(--line)',
-        boxShadow: selected ? `0 0 16px color-mix(in oklab, ${color} 55%, transparent)` : undefined,
-      }}
+    <span
+      className={`block ${selected ? 'map-banner-selected' : ''}`}
+      style={{ ['--region' as string]: color }}
     >
-      <span
-        aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center rounded-full font-mono text-base font-bold"
-        style={{
-          background: freed ? 'var(--success)' : unlocked ? color : 'var(--line)',
-          color: unlocked ? 'var(--bg)' : 'var(--muted)',
-        }}
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-pressed={selected}
+        className={`map-banner flex flex-col items-center px-7 pt-2 pb-1.5 text-center whitespace-nowrap ${
+          unlocked ? '' : 'opacity-75'
+        }`}
       >
-        {freed ? '✓' : unlocked ? step : <LockIcon />}
-      </span>
-      <span className="min-w-0">
         <span
-          className={`block text-base leading-tight font-semibold whitespace-nowrap ${
+          className={`text-[13px] leading-tight font-bold tracking-[0.08em] uppercase ${
             unlocked ? 'text-text' : 'text-muted'
           }`}
         >
           {region.name}
+          {!unlocked && <span className="sr-only"> (locked)</span>}
         </span>
-        <span className="text-muted mt-1 block text-xs leading-none font-semibold tracking-wider uppercase">
-          {freed ? (
-            <span className="text-success">Freed</span>
-          ) : !unlocked ? (
-            'Locked'
-          ) : fresh ? (
-            <span style={{ color }}>New!</span>
-          ) : (
-            <>
-              <span className="text-warning">★</span> {stars}/9
-              <span className="sr-only"> stars</span>
-            </>
-          )}
-        </span>
-      </span>
-    </button>
+        {unlocked && (
+          <span className="mt-0.5 text-[11px] leading-none font-semibold tracking-wider uppercase">
+            {freed ? (
+              <span className="text-success">✓ Freed</span>
+            ) : fresh ? (
+              <span style={{ color }}>New</span>
+            ) : (
+              <span className="text-muted">
+                <span className="text-warning">★</span> {stars}/9
+                <span className="sr-only"> stars</span>
+              </span>
+            )}
+          </span>
+        )}
+      </button>
+    </span>
   )
 }
