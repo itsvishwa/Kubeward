@@ -10,6 +10,7 @@
  */
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useReducer, useRef, useState } from 'react'
+import { sfx } from '@/lib/audio'
 import { useNavigate } from 'react-router'
 import { useActiveTimer } from '@/lib/useActiveTimer'
 import { useProgress } from '@/store/progressStore'
@@ -51,6 +52,29 @@ export function SessionRunner({ session, onRetry, exitTo, exitLabel }: SessionRu
   useEffect(() => {
     if (secondsLeft !== undefined && secondsLeft <= 0) dispatch({ type: 'timeout' })
   }, [secondsLeft])
+
+  // Sound for each answer, and for the end of the session.
+  const sounded = useRef(0)
+  useEffect(() => {
+    if (state.records.length === sounded.current) return
+    sounded.current = state.records.length
+    const last = state.records.at(-1)!
+    if (session.boss) {
+      if (last.correct) sfx.bossHit()
+      else sfx.heartLost()
+    } else if (last.correct) sfx.correct()
+    else sfx.wrong()
+  }, [state.records, session.boss])
+  useEffect(() => {
+    if (state.phase !== 'finished' || state.records.length === 0) return
+    const won =
+      state.outcome === 'cleared' ||
+      state.outcome === 'victory' ||
+      (session.kind !== 'campaign' && state.outcome !== 'timeout')
+    // Let the last answer's sound finish first.
+    const timer = window.setTimeout(() => (won ? sfx.levelUp() : sfx.fail()), 350)
+    return () => window.clearTimeout(timer)
+  }, [state.phase, state.outcome, state.records.length, session.kind])
 
   // Record the finished session once (the ref guards against double effects).
   useEffect(() => {

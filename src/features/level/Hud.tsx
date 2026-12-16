@@ -116,8 +116,29 @@ function BossHealth({
   remaining: number
   total: number
 }) {
+  const hit = remaining < total
   return (
-    <div className="mt-3">
+    // Re-keyed on every hit, so each hit replays the shake.
+    <motion.div
+      key={remaining}
+      className="relative mt-3"
+      // Not `initial={false}`: Motion passes that down and would skip the
+      // children's entrance (the −1 HP pop and the flash).
+      initial={{ x: 0 }}
+      animate={hit ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
+      transition={{ duration: 0.4 }}
+    >
+      {hit && (
+        <motion.span
+          aria-hidden="true"
+          className="text-danger absolute top-0 right-16 font-mono text-xs font-semibold"
+          initial={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 0, y: -16 }}
+          transition={{ duration: 0.9 }}
+        >
+          −1 HP
+        </motion.span>
+      )}
       <div className="text-muted flex justify-between text-xs">
         <span>{name}</span>
         <span className="font-mono">
@@ -139,6 +160,16 @@ function BossHealth({
           transition={{ type: 'spring', stiffness: 120, damping: 18 }}
         />
       </div>
-    </div>
+      {hit && (
+        // A brief white flash over the bar on impact.
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-2 rounded-full bg-white"
+          initial={{ opacity: 0.8 }}
+          animate={{ opacity: 0 }}
+          transition={{ duration: 0.35 }}
+        />
+      )}
+    </motion.div>
   )
 }

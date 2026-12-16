@@ -54,12 +54,12 @@ export function OrderView({ question, result, onSubmit }: QuestionViewProps<Orde
       className="grid grid-cols-2 gap-6"
     >
       <section aria-labelledby="pool-heading">
-        <h3
+        <h2
           id="pool-heading"
           className="text-muted mb-3 text-xs font-semibold tracking-widest uppercase"
         >
           Steps
-        </h3>
+        </h2>
         <ul className="grid gap-2">
           {remaining.map((step, i) => (
             <li key={step}>
@@ -83,12 +83,12 @@ export function OrderView({ question, result, onSubmit }: QuestionViewProps<Orde
       </section>
 
       <section aria-labelledby="order-heading">
-        <h3
+        <h2
           id="order-heading"
           className="text-muted mb-3 text-xs font-semibold tracking-widest uppercase"
         >
           Your order
-        </h3>
+        </h2>
         <ol className="grid gap-2">
           {placed.map((step, i) => {
             const mark = marks?.[i]

@@ -60,7 +60,7 @@ export function FlashcardView({
       {!flipped && (
         <div className="mt-6 flex justify-center">
           <Button autoFocus onClick={() => setFlipped(true)}>
-            Show answer <kbd className="font-mono text-xs opacity-70">Space</kbd>
+            Show answer <kbd className="font-mono text-xs">Space</kbd>
           </Button>
         </div>
       )}

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Question } from '@/content/schema'
 import type { ItemProgress } from '@/engine/leitner'
 import {
+  buildFocusSession,
   buildPracticeSession,
   buildReviewSession,
   DEFAULT_FILTER,
@@ -85,5 +86,17 @@ describe('review', () => {
 
   it('returns undefined when nothing is due', () => {
     expect(buildReviewSession({ c: p(2, '2026-12-20') }, '2026-12-16', bank)).toBeUndefined()
+  })
+})
+
+describe('focus', () => {
+  it('keeps the given order, skips unknown and repeated ids', () => {
+    const s = buildFocusSession(['b', 'gone', 'a', 'b'], bank)!
+    expect(s.questions.map((q) => q.id)).toEqual(['b', 'a'])
+    expect(s.kind).toBe('practice')
+  })
+
+  it('returns undefined when no id is known', () => {
+    expect(buildFocusSession(['gone'], bank)).toBeUndefined()
   })
 })

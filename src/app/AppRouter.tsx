@@ -4,16 +4,12 @@
  * The router is created once at module load (not inside the component) so it
  * survives re-renders. Unknown paths fall through to NotFound; on Vercel,
  * vercel.json rewrites every path to index.html so deep links work.
+ *
+ * The map is the landing page and loads with the app. Every other screen is
+ * loaded on demand (`lazy`), so the first visit downloads less.
  */
 import { createBrowserRouter, RouterProvider } from 'react-router'
-import { LevelPage } from '@/features/level/LevelPage'
 import { MapPage } from '@/features/map/MapPage'
-import { PracticePage } from '@/features/practice/PracticePage'
-import { PracticePlayPage } from '@/features/practice/PracticePlayPage'
-import { ReviewPage } from '@/features/practice/ReviewPage'
-import { ReviewPlayPage } from '@/features/practice/ReviewPlayPage'
-import { ProfilePage } from '@/features/profile/ProfilePage'
-import { StatsPage } from '@/features/stats/StatsPage'
 import { AppShell } from './AppShell'
 import { NotFound } from './NotFound'
 
@@ -23,13 +19,43 @@ const router = createBrowserRouter([
     errorElement: <NotFound />,
     children: [
       { path: '/', element: <MapPage /> },
-      { path: '/play/:domain/:level', element: <LevelPage /> },
-      { path: '/practice', element: <PracticePage /> },
-      { path: '/practice/play', element: <PracticePlayPage /> },
-      { path: '/review', element: <ReviewPage /> },
-      { path: '/review/play', element: <ReviewPlayPage /> },
-      { path: '/stats', element: <StatsPage /> },
-      { path: '/profile', element: <ProfilePage /> },
+      {
+        path: '/play/:domain/:level',
+        lazy: () => import('@/features/level/LevelPage').then((m) => ({ Component: m.LevelPage })),
+      },
+      {
+        path: '/practice',
+        lazy: () =>
+          import('@/features/practice/PracticePage').then((m) => ({ Component: m.PracticePage })),
+      },
+      {
+        path: '/practice/play',
+        lazy: () =>
+          import('@/features/practice/PracticePlayPage').then((m) => ({
+            Component: m.PracticePlayPage,
+          })),
+      },
+      {
+        path: '/review',
+        lazy: () =>
+          import('@/features/practice/ReviewPage').then((m) => ({ Component: m.ReviewPage })),
+      },
+      {
+        path: '/review/play',
+        lazy: () =>
+          import('@/features/practice/ReviewPlayPage').then((m) => ({
+            Component: m.ReviewPlayPage,
+          })),
+      },
+      {
+        path: '/stats',
+        lazy: () => import('@/features/stats/StatsPage').then((m) => ({ Component: m.StatsPage })),
+      },
+      {
+        path: '/profile',
+        lazy: () =>
+          import('@/features/profile/ProfilePage').then((m) => ({ Component: m.ProfilePage })),
+      },
       { path: '*', element: <NotFound /> },
     ],
   },

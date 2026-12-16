@@ -171,7 +171,7 @@ function Island({
         }}
       >
         <span className="bg-surface flex h-14 w-14 items-center justify-center rounded-full text-2xl">
-          {unlocked ? <RegionGlyph id={region.id} /> : '🔒'}
+          {unlocked ? <RegionGlyph id={region.id} /> : <span aria-hidden="true">🔒</span>}
         </span>
       </span>
       <span
