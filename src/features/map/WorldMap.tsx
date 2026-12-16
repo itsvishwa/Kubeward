@@ -5,10 +5,9 @@
  *   1. the painted sea chart (src/assets/map/sea-chart.webp): a torn-edged
  *      starry sea with a glowing spot for each region and the routes between
  *      them already painted in,
- *   2. two small ships bobbing on the painted routes,
- *   3. one island painting per region, standing on its spot (src/assets/islands,
+ *   2. one island painting per region, standing on its spot (src/assets/islands,
  *      with a drawn placeholder if one is missing); the selected one gets a ring,
- *   4. one label per region: a mastery ring, name, stars and boss. The label is
+ *   3. one label per region: a mastery ring, name, stars and boss. The label is
  *      the real button, so the map works with the keyboard and screen readers.
  *
  * The chart is laid out once on a fixed stage the shape of the painting, and the
@@ -56,12 +55,6 @@ const LAYOUT: Record<
   troubleshooting: { island: { x: 31, y: 67.8, w: 16 }, label: { x: 6, y: 80 } },
 }
 
-/** Ships sailing on the painted routes, in % of the chart. */
-const SHIPS: [number, number][] = [
-  [41.7, 30.3],
-  [47.9, 82.8],
-]
-
 const pct = (n: number) => `${n}%`
 
 /** The design size of the chart; it is scaled to fit its container. */
@@ -107,7 +100,6 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
           draggable={false}
           className="pointer-events-none absolute inset-0 h-full w-full select-none"
         />
-        <Ships />
 
         {islands.map((island, i) => (
           <IslandArt
@@ -139,48 +131,6 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
         </ul>
       </div>
     </div>
-  )
-}
-
-/** Two ships bobbing on the painted routes (decorative). */
-function Ships() {
-  return (
-    <svg
-      viewBox={`0 0 ${STAGE.w} ${STAGE.h}`}
-      className="pointer-events-none absolute inset-0 h-full w-full"
-      aria-hidden="true"
-    >
-      {SHIPS.map(([x, y]) => (
-        <g
-          key={`${x}-${y}`}
-          transform={`translate(${(x / 100) * STAGE.w} ${(y / 100) * STAGE.h}) scale(0.55)`}
-        >
-          <g className="ship-bob">
-            <Ship />
-          </g>
-        </g>
-      ))}
-    </svg>
-  )
-}
-
-/** A small sailing ship, about 60 units wide, centred on its waterline. */
-function Ship() {
-  return (
-    <g transform="translate(-30 -40)">
-      <path d="M6 40 L54 40 L46 52 L14 52 Z" fill="#5a3b22" stroke="#2a1a0e" strokeWidth="1.5" />
-      <path d="M30 4 V40" stroke="#2a1a0e" strokeWidth="2.5" />
-      <path d="M31 6 C44 12 46 26 44 36 L31 36 Z" fill="#e9e2cf" />
-      <path d="M29 10 C20 16 18 28 20 36 L29 36 Z" fill="#d6ceb8" />
-      <path d="M30 4 L40 7 L30 10" fill="#ff5d73" />
-      <path
-        d="M0 56 q8 -5 16 0 t16 0 t16 0 t16 0"
-        stroke="#4fd1e8"
-        strokeOpacity="0.5"
-        strokeWidth="2"
-        fill="none"
-      />
-    </g>
   )
 }
 

@@ -191,17 +191,6 @@
   }
 }
 
-/* Ships bob on the routes. */
-.ship-bob {
-  animation: ship-bob 4s ease-in-out infinite;
-}
-
-@keyframes ship-bob {
-  50% {
-    transform: translateY(-6px) rotate(-3deg);
-  }
-}
-
 /* Respect the OS "reduce motion" setting for all CSS animation. */
 @media (prefers-reduced-motion: reduce) {
   *,
