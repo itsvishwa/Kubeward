@@ -1,14 +1,52 @@
 # Kubeward
 
-*Keep the cluster alive.*
+_Keep the cluster alive._
 
 A single-page browser game for learning and self-testing the memorizable parts of the
 Certified Kubernetes Administrator (CKA) exam: commands, flags, paths, ports, YAML fields
 and procedures.
 
-**Status:** design review. See [docs/DESIGN.md](docs/DESIGN.md)
-(answers in [docs/REQUIREMENTS_QUESTIONS.md](docs/REQUIREMENTS_QUESTIONS.md)).
+**Status:** M1 (skeleton) of 6. See the [design spec](docs/DESIGN.md) and the
+[requirements answers](docs/REQUIREMENTS_QUESTIONS.md).
+
+## Getting started
+
+Requires Node.js 22+ (CI uses the version in `.nvmrc`).
+
+```sh
+npm install
+npm run dev        # start the dev server at http://localhost:5173
+```
+
+## Scripts
+
+| Command              | What it does                       |
+| -------------------- | ---------------------------------- |
+| `npm run dev`        | Dev server with hot reload         |
+| `npm run build`      | Type-check and build to `dist/`    |
+| `npm run preview`    | Serve the production build locally |
+| `npm test`           | Run unit tests once (Vitest)       |
+| `npm run test:watch` | Run unit tests in watch mode       |
+| `npm run lint`       | ESLint                             |
+| `npm run typecheck`  | TypeScript, no output              |
+| `npm run format`     | Format everything with Prettier    |
+
+CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, tests and build on every
+push to `main` and on every pull request. Vercel deploys through its Git integration.
+
+## Project layout
+
+```
+src/
+├─ app/        routes and the app shell (header, nav, page transitions)
+├─ features/   one folder per screen: map, practice (+ review), stats, profile
+├─ content/    game content: regions now, the question bank from M2
+├─ store/      Zustand stores (settings now, progress from M4)
+├─ lib/        small framework-free helpers
+├─ ui/         shared components: Panel, Button, Logo, icons
+└─ styles/     Tailwind entry and theme tokens (dark/light)
+```
 
 ## License
 
-MIT
+[MIT](LICENSE)
