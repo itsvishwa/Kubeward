@@ -1,0 +1,114 @@
+[
+  {
+    "id": "arch-static-pod-manifests-path",
+    "domain": "architecture",
+    "topic": "static-pods",
+    "format": "mcq",
+    "difficulty": 1,
+    "prompt": "On a kubeadm cluster, which directory does the kubelet watch for static Pod manifests?",
+    "data": {
+      "choices": [
+        "/etc/kubernetes/manifests",
+        "/var/lib/kubelet/manifests",
+        "/etc/kubernetes/pki",
+        "/var/lib/kubernetes/static"
+      ],
+      "answer": [0]
+    },
+    "hints": ["It sits next to the kubeconfig files for the control plane."],
+    "explanation": "kubeadm sets staticPodPath: /etc/kubernetes/manifests in the kubelet config. The control plane components (apiserver, controller-manager, scheduler, etcd) run as static Pods from there.",
+    "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/",
+    "tags": ["paths"]
+  },
+  {
+    "id": "arch-apiserver-port",
+    "domain": "architecture",
+    "topic": "ports",
+    "format": "flashcard",
+    "difficulty": 1,
+    "prompt": "Default secure port of the kube-apiserver on a kubeadm cluster?",
+    "data": { "back": "6443 (TCP)" },
+    "explanation": "kubeadm configures the API server to listen on 6443. It is the port in every kubeconfig's server URL.",
+    "docs": "https://kubernetes.io/docs/reference/networking/ports-and-protocols/",
+    "tags": ["ports"]
+  },
+  {
+    "id": "arch-etcd-snapshot-save",
+    "domain": "architecture",
+    "topic": "etcd",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "Save an etcd snapshot to /opt/backup/etcd.db. etcd listens on https://127.0.0.1:2379 and uses the default kubeadm certificates in /etc/kubernetes/pki/etcd (ca.crt, server.crt, server.key).",
+    "data": {
+      "answers": [
+        "etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key snapshot save /opt/backup/etcd.db",
+        "ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key snapshot save /opt/backup/etcd.db"
+      ]
+    },
+    "hints": [
+      "etcdctl snapshot save <file>, plus --endpoints and three TLS flags.",
+      "The TLS flags are --cacert, --cert and --key."
+    ],
+    "explanation": "etcdctl needs the endpoint and the CA, client cert and key to talk to a TLS-secured etcd. ETCDCTL_API=3 is optional with etcd 3.4+, where v3 is the default.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/#backing-up-an-etcd-cluster",
+    "tags": ["backup"]
+  },
+  {
+    "id": "arch-kubeadm-upgrade-control-plane-order",
+    "domain": "architecture",
+    "topic": "kubeadm-upgrade",
+    "format": "order",
+    "difficulty": 2,
+    "prompt": "Put the steps for upgrading the first control-plane node with kubeadm in order.",
+    "data": {
+      "steps": [
+        "Upgrade the kubeadm package to the target version",
+        "Run kubeadm upgrade plan",
+        "Run kubeadm upgrade apply v1.x.y",
+        "Drain the node with kubectl drain --ignore-daemonsets",
+        "Upgrade the kubelet and kubectl packages",
+        "Run systemctl daemon-reload and systemctl restart kubelet",
+        "Uncordon the node with kubectl uncordon"
+      ]
+    },
+    "hints": ["kubeadm itself is always upgraded first."],
+    "explanation": "kubeadm is upgraded first so it can plan and apply the control-plane upgrade. The node is drained before the kubelet is upgraded and restarted, then uncordoned.",
+    "docs": "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/",
+    "tags": ["upgrade"]
+  },
+  {
+    "id": "arch-rbac-create-role",
+    "domain": "architecture",
+    "topic": "rbac",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "Create a Role named pod-reader in namespace dev that allows get, list and watch on pods.",
+    "data": {
+      "answers": [
+        "kubectl create role pod-reader --verb=get,list,watch --resource=pods -n dev",
+        "kubectl create role pod-reader --verb=get --verb=list --verb=watch --resource=pods -n dev"
+      ],
+      "ignoreFlags": ["dry-run", "output"]
+    },
+    "hints": ["kubectl create role NAME --verb=... --resource=..."],
+    "explanation": "kubectl create role takes the verbs and resources as flags. Verbs can be comma-separated or repeated. Resource short names like po also work.",
+    "docs": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/#kubectl-create-role"
+  },
+  {
+    "id": "arch-rbac-can-i-serviceaccount",
+    "domain": "architecture",
+    "topic": "rbac",
+    "format": "command",
+    "difficulty": 3,
+    "prompt": "Check whether the ServiceAccount ci in namespace dev is allowed to create deployments in namespace dev.",
+    "data": {
+      "answers": ["kubectl auth can-i create deployments --as=system:serviceaccount:dev:ci -n dev"]
+    },
+    "hints": [
+      "kubectl auth can-i VERB RESOURCE --as=...",
+      "ServiceAccounts are impersonated as system:serviceaccount:NAMESPACE:NAME."
+    ],
+    "explanation": "kubectl auth can-i answers yes or no for the current user, or for any user you impersonate with --as. ServiceAccount usernames have the form system:serviceaccount:<namespace>:<name>.",
+    "docs": "https://kubernetes.io/docs/reference/access-authn-authz/authorization/#checking-api-access"
+  }
+]

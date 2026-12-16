@@ -1,0 +1,64 @@
+[
+  {
+    "id": "trbl-kubelet-logs",
+    "domain": "troubleshooting",
+    "topic": "kubelet",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "A node is NotReady. Show the kubelet's logs on that node.",
+    "data": {
+      "answers": ["journalctl -u kubelet"],
+      "ignoreFlags": ["follow", "pager-end", "catalog", "no-pager"]
+    },
+    "hints": ["The kubelet runs as a systemd service."],
+    "explanation": "The kubelet is a systemd unit, so its logs are in the journal: journalctl -u kubelet. Adding -f follows them live.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-cluster/#looking-at-logs"
+  },
+  {
+    "id": "trbl-logs-previous",
+    "domain": "troubleshooting",
+    "topic": "logs",
+    "format": "command",
+    "difficulty": 2,
+    "prompt": "The Pod api keeps restarting. Show the logs of its previous (crashed) container instance.",
+    "data": {
+      "answers": ["kubectl logs api --previous"]
+    },
+    "hints": ["kubectl logs has a flag for the previous instance, short form -p."],
+    "explanation": "kubectl logs --previous (-p) prints the logs of the last terminated container. That's where the reason for a CrashLoopBackOff usually shows up.",
+    "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/"
+  },
+  {
+    "id": "trbl-pending-insufficient-cpu",
+    "domain": "troubleshooting",
+    "topic": "scheduling-failures",
+    "format": "mcq",
+    "difficulty": 2,
+    "prompt": "A Pod is stuck in Pending with the event \"0/3 nodes are available: 3 Insufficient cpu.\" What is the most likely cause?",
+    "data": {
+      "choices": [
+        "The Pod's CPU requests are larger than any node's free allocatable CPU",
+        "The Pod's CPU limit is lower than its request",
+        "The kube-scheduler Pod has crashed",
+        "The container image does not exist"
+      ],
+      "answer": [0]
+    },
+    "explanation": "The scheduler places Pods by requests. If no node has enough unrequested allocatable CPU, the Pod stays Pending. A missing image would fail after scheduling, with ErrImagePull.",
+    "docs": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#how-pods-with-resource-requests-are-scheduled"
+  },
+  {
+    "id": "trbl-crictl-ps-all",
+    "domain": "troubleshooting",
+    "topic": "crictl",
+    "format": "command",
+    "difficulty": 1,
+    "prompt": "On a node, list all containers known to the container runtime, including exited ones.",
+    "data": {
+      "answers": ["crictl ps -a"]
+    },
+    "hints": ["crictl works like docker ps."],
+    "explanation": "crictl talks to the CRI runtime directly. ps -a includes exited containers, which helps when a control-plane static Pod keeps crashing.",
+    "docs": "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/"
+  }
+]
