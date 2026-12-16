@@ -138,7 +138,12 @@ export function AppShell() {
         </div>
       </header>
 
-      <main id="main" tabIndex={-1} className="flex-1 px-8 pt-10 pb-16 outline-none">
+      <main
+        id="main"
+        tabIndex={-1}
+        // The map screen fits the window exactly (no scrolling), so it gets slim padding.
+        className={`flex-1 px-8 outline-none ${location.pathname === '/' ? 'py-4' : 'pt-10 pb-16'}`}
+      >
         <motion.div
           // Re-keying on the path replays the entrance animation for every screen.
           key={location.pathname}

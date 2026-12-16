@@ -22,7 +22,10 @@ by heart: commands, flags, paths, ports, YAML fields and procedures.
 
 ## 2. The world map (Campaign hub)
 
-The map is the home screen. Each region is one CKA domain. How many questions a region has
+The map is the home screen. It shows only the map, sized to fit the window so the screen
+never scrolls, with a slim final-battle bar under it. Clicking an island opens its mission
+briefing (story, exam weight, mastery and the three stages) in a popup; the final-battle bar
+opens the final battle in a popup too. Each region is one CKA domain. How many questions a region has
 follows its exam weight.
 
 Kubeward is an island cluster inspired by Sri Lanka (see `docs/STORY.md`): each region is

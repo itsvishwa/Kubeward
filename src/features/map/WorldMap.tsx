@@ -59,38 +59,45 @@ const pct = (n: number) => `${n}%`
 /** The design size of the chart; it is scaled to fit its container. */
 const STAGE = { w: 1000, h: 604 }
 
-/** Scale factor that fits the stage into the element's current width. */
+/**
+ * Fit the stage inside the element: the largest scale at which the whole
+ * chart fits both its width and its height, plus the offsets that centre it.
+ */
 function useStageScale() {
   const ref = useRef<HTMLDivElement>(null)
-  const [scale, setScale] = useState<number | null>(null)
+  const [fit, setFit] = useState<{ scale: number; x: number; y: number } | null>(null)
   useEffect(() => {
     const el = ref.current
     if (!el) return
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setScale(entry.contentRect.width / STAGE.w)
+      if (!entry) return
+      const { width, height } = entry.contentRect
+      const scale = Math.min(width / STAGE.w, height / STAGE.h)
+      setFit({ scale, x: (width - STAGE.w * scale) / 2, y: (height - STAGE.h * scale) / 2 })
     })
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
-  return { ref, scale }
+  return { ref, fit }
 }
 
 /** Colour for a region on the chart: its own colour, or slate while locked. */
 const LOCKED_COLOR = '#5d6591'
 
 export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
-  const { ref, scale } = useStageScale()
+  const { ref, fit } = useStageScale()
 
   return (
-    <div ref={ref} className="text-text relative aspect-[1000/604]">
+    // Fills the box its parent gives it; the chart is scaled to fit inside and centred.
+    <div ref={ref} className="text-text relative h-full w-full">
       <div
         className="absolute top-0 left-0 origin-top-left"
         style={{
           width: STAGE.w,
           height: STAGE.h,
-          transform: `scale(${scale ?? 1})`,
+          transform: fit ? `translate(${fit.x}px, ${fit.y}px) scale(${fit.scale})` : undefined,
           // Hidden until measured, so the chart never flashes at the wrong size.
-          visibility: scale === null ? 'hidden' : 'visible',
+          visibility: fit === null ? 'hidden' : 'visible',
         }}
       >
         <img
