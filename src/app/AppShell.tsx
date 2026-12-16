@@ -18,7 +18,6 @@ import { useProgress } from '@/store/progressStore'
 import { useSettings } from '@/store/settingsStore'
 import { IconButton } from '@/ui/Button'
 import {
-  AnchorIcon,
   ChartIcon,
   MapIcon,
   MuteIcon,
@@ -65,8 +64,6 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <div className="starfield" aria-hidden="true" />
-
       <a
         href="#main"
         className="bg-accent text-bg sr-only z-50 rounded-lg px-3 py-2 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -74,47 +71,35 @@ export function AppShell() {
         Skip to content
       </a>
 
-      <header className="border-line/60 bg-bg-raised/75 sticky top-0 z-40 border-b backdrop-blur-md">
-        <div className="mx-auto flex h-20 max-w-[90rem] items-stretch gap-4 px-8 xl:gap-8">
+      {/* The top bar is styled as a game HUD (.hud-bar, .game-plate in index.css). */}
+      <header className="hud-bar">
+        <div className="mx-auto flex h-20 max-w-[90rem] items-center gap-3 px-6 xl:gap-8 xl:px-8">
           <NavLink to="/" aria-label="Kubeward home" className="self-center rounded-lg">
-            <Logo height={30} compactBelowXl />
+            <Logo compactBelowXl />
           </NavLink>
 
           <nav aria-label="Main" className="flex-1">
-            <ul className="flex h-full">
+            <ul className="flex items-center gap-1.5 xl:gap-3">
               {NAV_ITEMS.map((item) => (
                 <li key={item.to}>
                   <NavLink
                     to={item.to}
                     end={item.to === '/'}
+                    // Each tab is a game button; the current one is a lit gold plate.
                     className={({ isActive }) =>
-                      `relative flex h-full items-center gap-2.5 px-3 text-[15px] whitespace-nowrap transition 2xl:px-5 ${
-                        isActive
-                          ? 'from-accent/0 to-accent/12 text-text bg-gradient-to-b'
-                          : 'text-muted hover:text-text'
+                      `game-plate relative flex h-12 items-center gap-1.5 rounded-xl px-2.5 text-sm font-bold tracking-wide whitespace-nowrap uppercase xl:gap-2 xl:px-3.5 xl:tracking-wider 2xl:px-5 ${
+                        isActive ? 'game-plate-active' : 'text-muted hover:text-text'
                       }`
                     }
                   >
-                    {({ isActive }) => (
-                      <>
-                        <span className="text-lg">{item.icon}</span>
-                        {item.label}
-                        {item.to === '/review' && due > 0 && (
-                          <span className="bg-danger text-bg rounded-full px-2 py-0.5 font-mono text-xs font-bold">
-                            {due}
-                            <span className="sr-only"> due</span>
-                          </span>
-                        )}
-                        {/* Active tab: a glowing underline with an anchor hanging from it. */}
-                        {isActive && (
-                          <>
-                            <span className="bg-accent absolute inset-x-3 bottom-0 h-0.5 shadow-[0_0_12px_var(--accent)]" />
-                            <span className="border-accent/70 bg-bg-raised text-accent absolute -bottom-3.5 left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full border text-sm">
-                              <AnchorIcon />
-                            </span>
-                          </>
-                        )}
-                      </>
+                    <span className="text-lg">{item.icon}</span>
+                    {item.label}
+                    {/* Reviews due: a red notification bubble on the tab's corner. */}
+                    {item.to === '/review' && due > 0 && (
+                      <span className="bg-danger text-bg ring-bg-raised absolute -top-2 -right-2 grid h-6 min-w-6 place-items-center rounded-full px-1.5 font-mono text-xs font-bold tracking-normal ring-2">
+                        {due}
+                        <span className="sr-only"> due</span>
+                      </span>
                     )}
                   </NavLink>
                 </li>
@@ -123,22 +108,27 @@ export function AppShell() {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-3">
-            <NavLink to="/profile" className="rounded-2xl">
+            <NavLink to="/profile" className="rounded-xl">
               <RankBadge xp={xp} compact />
             </NavLink>
-            <span className="bg-line h-8 w-px" aria-hidden="true" />
             <IconButton
               label={soundEnabled ? 'Mute sound effects' : 'Unmute sound effects'}
               aria-pressed={!soundEnabled}
               icon={soundEnabled ? <VolumeIcon /> : <MuteIcon />}
               onClick={() => setSoundEnabled(!soundEnabled)}
-              className="border-line bg-surface-2/70 h-11 w-11 border"
+              className="game-plate h-12 w-12 hover:bg-transparent"
             />
           </div>
         </div>
       </header>
 
-      <main id="main" tabIndex={-1} className="flex-1 px-8 pt-10 pb-16 outline-none">
+      <main
+        id="main"
+        tabIndex={-1}
+        // The map screen fits the window exactly (no scrolling), so it gets slim padding;
+        // its sea glow reaches past the map, so it is clipped at the window's edges.
+        className={`flex-1 px-8 outline-none ${location.pathname === '/' ? 'overflow-clip py-4' : 'pt-10 pb-16'}`}
+      >
         <motion.div
           // Re-keying on the path replays the entrance animation for every screen.
           key={location.pathname}

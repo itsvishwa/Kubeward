@@ -3,11 +3,11 @@
  *
  * Layers, back to front:
  *   1. the painted sea chart (src/assets/map/sea-chart.webp): a torn-edged
- *      starry sea with a glowing spot for each region and the routes between
- *      them already painted in,
+ *      night sea with a glowing swirl for each region, in its colour, and
+ *      lamp-lit stepping stones for the routes between them,
  *   2. one island painting per region, standing on its spot (src/assets/islands,
  *      with a drawn placeholder if one is missing); the selected one gets a ring,
- *   3. one label per region: a mastery ring, name, stars and boss. The label is
+ *   3. one tag per region: its step on the route, name and status. The tag is
  *      the real button, so the map works with the keyboard and screen readers.
  *
  * The chart is laid out once on a fixed stage the shape of the painting, and the
@@ -18,7 +18,6 @@ import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { DomainId, Region } from '@/content/regions'
 import { AnchorIcon, LockIcon } from '@/ui/icons'
-import { Ring } from '@/ui/Ring'
 import seaChart from '@/assets/map/sea-chart.webp'
 import { islandImage } from './islandArt'
 
@@ -43,62 +42,87 @@ interface WorldMapProps {
  * Where each region sits, in % of the chart: the island's centre and width
  * (each island stands on its painted spot), and the top-left of its label.
  */
-const LAYOUT: Record<
-  DomainId,
-  { island: { x: number; y: number; w: number }; label: { x: number; y: number } }
-> = {
-  architecture: { island: { x: 27.5, y: 30, w: 17 }, label: { x: 3, y: 44 } },
-  workloads: { island: { x: 55, y: 19.7, w: 17 }, label: { x: 65, y: 11 } },
-  networking: { island: { x: 78.5, y: 39.5, w: 16 }, label: { x: 48.5, y: 45 } },
-  storage: { island: { x: 63, y: 69.5, w: 15 }, label: { x: 72, y: 77 } },
-  troubleshooting: { island: { x: 31, y: 67.8, w: 16 }, label: { x: 6, y: 80 } },
+const LAYOUT: Record<DomainId, { x: number; y: number; w: number }> = {
+  architecture: { x: 27.5, y: 30, w: 17 },
+  workloads: { x: 55, y: 19.7, w: 17 },
+  networking: { x: 78.5, y: 39.5, w: 16 },
+  storage: { x: 63, y: 69.5, w: 15 },
+  troubleshooting: { x: 31, y: 67.8, w: 16 },
 }
 
 const pct = (n: number) => `${n}%`
 
+/**
+ * Where a region's banner goes: centred under its island, overlapping the
+ * island's base a little, in % of the chart.
+ */
+function bannerSpot(id: DomainId) {
+  const { x, y, w } = LAYOUT[id]
+  // The island box is square, so its height in % of the chart is w × (stage width / height).
+  const bottom = y + (w * STAGE.w) / STAGE.h / 2
+  return { left: x, top: bottom - 3 }
+}
+
 /** The design size of the chart; it is scaled to fit its container. */
 const STAGE = { w: 1000, h: 604 }
 
-/** Scale factor that fits the stage into the element's current width. */
+/**
+ * Fit the stage inside the element: the largest scale at which the whole
+ * chart fits both its width and its height, plus the offsets that centre it.
+ */
 function useStageScale() {
   const ref = useRef<HTMLDivElement>(null)
-  const [scale, setScale] = useState<number | null>(null)
+  const [fit, setFit] = useState<{ scale: number; x: number; y: number } | null>(null)
   useEffect(() => {
     const el = ref.current
     if (!el) return
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setScale(entry.contentRect.width / STAGE.w)
+      if (!entry) return
+      const { width, height } = entry.contentRect
+      const scale = Math.min(width / STAGE.w, height / STAGE.h)
+      setFit({ scale, x: (width - STAGE.w * scale) / 2, y: (height - STAGE.h * scale) / 2 })
     })
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
-  return { ref, scale }
+  return { ref, fit }
 }
 
 /** Colour for a region on the chart: its own colour, or slate while locked. */
-const LOCKED_COLOR = '#56618c'
+const LOCKED_COLOR = '#5d6591'
 
 export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
-  const { ref, scale } = useStageScale()
+  const { ref, fit } = useStageScale()
 
   return (
-    <div ref={ref} className="text-text relative aspect-[1000/604]">
+    // Fills the box its parent gives it; the chart is scaled to fit inside and centred.
+    <div ref={ref} className="text-text relative h-full w-full">
       <div
         className="absolute top-0 left-0 origin-top-left"
         style={{
           width: STAGE.w,
           height: STAGE.h,
-          transform: `scale(${scale ?? 1})`,
+          transform: fit ? `translate(${fit.x}px, ${fit.y}px) scale(${fit.scale})` : undefined,
           // Hidden until measured, so the chart never flashes at the wrong size.
-          visibility: scale === null ? 'hidden' : 'visible',
+          visibility: fit === null ? 'hidden' : 'visible',
         }}
       >
+        {/* The sea around the chart: a wide glow, and each region's aura. */}
+        <div className="map-sea-glow" aria-hidden="true" />
+        {islands.map((island) => (
+          <Aura key={island.region.id} island={island} />
+        ))}
+
         <img
           src={seaChart}
           alt=""
           draggable={false}
           className="pointer-events-none absolute inset-0 h-full w-full select-none"
         />
+
+        {/* Slow sea mist over the chart's edges, under the islands. */}
+        <div className="map-mist" aria-hidden="true" />
+        <div className="map-mist map-mist-slow" aria-hidden="true" />
 
         {islands.map((island, i) => (
           <IslandArt
@@ -114,10 +138,10 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
           {islands.map((island) => (
             <li
               key={island.region.id}
-              className="absolute"
+              className="absolute -translate-x-1/2"
               style={{
-                left: pct(LAYOUT[island.region.id].label.x),
-                top: pct(LAYOUT[island.region.id].label.y),
+                left: pct(bannerSpot(island.region.id).left),
+                top: pct(bannerSpot(island.region.id).top),
               }}
             >
               <IslandLabel
@@ -130,6 +154,31 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
         </ul>
       </div>
     </div>
+  )
+}
+
+/**
+ * A region's aura: a soft glow in its colour behind its island, wide enough
+ * to reach past the chart's edge into the page. Locked regions glow faintly;
+ * open ones more, and freed ones most, so the sea lights up as the player
+ * wins the island back.
+ */
+function Aura({ island }: { island: IslandState }) {
+  const { x, y, w } = LAYOUT[island.region.id]
+  const size = w * 2.6
+  return (
+    <span
+      aria-hidden="true"
+      className="map-aura"
+      style={{
+        ['--region' as string]: island.region.color,
+        left: pct(x - size / 2),
+        top: pct(y - (size * STAGE.w) / STAGE.h / 2),
+        width: pct(size),
+        height: pct((size * STAGE.w) / STAGE.h),
+        opacity: island.freed ? 0.5 : island.unlocked ? 0.38 : 0.14,
+      }}
+    />
   )
 }
 
@@ -146,7 +195,7 @@ function IslandArt({
   onSelect: () => void
 }) {
   const { region, unlocked } = island
-  const { x, y, w } = LAYOUT[region.id].island
+  const { x, y, w } = LAYOUT[region.id]
   const src = islandImage(region.id)
 
   return (
@@ -212,13 +261,13 @@ function IslandArt({
       </div>
       {/* Locked: a lock badge in the middle of the greyed-out painting. */}
       {!unlocked && (
-        <span className="absolute top-1/2 left-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-[#081129]/80 text-xl text-[#c9d2f0] backdrop-blur-sm">
+        <span className="bg-bg/80 text-muted absolute top-1/2 left-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 text-xl backdrop-blur-sm">
           <LockIcon />
         </span>
       )}
       {/* The anchor sits on the left of the ring, in front of the island. */}
       {selected && (
-        <span className="absolute top-[56%] left-[-4%] grid size-10 place-items-center rounded-full border-2 border-[var(--region)] bg-[#081129] text-xl text-[var(--region)] shadow-[0_0_12px_var(--region)]">
+        <span className="bg-bg absolute top-[56%] left-[-4%] grid size-10 place-items-center rounded-full border-2 border-[var(--region)] text-xl text-[var(--region)] shadow-[0_0_12px_var(--region)]">
           <AnchorIcon />
         </span>
       )}
@@ -244,8 +293,8 @@ function IslandPlaceholder({ region }: { region: Region }) {
           <stop offset="1" stopColor={region.color} stopOpacity="0.35" />
         </linearGradient>
         <linearGradient id={`${id}-rock`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2c3566" />
-          <stop offset="1" stopColor="#0c1230" />
+          <stop offset="0" stopColor="var(--surface-2)" />
+          <stop offset="1" stopColor="var(--bg)" />
         </linearGradient>
       </defs>
       <g transform="translate(0 50)">
@@ -257,7 +306,7 @@ function IslandPlaceholder({ region }: { region: Region }) {
           strokeOpacity="0.4"
         />
         <ellipse cx="200" cy="150" rx="144" ry="52" fill={`url(#${id}-top)`} />
-        <ellipse cx="200" cy="146" rx="120" ry="40" fill="#0b1438" opacity="0.35" />
+        <ellipse cx="200" cy="146" rx="120" ry="40" fill="var(--bg-raised)" opacity="0.35" />
         <text x="200" y="160" textAnchor="middle" fontSize="88">
           {glyphs[region.id]}
         </text>
@@ -266,7 +315,14 @@ function IslandPlaceholder({ region }: { region: Region }) {
   )
 }
 
-/** The region's label and the map's real button: mastery ring, name, stars and boss. */
+/**
+ * The region's banner on the map, and the map's real button: a notched
+ * nameplate under the island (.map-banner) with a stripe in the region's
+ * colour. Open regions show their stars, freed ones a green tick. Locked ones
+ * are just a dimmed name: the lock on the island already says so. The
+ * selected region's banner glows. Mastery and the boss live in the mission
+ * briefing popup, so the map stays calm.
+ */
 function IslandLabel({
   island,
   selected,
@@ -276,54 +332,47 @@ function IslandLabel({
   selected: boolean
   onSelect: () => void
 }) {
-  const { region, unlocked, stars, mastery, freed } = island
-  const percent = Math.round(mastery * 100)
+  const { region, unlocked, stars, freed } = island
   const color = unlocked ? region.color : LOCKED_COLOR
-  // A gated region that has just opened gets an "Unlocked" tag until its first star.
+  // A gated region that has just opened says "New" until its first star.
   const fresh = unlocked && region.unlock.kind !== 'open' && stars === 0
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={selected}
-      className="group flex items-center gap-3 rounded-2xl bg-[#060a1a]/55 py-1.5 pr-4 pl-1.5 text-left backdrop-blur-[2px] [text-shadow:0_1px_8px_#060a1a]"
+    <span
+      className={`block ${selected ? 'map-banner-selected' : ''}`}
+      style={{ ['--region' as string]: color }}
     >
-      <Ring value={mastery} size={62} thickness={5} color={color}>
-        <span className="font-mono text-base font-bold">{percent}%</span>
-        <span className="text-muted mt-0.5 text-[9px]">Mastered</span>
-      </Ring>
-      <span className="min-w-0">
-        {(selected || !unlocked || fresh || freed) && (
-          <span
-            className="mb-1 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wider uppercase [text-shadow:none]"
-            style={{
-              background: freed && !selected ? 'var(--success)' : unlocked ? color : '#24305c',
-              color: unlocked ? '#060a1a' : '#c9d2f0',
-            }}
-          >
-            {!unlocked && <LockIcon />}
-            {selected ? 'Selected' : freed ? 'Freed' : unlocked ? 'Unlocked' : 'Locked'}
-          </span>
-        )}
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-pressed={selected}
+        className={`map-banner flex flex-col items-center px-7 pt-2 pb-1.5 text-center whitespace-nowrap ${
+          unlocked ? '' : 'opacity-75'
+        }`}
+      >
         <span
-          className={`block text-lg leading-tight font-semibold whitespace-nowrap group-hover:underline ${
-            unlocked ? '' : 'text-[#9aa3c0]'
+          className={`text-[13px] leading-tight font-bold tracking-[0.08em] uppercase ${
+            unlocked ? 'text-text' : 'text-muted'
           }`}
         >
           {region.name}
+          {!unlocked && <span className="sr-only"> (locked)</span>}
         </span>
-        <span className="mt-0.5 block font-mono text-sm">
-          {stars}/9 <span className="text-warning">★</span>
-          <span className="sr-only"> stars</span>
-        </span>
-        <span
-          className={`text-muted block text-sm whitespace-nowrap ${freed ? 'line-through' : ''}`}
-        >
-          {region.boss}
-          {freed && <span className="sr-only"> (beaten)</span>}
-        </span>
-      </span>
-    </button>
+        {unlocked && (
+          <span className="mt-0.5 text-[11px] leading-none font-semibold tracking-wider uppercase">
+            {freed ? (
+              <span className="text-success">✓ Freed</span>
+            ) : fresh ? (
+              <span style={{ color }}>New</span>
+            ) : (
+              <span className="text-muted">
+                <span className="text-warning">★</span> {stars}/9
+                <span className="sr-only"> stars</span>
+              </span>
+            )}
+          </span>
+        )}
+      </button>
+    </span>
   )
 }

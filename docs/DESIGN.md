@@ -22,22 +22,30 @@ by heart: commands, flags, paths, ports, YAML fields and procedures.
 
 ## 2. The world map (Campaign hub)
 
-The map is the home screen. Each region is one CKA domain. How many questions a region has
+The map is the home screen. It shows only the map, sized to fit the window so the screen
+never scrolls, with a slim final-battle bar under it. Clicking an island opens its mission
+briefing (story, exam weight, mastery and the three stages) in a popup; the final-battle bar
+opens the final battle in a popup too. Each region is one CKA domain. How many questions a region has
 follows its exam weight.
 
-| #   | Region                    | CKA domain                                         | Weight | MVP items |
-| --- | ------------------------- | -------------------------------------------------- | ------ | --------- |
-| 1   | **Control Plane Citadel** | Cluster Architecture, Installation & Configuration | 25%    | ~75       |
-| 2   | **Scheduler Shoals**      | Workloads & Scheduling                             | 15%    | ~45       |
-| 3   | **Network Straits**       | Services & Networking                              | 20%    | ~60       |
-| 4   | **Volume Depths**         | Storage                                            | 10%    | ~30       |
-| 5   | **Crashloop Abyss**       | Troubleshooting                                    | 30%    | ~90       |
-|     |                           |                                                    |        | **~300**  |
+Kubeward is an island cluster inspired by Sri Lanka (see `docs/STORY.md`): each region is
+a famous Sri Lankan place paired with its Kubernetes topic.
 
-- Each region has **3 levels**. Levels 1–2 are normal; **level 3 is a Boss Incident**
-  (e.g. "The etcd Leviathan", "The OOMKill Kraken") with HP and a timer.
-- Regions 1–4 are open from the start. **Crashloop Abyss** unlocks after clearing the
-  level 1 of any two other regions, because troubleshooting builds on the rest.
+| #   | Region                       | Real place                               | CKA domain                                         | Weight | MVP items |
+| --- | ---------------------------- | ---------------------------------------- | -------------------------------------------------- | ------ | --------- |
+| 1   | **Sigiriya Control Rock**    | Sigiriya, the Lion Rock fortress         | Cluster Architecture, Installation & Configuration | 25%    | ~75       |
+| 2   | **ReplicaSet Tea Terraces**  | The tea hill country, Nuwara Eliya       | Workloads & Scheduling                             | 15%    | ~45       |
+| 3   | **Galle Ingress Fort**       | Galle Fort and its lighthouse            | Services & Networking                              | 20%    | ~60       |
+| 4   | **Anuradhapura Volume Wewa** | Anuradhapura's ancient reservoirs (wewa) | Storage                                            | 10%    | ~30       |
+| 5   | **Trinco CrashLoop Canyon**  | The deep sea canyon off Trincomalee      | Troubleshooting                                    | 30%    | ~90       |
+|     |                              |                                          |                                                    |        | **~300**  |
+
+- Each region has **3 stages** (Scout, Raid, Boss battle). The boss battle is against the
+  region's sea monster (e.g. "The etcd Leviathan") with HP, three hearts and a timer.
+- Regions open **one at a time** in the order above: only Sigiriya Control Rock is open at
+  the start, and beating a region's boss opens the next one. Trinco CrashLoop Canyon comes
+  last, because troubleshooting builds on the rest. A region the player has already played
+  in stays open, so older saves keep their access.
 - Clearing a level means scoring **≥ 70%**. The level gets 1–3 stars for accuracy and speed.
 
 ## 3. Question formats (MVP)
@@ -235,14 +243,14 @@ _why_-comments on non-obvious logic.
 Each milestone is built on a feature branch (`feat/…`), uses Conventional Commits, and is
 merged into `main` after your OK.
 
-| #   | Milestone           | Deliverable                                                                                                                |
-| --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| M1  | **Skeleton**        | Vite/React/TS app, Tailwind theme (dark/light), routing, layout shell, ESLint/Prettier, Vitest, CI workflow, `vercel.json` |
-| M2  | **Engine**          | Content schema + loader + validator, command normalizer, scoring, Leitner, mastery. Fully unit tested                      |
-| M3  | **Gameplay**        | The 5 question components, level runner, boss mode, hints, feedback and explanations                                       |
-| M4  | **Meta-game**       | World map, campaign unlocks, practice + review modes, XP/ranks/badges/streaks, persistence + export/import                 |
-| M5  | **Content**         | ~300 items across the 5 domains, checked against the current curriculum and docs. Your review                              |
-| M6  | **Polish and ship** | Knowledge dashboard, SFX, animations, accessibility pass, Vercel deploy                                                    |
+| #   | Milestone           | Deliverable                                                                                                                                          |
+| --- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1  | **Skeleton**        | Vite/React/TS app, Tailwind theme (dark only since the Sri Lanka update), routing, layout shell, ESLint/Prettier, Vitest, CI workflow, `vercel.json` |
+| M2  | **Engine**          | Content schema + loader + validator, command normalizer, scoring, Leitner, mastery. Fully unit tested                                                |
+| M3  | **Gameplay**        | The 5 question components, level runner, boss mode, hints, feedback and explanations                                                                 |
+| M4  | **Meta-game**       | World map, campaign unlocks, practice + review modes, XP/ranks/badges/streaks, persistence + export/import                                           |
+| M5  | **Content**         | ~300 items across the 5 domains, checked against the current curriculum and docs. Your review                                                        |
+| M6  | **Polish and ship** | Knowledge dashboard, SFX, animations, accessibility pass, Vercel deploy                                                                              |
 
 To give you something playable early, M3 ships with ~20 sample items.
 

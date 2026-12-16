@@ -30,7 +30,7 @@ describe('REGIONS', () => {
 
 describe('getRegion', () => {
   it('finds a region by id', () => {
-    expect(getRegion('storage').name).toBe('Volume Depths')
+    expect(getRegion('storage').name).toBe('Anuradhapura Volume Wewa')
   })
 })
 
@@ -38,7 +38,7 @@ describe('describeUnlock', () => {
   it('explains each unlock rule', () => {
     expect(describeUnlock({ kind: 'open' })).toBe('Open')
     expect(describeUnlock({ kind: 'afterBoss', region: 'architecture' })).toBe(
-      'Beat The etcd Leviathan in Control Plane Citadel to unlock',
+      'Beat The etcd Leviathan in Sigiriya Control Rock to unlock',
     )
   })
 })

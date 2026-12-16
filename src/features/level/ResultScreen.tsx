@@ -29,7 +29,7 @@ const HEADLINES: Record<Outcome, { title: string; sub: string; good: boolean }> 
   },
   victory: {
     title: 'Region freed!',
-    sub: 'You beat the boss and took the region back.',
+    sub: 'You beat the monster and won the region back for the island.',
     good: true,
   },
   defeated: {

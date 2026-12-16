@@ -1,28 +1,21 @@
 /**
  * MapPage: the Campaign hub, laid out like a game's world screen, and told
- * as a story (docs/STORY.md): five monsters hold the five regions, and the
- * player attacks them stage by stage to take the cluster back.
+ * as a story (docs/STORY.md): five sea monsters hold the five regions, and
+ * the player attacks them stage by stage to win the island cluster back.
  *
- * Top to bottom:
- *   1. the title, centred, with a HUD bar under it: rank and XP, day streak
- *      and reviews due,
- *   2. the world map, centred and as wide as the page,
- *   3. the mission briefing for the selected region: its story, exam weight
- *      and mastery on the left, and its three stages (Scout, Raid, Boss) side
- *      by side as a path on the right,
- *   4. the final battle: the real CKA exam, which opens once every region is
- *      freed.
+ * The screen shows only the map, sized to fit the window so nothing scrolls,
+ * with a slim final-battle bar under it. Rank and XP live in the header.
  *
- * Picking an island scrolls the briefing into view, so the player sees what
- * they picked without hunting for it. On a first visit the welcome guide
+ * Clicking an island opens its mission briefing in a popup: the region's
+ * story, exam weight and mastery, and its three stages (Scout, Raid, Boss)
+ * side by side as a path. The final-battle bar opens the final battle (the
+ * real CKA exam) in a popup the same way. On a first visit the welcome guide
  * tells the story before anything else.
  */
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { QUESTIONS } from '@/content/bank'
 import { describeUnlock, REGIONS, type DomainId, type Region } from '@/content/regions'
-import { toDay } from '@/engine/dates'
-import { reviewQueue } from '@/engine/leitner'
 import { domainMastery, readiness } from '@/engine/mastery'
 import {
   isLevelUnlocked,
@@ -31,14 +24,11 @@ import {
   regionStars,
   type SaveData,
 } from '@/engine/progress'
-import { rankFor } from '@/engine/ranks'
-import { displayedStreak } from '@/engine/streak'
 import { LEVEL_NUMBERS, type LevelNumber } from '@/features/level/levels'
 import { WelcomeGuide } from '@/features/welcome/WelcomeGuide'
 import { useProgress } from '@/store/progressStore'
 import { useSettings } from '@/store/settingsStore'
-import { ArrowRightIcon, FlameIcon, LockIcon, RepeatIcon, SkullIcon } from '@/ui/icons'
-import { RankEmblem } from '@/ui/RankBadge'
+import { ArrowRightIcon, CloseIcon, LockIcon, SkullIcon } from '@/ui/icons'
 import { Ring } from '@/ui/Ring'
 import { WorldMap, type IslandState } from './WorldMap'
 
@@ -51,8 +41,6 @@ const LEVEL_NAMES = { 1: 'Scout', 2: 'Raid', 3: 'Boss battle' } as const
  */
 const REGION_INK = 'color-mix(in oklab, var(--region) var(--region-ink-mix), var(--text))'
 
-const fmt = (n: number) => n.toLocaleString('en-US')
-
 /** Default selection: the first unlocked region that isn't finished yet. */
 function suggestedRegion(save: SaveData): DomainId {
   const next = REGIONS.find(
@@ -64,7 +52,10 @@ function suggestedRegion(save: SaveData): DomainId {
 export function MapPage() {
   const save = useProgress((s) => s.save)
   const [selected, setSelected] = useState<DomainId>(() => suggestedRegion(save))
-  const briefingRef = useRef<HTMLElement>(null)
+  /** The region whose briefing popup is open, if any. */
+  const [briefing, setBriefing] = useState<DomainId | null>(null)
+  /** Whether the final battle popup is open. */
+  const [finalOpen, setFinalOpen] = useState(false)
   const seenWelcome = useSettings((s) => s.seenWelcome)
   const setSeenWelcome = useSettings((s) => s.setSeenWelcome)
 
@@ -79,56 +70,35 @@ export function MapPage() {
       })),
     [save],
   )
-  const today = toDay()
-  const due = reviewQueue(save.items, today, Infinity).length
-  const streak = displayedStreak(save.streak, today)
-
-  /** Select a region and bring its briefing on screen. */
+  /** Select a region on the map and open its mission briefing. */
   function selectRegion(id: DomainId) {
     setSelected(id)
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    // Wait a frame so the briefing shows the new region before scrolling.
-    requestAnimationFrame(() =>
-      briefingRef.current?.scrollIntoView({
-        behavior: reduce ? 'auto' : 'smooth',
-        block: 'nearest',
-      }),
-    )
+    setBriefing(id)
   }
 
   return (
-    <div className="flex flex-col items-center">
-      <section className="flex flex-col items-center text-center">
-        <p className="text-muted font-mono text-base">
-          <span className="text-accent" aria-hidden="true">
-            ${' '}
-          </span>
-          kubectl get regions
-        </p>
-        <h1 className="mt-3 text-6xl font-bold tracking-tight">
-          Take back{' '}
-          <span className="from-accent to-accent-2 bg-gradient-to-r bg-clip-text text-transparent">
-            the cluster.
-          </span>
-        </h1>
-        <p className="text-muted mt-4 max-w-3xl text-lg leading-relaxed">
-          Five monsters have taken over your cluster. Win quizzes to attack them, free the regions
-          one by one, and get ready for the final battle: the real CKA exam.
-        </p>
-        <Hud xp={save.xp} streak={streak} due={due} />
-      </section>
+    // Exactly the window's height under the header (5rem + its 1px border),
+    // minus main's 2rem of padding, so the map screen never scrolls.
+    <div className="flex h-[calc(100dvh-7rem-1px)] min-h-[28rem] flex-col">
+      <h1 className="sr-only">Take back the cluster</h1>
 
-      <div className="mt-8 w-full max-w-[76rem]">
+      <div className="min-h-0 flex-1">
         <WorldMap islands={islands} selected={selected} onSelect={selectRegion} />
       </div>
 
-      <Briefing
-        ref={briefingRef}
-        island={islands.find((i) => i.region.id === selected)!}
-        save={save}
-      />
+      <FinalBattleBar islands={islands} save={save} onOpen={() => setFinalOpen(true)} />
 
-      <FinalBattle islands={islands} save={save} />
+      {briefing && (
+        <BriefingDialog
+          island={islands.find((i) => i.region.id === briefing)!}
+          save={save}
+          onClose={() => setBriefing(null)}
+        />
+      )}
+
+      {finalOpen && (
+        <FinalBattleDialog islands={islands} save={save} onClose={() => setFinalOpen(false)} />
+      )}
 
       {!seenWelcome && <WelcomeGuide onClose={() => setSeenWelcome(true)} />}
     </div>
@@ -136,82 +106,55 @@ export function MapPage() {
 }
 
 /**
- * The HUD bar under the title: rank with an XP bar, day streak and reviews
- * due, in one glass strip with bracket corners like a game overlay.
+ * The mission briefing for a region, as a popup over the map. It is a native
+ * <dialog> opened with showModal(), so the browser keeps focus inside it, Esc
+ * closes it, and focus goes back to the island that opened it. A click on the
+ * dimmed backdrop or the close button closes it too.
  */
-function Hud({ xp, streak, due }: { xp: number; streak: number; due: number }) {
-  const { rank, next, progress } = rankFor(xp)
-  return (
-    <div className="hud-frame border-line bg-surface/70 relative mt-8 flex items-stretch rounded-2xl border backdrop-blur-md">
-      <div className="flex items-center gap-4 px-6 py-4">
-        <RankEmblem className="size-11" />
-        <div className="w-56 text-left">
-          <p className="text-muted text-xs font-semibold tracking-widest uppercase">Rank</p>
-          <p className="text-xl font-bold">{rank.name}</p>
-          <span
-            role="progressbar"
-            aria-label={`Progress to ${next?.name ?? 'top rank'}`}
-            aria-valuenow={Math.round(progress * 100)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            className="bg-line/70 mt-2 block h-1.5 overflow-hidden rounded-full"
-          >
-            <span
-              className="from-accent-2 to-accent block h-full rounded-full bg-gradient-to-r"
-              style={{ width: `${Math.max(progress * 100, 2)}%` }}
-            />
-          </span>
-          <p className="text-muted mt-1 font-mono text-xs">
-            {next ? `${fmt(xp)} / ${fmt(next.minXp)} XP` : `${fmt(xp)} XP · top rank`}
-          </p>
-        </div>
-      </div>
-      <div className="border-line flex items-center gap-3 border-l px-6 py-4">
-        <FlameIcon className="size-8" />
-        <div className="text-left">
-          <p className="font-mono text-2xl font-bold">{streak}</p>
-          <p className="text-muted text-sm">day streak</p>
-        </div>
-      </div>
-      <Link
-        to="/review"
-        className="border-line hover:bg-danger/10 flex items-center gap-3 rounded-r-2xl border-l px-6 py-4 transition"
-      >
-        <RepeatIcon className="text-danger size-8" />
-        <div className="text-left">
-          <p className="font-mono text-2xl font-bold">{due}</p>
-          <p className="text-muted text-sm">due for review</p>
-        </div>
-      </Link>
-    </div>
-  )
-}
-
-/** The mission briefing for the selected region, under the map. */
-function Briefing({
-  ref,
+function BriefingDialog({
   island,
   save,
+  onClose,
 }: {
-  ref: React.Ref<HTMLElement>
   island: IslandState
   save: SaveData
+  onClose: () => void
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const { region, unlocked, mastery } = island
 
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (dialog && !dialog.open) dialog.showModal()
+  }, [])
+
   return (
-    <section
-      ref={ref}
+    <dialog
+      ref={dialogRef}
       aria-labelledby="region-title"
-      className="hud-frame border-line bg-surface/80 relative mt-8 w-full max-w-[76rem] scroll-mb-8 overflow-hidden rounded-3xl border p-8 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.5)] backdrop-blur-md"
+      // Esc and the close button both end up here, through the dialog's close event.
+      onClose={onClose}
+      // A click on the backdrop lands on the <dialog> itself, outside its content.
+      onClick={(e) => {
+        if (e.target === e.currentTarget) e.currentTarget.close()
+      }}
+      className="border-line bg-surface text-text m-auto max-h-[92vh] w-[min(68rem,94vw)] overflow-x-hidden overflow-y-auto rounded-3xl border p-8 shadow-2xl backdrop:bg-[#05060d]/75 backdrop:backdrop-blur-sm"
       style={{ ['--region' as string]: region.color }}
     >
+      <button
+        type="button"
+        onClick={() => dialogRef.current?.close()}
+        aria-label="Close mission briefing"
+        className="border-line text-muted hover:text-text hover:bg-surface-2 absolute top-5 right-5 z-10 grid size-10 place-items-center rounded-full border transition"
+      >
+        <CloseIcon />
+      </button>
       <div
         aria-hidden="true"
         className="absolute -top-32 -left-24 h-72 w-72 rounded-full opacity-20 blur-3xl"
         style={{ background: 'var(--region)' }}
       />
-      <div className="relative grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] xl:items-center">
+      <div className="relative grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:items-center">
         <div>
           <p
             className="text-xs font-bold tracking-[0.25em] uppercase"
@@ -282,7 +225,7 @@ function Briefing({
           </p>
         </div>
       </div>
-    </section>
+    </dialog>
   )
 }
 
@@ -372,7 +315,7 @@ function StageCard({ region, n, save }: { region: Region; n: LevelNumber; save: 
           </span>
           <span
             className="shrink-0 rounded-lg px-3 py-2 text-xs font-bold tracking-wider whitespace-nowrap uppercase transition group-hover:brightness-110"
-            style={{ background: 'var(--region)', color: '#060a1a' }}
+            style={{ background: 'var(--region)', color: 'var(--bg)' }}
           >
             {cleared ? 'Rematch' : 'Attack'}
           </span>
@@ -410,23 +353,95 @@ function StageCard({ region, n, save }: { region: Region; n: LevelNumber; save: 
 const EXAM_READY_AT = 80
 
 /**
- * The final battle: the real CKA exam. It stays sealed until every region is
- * freed. Freeing the regions means the player has seen everything; the
- * readiness score says how much they remember, so the game only says "book
- * your exam" once that is high too, and points to the Stats page either way.
+ * The slim bar under the map: the final battle's name, how many regions are
+ * freed, and whether it is open yet. Clicking it opens the final battle popup.
  */
-function FinalBattle({ islands, save }: { islands: IslandState[]; save: SaveData }) {
+function FinalBattleBar({
+  islands,
+  save,
+  onOpen,
+}: {
+  islands: IslandState[]
+  save: SaveData
+  onOpen: () => void
+}) {
+  const freed = islands.filter((i) => i.freed).length
+  const open = freed === islands.length
+  const score = Math.round(readiness(QUESTIONS, save.items) * 100)
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="border-line bg-surface/80 hover:bg-surface-2 mx-auto mt-3 flex shrink-0 items-center gap-6 rounded-2xl border px-6 py-2.5 text-sm backdrop-blur-md transition"
+      style={{ ['--region' as string]: 'var(--accent)' }}
+    >
+      <span className="text-accent text-xs font-bold tracking-[0.25em] uppercase">
+        Final battle
+      </span>
+      <span className="font-semibold">The CKA exam</span>
+      <span className="text-muted font-mono">
+        {freed}/{islands.length} regions freed · {score}% exam ready
+      </span>
+      <span className="text-muted flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
+        {open ? (
+          <span className="text-accent">Open</span>
+        ) : (
+          <>
+            <LockIcon /> Sealed
+          </>
+        )}
+      </span>
+    </button>
+  )
+}
+
+/**
+ * The final battle popup: the real CKA exam. It stays sealed until every
+ * region is freed. Freeing the regions means the player has seen everything;
+ * the readiness score says how much they remember, so the game only says
+ * "book your exam" once that is high too, and points to the Stats page
+ * either way. A native <dialog>, like the mission briefing.
+ */
+function FinalBattleDialog({
+  islands,
+  save,
+  onClose,
+}: {
+  islands: IslandState[]
+  save: SaveData
+  onClose: () => void
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const freed = islands.filter((i) => i.freed).length
   const open = freed === islands.length
   const score = Math.round(readiness(QUESTIONS, save.items) * 100)
   const ready = open && score >= EXAM_READY_AT
 
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (dialog && !dialog.open) dialog.showModal()
+  }, [])
+
   return (
-    <section
+    <dialog
+      ref={dialogRef}
       aria-labelledby="final-title"
-      className="hud-frame border-line bg-surface/80 relative mt-8 mb-4 w-full max-w-[76rem] overflow-hidden rounded-3xl border p-8 backdrop-blur-md"
-      style={{ ['--region' as string]: '#f5c451' }}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) e.currentTarget.close()
+      }}
+      className="border-line bg-surface text-text m-auto w-[min(60rem,94vw)] overflow-hidden rounded-3xl border p-8 pr-20 shadow-2xl backdrop:bg-[#05060d]/75 backdrop:backdrop-blur-sm"
+      style={{ ['--region' as string]: 'var(--accent)' }}
     >
+      <button
+        type="button"
+        onClick={() => dialogRef.current?.close()}
+        aria-label="Close final battle"
+        className="border-line text-muted hover:text-text hover:bg-surface-2 absolute top-5 right-5 z-10 grid size-10 place-items-center rounded-full border transition"
+      >
+        <CloseIcon />
+      </button>
       <div
         aria-hidden="true"
         className="absolute -right-24 -bottom-32 h-72 w-72 rounded-full opacity-20 blur-3xl"
@@ -445,9 +460,9 @@ function FinalBattle({ islands, save }: { islands: IslandState[]; save: SaveData
           </h2>
           <p className="mt-3 leading-relaxed">
             {ready
-              ? 'Every region is free, and you remember what you learned. You are ready for the real fight. Book your CKA exam, and go win it!'
+              ? 'Every region of the island is free, and you remember what you learned. You are ready for the real fight. Book your CKA exam, and go win it!'
               : open
-                ? `Every region is free! Keep reviewing until you are ${EXAM_READY_AT}% exam ready, then book your CKA exam.`
+                ? `Every region of the island is free! Keep reviewing until you are ${EXAM_READY_AT}% exam ready, then book your CKA exam.`
                 : 'This is the real fight. When all five regions are free, you will know everything the exam asks you to remember.'}
           </p>
         </div>
@@ -477,7 +492,7 @@ function FinalBattle({ islands, save }: { islands: IslandState[]; save: SaveData
             <Link
               to="/stats"
               className="rounded-xl px-5 py-3 text-sm font-bold tracking-wider whitespace-nowrap uppercase transition hover:brightness-110"
-              style={{ background: 'var(--region)', color: '#060a1a' }}
+              style={{ background: 'var(--region)', color: 'var(--bg)' }}
             >
               {ready ? 'Check your readiness' : 'See what to review'}
             </Link>
@@ -488,6 +503,6 @@ function FinalBattle({ islands, save }: { islands: IslandState[]; save: SaveData
           )}
         </div>
       </div>
-    </section>
+    </dialog>
   )
 }

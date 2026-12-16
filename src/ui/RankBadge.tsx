@@ -17,8 +17,8 @@ export function RankEmblem({ className = 'size-8' }: { className?: string }) {
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#8b7bff" />
-          <stop offset="1" stopColor="#4fd1e8" />
+          <stop offset="0" stopColor="var(--accent)" />
+          <stop offset="1" stopColor="var(--accent-2)" />
         </linearGradient>
       </defs>
       <path
@@ -61,14 +61,14 @@ export function RankBadge({ xp, compact = false }: { xp: number; compact?: boole
   if (compact) {
     return (
       <span
-        className="border-line bg-surface/70 flex w-44 items-center gap-3 rounded-2xl border px-4 py-2 xl:w-60 2xl:w-72"
+        className="game-plate flex h-12 w-36 items-center gap-2.5 rounded-xl px-3 xl:w-72 xl:gap-3 xl:px-3.5 2xl:w-80"
         title={label}
       >
         <RankEmblem />
         <span className="min-w-0 flex-1" aria-hidden="true">
           <span className="flex items-baseline justify-between gap-2">
-            <span className="font-semibold">{rank.name}</span>
-            <span className="text-muted hidden font-mono text-xs xl:inline">
+            <span className="truncate font-semibold">{rank.name}</span>
+            <span className="text-muted hidden shrink-0 font-mono text-xs whitespace-nowrap xl:inline">
               {fmt(xp)}
               {next ? ` / ${fmt(next.minXp)}` : ''} XP
             </span>

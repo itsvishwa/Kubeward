@@ -1,6 +1,6 @@
 /**
- * Nova, the player's first mate (docs/STORY.md), drawn from her artwork in
- * src/assets/nova.
+ * Nova, the Warden's navigator (docs/STORY.md), drawn from her
+ * artwork in src/assets/nova.
  *
  * - `NovaFace`: her portrait in a round frame, with a mood:
  *   `smile` while she talks, `excited` for wins and big news, `thinking` for

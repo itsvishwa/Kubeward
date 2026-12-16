@@ -42,68 +42,73 @@ export interface Region {
 }
 
 /**
- * Regions in story order: the path the Warden sails, each region opening when
- * the one before it is freed. Crashloop Abyss comes last because
+ * Regions in story order: the path the Warden sails around the island, from
+ * Sigiriya to the canyon off Trincomalee, each region opening when the one
+ * before it is freed. Trinco CrashLoop Canyon comes last because
  * troubleshooting builds on everything else.
+ *
+ * Each region is a famous Sri Lankan place paired with its Kubernetes topic
+ * (docs/STORY.md). Monsters attack the island, never its temples: keep the
+ * text respectful of these real heritage sites.
  */
 export const REGIONS: readonly Region[] = [
   {
     id: 'architecture',
-    name: 'Control Plane Citadel',
+    name: 'Sigiriya Control Rock',
     domain: 'Cluster Architecture, Installation & Configuration',
     weight: 25,
-    tagline: 'kubeadm, etcd and RBAC guard the gates.',
+    tagline: 'kubeadm, etcd and RBAC guard the Lion Gate.',
     story:
-      'The control plane is the brain of the cluster. The etcd Leviathan has wrapped itself around the Citadel and is eating its memory. Take back the gates with kubeadm, etcd and RBAC.',
-    color: '#8b7bff',
+      "Sigiriya, the Lion Rock, rises high above the island. From here the control plane runs the whole cluster. The etcd Leviathan has coiled around the rock and is eating the cluster's memory. Take back the Lion Gate with kubeadm, etcd and RBAC.",
+    color: '#a06bff',
     boss: 'The etcd Leviathan',
     unlock: { kind: 'open' },
   },
   {
     id: 'workloads',
-    name: 'Scheduler Shoals',
+    name: 'ReplicaSet Tea Terraces',
     domain: 'Workloads & Scheduling',
     weight: 15,
-    tagline: 'Rollouts, taints and affinities in shifting water.',
+    tagline: 'Every pod planted where it fits: rollouts, taints and affinity.',
     story:
-      'This is where pods are born and find a home. The Evicted Hydra keeps throwing pods off their nodes. Win back control of rollouts, taints and scheduling.',
-    color: '#3dd6c6',
+      'On the green hills of the tea country, pods grow in neat rows, each one planted where it fits. The Evicted Hydra tears pods out of their rows and throws them off their nodes. Win back control of rollouts, taints and scheduling.',
+    color: '#2fd67b',
     boss: 'The Evicted Hydra',
     unlock: { kind: 'afterBoss', region: 'architecture' },
   },
   {
     id: 'networking',
-    name: 'Network Straits',
+    name: 'Galle Ingress Fort',
     domain: 'Services & Networking',
     weight: 20,
-    tagline: 'Services, DNS and policies chart every route.',
+    tagline: 'Services, DNS and policies guide every ship through the gates.',
     story:
-      'Every message in the cluster sails through these waters. The DNS Siren sings false names and sends traffic the wrong way. Fix Services, DNS and network policies to clear the routes.',
-    color: '#4fa8ff',
+      "The old sea fort of Galle and its lighthouse guide every ship safely into the harbour. The DNS Siren sings false names, and her song leads the ships, the cluster's traffic, the wrong way. Fix Services, DNS and network policies to clear the routes.",
+    color: '#2fa8ff',
     boss: 'The DNS Siren',
     unlock: { kind: 'afterBoss', region: 'workloads' },
   },
   {
     id: 'storage',
-    name: 'Volume Depths',
+    name: 'Anuradhapura Volume Wewa',
     domain: 'Storage',
     weight: 10,
-    tagline: 'Volumes and claims anchored far below.',
+    tagline: 'Volumes and claims, stored like water for a kingdom.',
     story:
-      'Deep below, the cluster keeps its data safe. The Unbound Kraken has broken the claims that hold the volumes in place. Bind them again before the data is lost.',
-    color: '#ffb44f',
+      'Long ago, the great reservoirs (wewa) of Anuradhapura stored water for a whole kingdom. Here the cluster keeps its data. The Unbound Kraken broke the sluice gates, so claims no longer reach their volumes. Bind them again before the data is lost.',
+    color: '#ff8a3d',
     boss: 'The Unbound Kraken',
     unlock: { kind: 'afterBoss', region: 'networking' },
   },
   {
     id: 'troubleshooting',
-    name: 'Crashloop Abyss',
+    name: 'Trinco CrashLoop Canyon',
     domain: 'Troubleshooting',
     weight: 30,
-    tagline: 'Where broken clusters sink. Bring them back.',
+    tagline: 'Where broken clusters sink. Read the logs and bring them back.',
     story:
-      'Broken clusters sink here and never come back up. The CrashLoop Behemoth keeps everything crashing and restarting. Only a Warden who knows the other regions can bring them back.',
-    color: '#ff5d73',
+      'Off the coast of Trincomalee, a deep canyon drops into the dark sea. Broken clusters sink here. The CrashLoop Behemoth keeps everything crashing in an endless loop. Only a Warden who knows the other regions can read the logs and bring them back.',
+    color: '#ff3d6e',
     boss: 'The CrashLoop Behemoth',
     unlock: { kind: 'afterBoss', region: 'storage' },
   },
