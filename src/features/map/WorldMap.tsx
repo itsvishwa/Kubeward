@@ -1,25 +1,27 @@
 /**
- * WorldMap: the sea chart of the five regions.
+ * WorldMap: the painted chart of the five regions.
  *
  * Layers, back to front:
- *   1. the chart background (CSS `.sea-chart`: deep water, nebula glow, grid, stars),
- *   2. an SVG overlay with dashed sailing routes and two ships,
- *   3. one island painting per region (src/assets/islands, with a drawn
- *      placeholder if one is missing), which gets a glowing ring when selected,
+ *   1. the painted sea chart (src/assets/map/sea-chart.webp): a torn-edged
+ *      starry sea with a glowing spot for each region and the routes between
+ *      them already painted in,
+ *   2. two small ships bobbing on the painted routes,
+ *   3. one island painting per region, standing on its spot (src/assets/islands,
+ *      with a drawn placeholder if one is missing); the selected one gets a ring,
  *   4. one label per region: a mastery ring, name, stars and boss. The label is
  *      the real button, so the map works with the keyboard and screen readers.
  *
- * The chart is laid out once on a fixed 1000×625 stage and the whole stage is
- * scaled to the width it gets, so islands, labels, routes and ships always line
- * up the same way, whatever the screen size.
- * The chart always uses the dark palette (data-theme="dark"), like a night sea,
- * because the island art is painted for it.
+ * The chart is laid out once on a fixed stage the shape of the painting, and the
+ * whole stage is scaled to the width it gets, so everything lines up the same
+ * way at any screen size. Labels use the dark palette (data-theme="dark") in
+ * both themes, because they sit on the dark painting.
  */
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { DomainId, Region } from '@/content/regions'
 import { AnchorIcon, LockIcon } from '@/ui/icons'
 import { Ring } from '@/ui/Ring'
+import seaChart from '@/assets/map/sea-chart.webp'
 import { islandImage } from './islandArt'
 
 export interface IslandState {
@@ -38,86 +40,30 @@ interface WorldMapProps {
 }
 
 /**
- * Where each region sits, in % of the chart: the island's centre and width,
- * and the top-left corner of its label.
+ * Where each region sits, in % of the chart: the island's centre and width
+ * (each island stands on its painted spot), and the top-left of its label.
  */
 const LAYOUT: Record<
   DomainId,
   { island: { x: number; y: number; w: number }; label: { x: number; y: number } }
 > = {
-  architecture: { island: { x: 20, y: 23.5, w: 19 }, label: { x: 7, y: 37.5 } },
-  workloads: { island: { x: 76, y: 22, w: 23 }, label: { x: 65, y: 37 } },
-  networking: { island: { x: 49, y: 45, w: 21 }, label: { x: 39.5, y: 61 } },
-  storage: { island: { x: 22, y: 69, w: 16 }, label: { x: 13, y: 81 } },
-  troubleshooting: { island: { x: 78, y: 65, w: 21 }, label: { x: 66, y: 79 } },
+  architecture: { island: { x: 27.5, y: 30, w: 17 }, label: { x: 3, y: 44 } },
+  workloads: { island: { x: 55, y: 19.7, w: 17 }, label: { x: 65, y: 11 } },
+  networking: { island: { x: 78.5, y: 39.5, w: 16 }, label: { x: 48.5, y: 45 } },
+  storage: { island: { x: 63, y: 69.5, w: 15 }, label: { x: 72, y: 77 } },
+  troubleshooting: { island: { x: 31, y: 67.8, w: 16 }, label: { x: 6, y: 80 } },
 }
 
-/**
- * Sailing routes: from one island's edge to the next, in chart % (x of the
- * width, y of the height), with how far the curve bows sideways (in overlay
- * units) and whether a ship sails on it. Purely decorative.
- */
-interface Route {
-  from: DomainId
-  to: DomainId
-  start: [number, number]
-  end: [number, number]
-  bend: number
-  ship?: boolean
-}
-
-const ROUTES: Route[] = [
-  {
-    from: 'architecture',
-    to: 'workloads',
-    start: [30, 29],
-    end: [64.5, 21],
-    bend: -60,
-    ship: true,
-  },
-  { from: 'workloads', to: 'networking', start: [67, 33], end: [59.5, 45], bend: -40 },
-  { from: 'networking', to: 'storage', start: [39, 52], end: [27, 61], bend: 30 },
-  {
-    from: 'storage',
-    to: 'troubleshooting',
-    start: [30, 70],
-    end: [67.5, 66],
-    bend: 95,
-    ship: true,
-  },
+/** Ships sailing on the painted routes, in % of the chart. */
+const SHIPS: [number, number][] = [
+  [41.7, 30.3],
+  [47.9, 82.8],
 ]
-
-/** The overlay's coordinate box (16:10, like the chart). */
-const VB = { w: 1600, h: 1000 }
-const toVB = ([x, y]: [number, number]): [number, number] => [(x / 100) * VB.w, (y / 100) * VB.h]
-
-/** A cubic curve from a to b, bowed sideways by `bend`; also its midpoint (for the ship). */
-function routeGeometry(route: Route) {
-  const a = toVB(route.start)
-  const b = toVB(route.end)
-  const dx = b[0] - a[0]
-  const dy = b[1] - a[1]
-  const len = Math.hypot(dx, dy) || 1
-  // Unit normal to the line from a to b.
-  const nx = -dy / len
-  const ny = dx / len
-  const c1: [number, number] = [a[0] + dx / 3 + nx * route.bend, a[1] + dy / 3 + ny * route.bend]
-  const c2: [number, number] = [
-    a[0] + (2 * dx) / 3 + nx * route.bend,
-    a[1] + (2 * dy) / 3 + ny * route.bend,
-  ]
-  // Point at t = 0.5 on the cubic.
-  const mid: [number, number] = [
-    (a[0] + 3 * c1[0] + 3 * c2[0] + b[0]) / 8,
-    (a[1] + 3 * c1[1] + 3 * c2[1] + b[1]) / 8,
-  ]
-  return { a, b, mid, d: `M${a[0]} ${a[1]} C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${b[0]} ${b[1]}` }
-}
 
 const pct = (n: number) => `${n}%`
 
 /** The design size of the chart; it is scaled to fit its container. */
-const STAGE = { w: 1000, h: 625 }
+const STAGE = { w: 1000, h: 604 }
 
 /** Scale factor that fits the stage into the element's current width. */
 function useStageScale() {
@@ -139,19 +85,10 @@ function useStageScale() {
 const LOCKED_COLOR = '#56618c'
 
 export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
-  const byId = Object.fromEntries(islands.map((i) => [i.region.id, i])) as Record<
-    DomainId,
-    IslandState
-  >
-
   const { ref, scale } = useStageScale()
 
   return (
-    <div
-      ref={ref}
-      data-theme="dark"
-      className="sea-chart border-line text-text relative aspect-[16/10] overflow-hidden rounded-3xl border"
-    >
+    <div ref={ref} data-theme="dark" className="text-text relative aspect-[1000/604]">
       <div
         className="absolute top-0 left-0 origin-top-left"
         style={{
@@ -162,7 +99,13 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
           visibility: scale === null ? 'hidden' : 'visible',
         }}
       >
-        <ChartOverlay byId={byId} />
+        <img
+          src={seaChart}
+          alt=""
+          draggable={false}
+          className="pointer-events-none absolute inset-0 h-full w-full select-none"
+        />
+        <Ships />
 
         {islands.map((island, i) => (
           <IslandArt
@@ -197,67 +140,24 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
   )
 }
 
-/** Sailing routes and ships. */
-function ChartOverlay({ byId }: { byId: Record<DomainId, IslandState> }) {
-  const routes = ROUTES.map((r) => ({ ...r, ...routeGeometry(r) }))
+/** Two ships bobbing on the painted routes (decorative). */
+function Ships() {
   return (
     <svg
-      viewBox={`0 0 ${VB.w} ${VB.h}`}
+      viewBox={`0 0 ${STAGE.w} ${STAGE.h}`}
       className="pointer-events-none absolute inset-0 h-full w-full"
       aria-hidden="true"
     >
-      <defs>
-        {routes.map(({ from, to, a, b }) => (
-          <linearGradient
-            key={`${from}-${to}`}
-            id={`route-${from}-${to}`}
-            gradientUnits="userSpaceOnUse"
-            x1={a[0]}
-            y1={a[1]}
-            x2={b[0]}
-            y2={b[1]}
-          >
-            <stop offset="0" stopColor={byId[from].region.color} />
-            <stop offset="1" stopColor={byId[to].region.color} />
-          </linearGradient>
-        ))}
-      </defs>
-
-      {routes.map(({ from, to, d, a, b }) => {
-        // A route into a locked region is faded.
-        const open = byId[to].unlocked
-        return (
-          <g key={`${from}-${to}`} opacity={open ? 0.9 : 0.35}>
-            <path
-              d={d}
-              fill="none"
-              stroke={`url(#route-${from}-${to})`}
-              strokeWidth="3"
-              strokeDasharray="10 10"
-              strokeLinecap="round"
-            />
-            {[a, b].map(([x, y], i) => {
-              const color = (i === 0 ? byId[from] : byId[to]).region.color
-              return (
-                <g key={i}>
-                  <circle cx={x} cy={y} r="15" fill={color} opacity="0.22" />
-                  <circle cx={x} cy={y} r="7" fill={color} />
-                </g>
-              )
-            })}
+      {SHIPS.map(([x, y]) => (
+        <g
+          key={`${x}-${y}`}
+          transform={`translate(${(x / 100) * STAGE.w} ${(y / 100) * STAGE.h}) scale(0.55)`}
+        >
+          <g className="ship-bob">
+            <Ship />
           </g>
-        )
-      })}
-
-      {routes.map(({ from, to, ship, mid }) =>
-        ship ? (
-          <g key={`ship-${from}-${to}`} transform={`translate(${mid[0]} ${mid[1] + 14})`}>
-            <g className="ship-bob">
-              <Ship />
-            </g>
-          </g>
-        ) : null,
-      )}
+        </g>
+      ))}
     </svg>
   )
 }
@@ -309,8 +209,8 @@ function IslandArt({
       style={
         {
           left: pct(x - w / 2),
-          // 16:10 chart, square island box: its height is 1.6 × its width in chart %.
-          top: pct(y - w * 0.8),
+          // A square island box: its height in % of the chart is w × (stage width / height).
+          top: pct(y - (w * STAGE.w) / STAGE.h / 2),
           width: pct(w),
           '--region': unlocked ? region.color : LOCKED_COLOR,
         } as CSSProperties
@@ -326,7 +226,11 @@ function IslandArt({
         className={`island-float relative h-full w-full transition duration-300 hover:scale-[1.04] ${
           unlocked ? '' : 'brightness-[0.8] saturate-[0.55]'
         } ${selected ? 'scale-[1.03]' : ''}`}
-        style={{ animationDelay: `${-delay * 25}s` }}
+        style={{
+          animationDelay: `${-delay * 25}s`,
+          // The selected island glows in its region colour.
+          filter: selected ? 'drop-shadow(0 0 14px var(--region))' : undefined,
+        }}
       >
         {src ? (
           <img src={src} alt="" className="h-full w-full object-contain" draggable={false} />
@@ -411,7 +315,7 @@ function IslandLabel({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className="group flex items-center gap-3 rounded-2xl p-1.5 text-left [text-shadow:0_1px_8px_#060a1a]"
+      className="group flex items-center gap-3 rounded-2xl bg-[#060a1a]/55 py-1.5 pr-4 pl-1.5 text-left backdrop-blur-[2px] [text-shadow:0_1px_8px_#060a1a]"
     >
       <Ring value={mastery} size={62} thickness={5} color={color}>
         <span className="font-mono text-base font-bold">{percent}%</span>

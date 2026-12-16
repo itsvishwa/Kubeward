@@ -165,24 +165,6 @@
 
 /* ---------- World map ---------- */
 
-/*
- * The sea chart behind the islands: deep water, three nebula glows in the
- * region colours, a faint navigation grid and a layer of stars.
- */
-.sea-chart {
-  background:
-    radial-gradient(38% 34% at 22% 30%, rgb(139 123 255 / 0.16), transparent 70%),
-    radial-gradient(40% 36% at 78% 24%, rgb(61 214 198 / 0.14), transparent 70%),
-    radial-gradient(42% 38% at 52% 52%, rgb(79 168 255 / 0.14), transparent 72%),
-    radial-gradient(34% 30% at 80% 78%, rgb(255 93 115 / 0.12), transparent 70%),
-    radial-gradient(34% 30% at 26% 76%, rgb(255 180 79 / 0.1), transparent 70%),
-    linear-gradient(to right, rgb(120 150 255 / 0.07) 1px, transparent 1px) 0 0 / 8.333% 100%,
-    linear-gradient(to bottom, rgb(120 150 255 / 0.07) 1px, transparent 1px) 0 0 / 100% 13.333%,
-    radial-gradient(1px 1px at 30px 40px, rgb(230 236 255 / 0.8), transparent) 0 0 / 180px 150px,
-    radial-gradient(1.5px 1.5px at 110px 90px, rgb(79 209 232 / 0.7), transparent) 0 0 / 260px 210px,
-    linear-gradient(160deg, #0a1638, #071026 55%, #0a1230);
-}
-
 /* Islands drift gently (each gets its own animation-delay, so they're out of step). */
 .island-float {
   animation: island-float 7s ease-in-out infinite;
