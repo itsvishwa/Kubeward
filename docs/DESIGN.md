@@ -1,0 +1,251 @@
+# Kubeward — Design Spec (v1 / MVP)
+
+> Status: **DRAFT, awaiting approval.** Built from the answers in
+> [REQUIREMENTS_QUESTIONS.md](REQUIREMENTS_QUESTIONS.md). Nothing is built until this is approved.
+
+## 1. Concept
+
+**Kubeward** is a browser game for people preparing for the **CKA exam**. You are the
+*warden* of a Kubernetes cluster adrift in a dark space-ocean. You sail between five regions,
+one per exam domain, and clear levels by recalling the things the exam expects you to know
+by heart: commands, flags, paths, ports, YAML fields and procedures.
+
+- **Tagline:** *Keep the cluster alive.*
+- **Player:** anyone preparing for the CKA who already knows the basics (Pod, Deployment, Service).
+  The game drills recall and exam speed rather than teaching from zero.
+- **Language:** English only.
+- **Platform:** online web app (SPA). Desktop first, fully playable on mobile. Not a PWA, no offline mode.
+
+## 2. The world map (Campaign hub)
+
+The map is the home screen. Each region is one CKA domain. How many questions a region has
+follows its exam weight.
+
+| # | Region | CKA domain | Weight | MVP items |
+|---|---|---|---|---|
+| 1 | **Control Plane Citadel** | Cluster Architecture, Installation & Configuration | 25% | ~75 |
+| 2 | **Scheduler Shoals** | Workloads & Scheduling | 15% | ~45 |
+| 3 | **Network Straits** | Services & Networking | 20% | ~60 |
+| 4 | **Volume Depths** | Storage | 10% | ~30 |
+| 5 | **Crashloop Abyss** | Troubleshooting | 30% | ~90 |
+| | | | | **~300** |
+
+- Each region has **3 levels**. Levels 1–2 are normal; **level 3 is a Boss Incident**
+  (e.g. "The etcd Leviathan", "The OOMKill Kraken") with HP and a timer.
+- Regions 1–4 are open from the start. **Crashloop Abyss** unlocks after clearing the
+  level 1 of any two other regions, because troubleshooting builds on the rest.
+- Clearing a level means scoring **≥ 70%**. The level gets 1–3 stars for accuracy and speed.
+
+## 3. Question formats (MVP)
+
+| Format | What the player does | Example |
+|---|---|---|
+| **Multiple choice** | Pick 1 of 4 (or several, if marked) | "Which port does the kube-scheduler serve on?" |
+| **Command** | Type into a fake terminal | "Create a deployment `web` with image `nginx` and 3 replicas" |
+| **YAML fill-in** | Fill blanks in a YAML snippet | `tolerations: - key: … operator: ___ effect: ___` |
+| **Order the steps** | Drag or keyboard-sort steps | kubeadm control-plane upgrade order |
+| **Flashcard** | Flip, then rate yourself (Again / Hard / Good / Easy) | "Static Pod manifest directory?" |
+
+Next release: **Match pairs**, **Spot the bug**.
+
+On mobile, command questions appear less often, and practice mode can turn them into multiple
+choice (accuracy still counts).
+
+### 3.1 Checking typed commands
+
+There is no real cluster and nothing is executed. A typed answer goes through a **normalizer**,
+and the result is compared with each accepted answer, normalized the same way:
+
+1. Tokenize like a shell (handles quotes).
+2. Expand aliases: `k` → `kubectl`, short resource names → canonical (`po` → `pods`, `deploy` → `deployments` …).
+3. Treat short and long flags as equal: `-n` ≡ `--namespace`, `-o` ≡ `--output`, `-l` ≡ `--selector` …
+4. Treat `--flag=value` and `--flag value` as equal.
+5. Ignore flag order; keep positional argument order.
+6. Drop flags that are harmless and appear in neither answer, such as `--dry-run=client -o yaml`
+   when the question doesn't ask for output. Exact rules are defined per question.
+
+Each question can list several accepted answers. A wrong answer shows the closest
+accepted answer with a **diff** (missing or extra tokens highlighted).
+
+## 4. Game modes
+
+| Mode | MVP? | Description |
+|---|---|---|
+| **Campaign** | ✅ | The map, regions, levels and bosses |
+| **Practice** | ✅ | Pick domain, topic, format and count. No HP, no timer, no pressure |
+| **Review** | ✅ | Spaced-repetition queue of items you missed or rated hard |
+| **Daily Challenge** | Next | 10 items/day, same for everyone (date-seeded), streak bonus |
+| **Exam Simulation** | Next | Timed mixed set; full (2 h) or quick (30 min); per-domain score report |
+
+### 4.1 Failure mechanics
+
+- **HP and timer only in Boss levels** (and Exam Sim later). In a boss, a wrong answer costs
+  1 of 3 hearts, and the boss has an HP bar that correct answers deplete.
+- Normal levels, Practice and Review are relaxed: no HP, and the time taken is only used for stars.
+
+### 4.2 Hints
+
+- Each question has 1–2 progressive hints (e.g. "starts with `kubectl create`" → "flag for replicas is…").
+- Using a hint costs **25% of that question's XP**. Bosses also give 2 free **hint tokens** per run.
+
+## 5. Progression and rewards (light, no grind)
+
+- **XP:** 10 / 20 / 30 for difficulty 1 / 2 / 3. A combo multiplier adds +10% per consecutive
+  correct answer, up to +50%. Any hint resets the combo.
+- **Ranks**, named after Kubernetes objects:
+  `Pod` → `ReplicaSet` → `Deployment` → `Node` → `Control Plane` → `Cluster Warden`
+  (reachable after ~1 full pass of the content, so there's no grinding).
+- **Badges** (~15 in MVP), e.g. *First Boss*, *Region Cleared ×5*, *Perfect Level*,
+  *10 Combo*, *etcd Survivor* (all etcd items mastered), *Night Shift* (play after midnight).
+- **Streak:** consecutive days with at least 1 completed level or review session.
+
+## 6. Learning engine
+
+- **Spaced repetition:** a simple Leitner system with boxes 0–5 for each item. Correct → up one
+  box, wrong → back to box 0. Review intervals are 0, 1, 2, 4, 8 and 16 days.
+- **Mastery:** topic mastery = average box / 5. Domain mastery = mean over its topics.
+  Overall readiness = domain mastery weighted by exam weight.
+- **Explanation after every answer:** 1–3 sentences plus a link to the relevant **kubernetes.io** page.
+
+## 7. Knowledge dashboard ("check my knowledge")
+
+- **Readiness score**, with the weighted mastery shown per domain.
+- Mastery per **domain** (bars) and per **topic** (drill-down).
+- **Accuracy over time** (last 30 days).
+- **Weakest 10 items/topics**, each with a "Review now" button.
+- Totals: items seen, mastered, time played, current streak.
+
+## 8. Content
+
+- **Scope:** everything ticked in Q2.3: kubectl imperative commands and flags, short names,
+  apiVersion/kind, file paths, ports, etcd backup/restore, kubeadm workflows, RBAC, networking
+  (Services, Ingress, Gateway API, NetworkPolicy, CoreDNS), storage, scheduling, troubleshooting
+  (kubelet/systemd/journalctl, crictl), Helm, Kustomize, CRDs/operators, and exam-environment tips.
+- **Target:** the current CKA curriculum and Kubernetes version, checked against the official
+  curriculum and kubernetes.io before any content is written.
+- **Authorship:** I write it from scratch. Nothing is copied from paid courses or exam dumps. You review it.
+- **Format:** one JSON file per domain under `src/content/`. Each item looks like this:
+
+```jsonc
+{
+  "id": "net-svc-nodeport-range",          // stable, unique, used for progress tracking
+  "domain": "networking",
+  "topic": "services",
+  "format": "mcq",                          // mcq | command | yaml | order | flashcard
+  "difficulty": 1,                          // 1-3
+  "prompt": "What is the default NodePort range?",
+  "data": { "choices": ["30000-32767", "..."], "answer": [0] },  // shape depends on format
+  "hints": ["It starts at 30000"],
+  "explanation": "NodePorts are allocated from --service-node-port-range, default 30000-32767.",
+  "docs": "https://kubernetes.io/docs/concepts/services-networking/service/#type-nodeport",
+  "tags": ["ports"]
+}
+```
+
+- **Validation:** a `npm run validate:content` script checks every item against a **Zod**
+  schema, and fails on duplicate IDs, missing explanations or docs links, and bad answer
+  indexes. It runs in CI.
+
+## 9. Look and feel
+
+- **Style:** dark modern **space-ocean**: deep navy/indigo gradients, soft glows, constellations
+  and currents on the map. Questions appear in glassy panels, and command questions in a
+  realistic **terminal panel** with a monospace font and a blinking cursor.
+- **Theme:** dark by default with a light toggle.
+- **Motion:** moderate (page transitions, correct/wrong feedback, boss hits, level-up burst),
+  turned off when the system asks for **reduced motion**.
+- **Sound:** subtle SFX (correct, wrong, level-up, boss hit), generated with the Web Audio API
+  so there are no licensed assets. Music is off by default, with a global mute toggle.
+- **Accessibility:** fully playable by keyboard (number keys for choices, Enter to submit,
+  `H` for hint, `Esc` to pause), visible focus rings, ARIA labels on all controls, and readable
+  contrast. "Good as possible", not a certification target.
+
+## 10. Technical architecture
+
+| Concern | Choice |
+|---|---|
+| Framework | **React + TypeScript + Vite** |
+| Styling | **Tailwind CSS** |
+| State | **Zustand**, with `persist` middleware |
+| Animation | **Motion** (Framer Motion) |
+| Routing | React Router |
+| Validation | Zod (content schema) |
+| Charts | Small hand-built SVG components (no heavy chart library) |
+| Tests | **Vitest** (normalizer, scoring, Leitner, mastery, content). No Playwright |
+| Quality | ESLint + Prettier, `tsc --noEmit` |
+| CI | GitHub Actions: lint → typecheck → test → validate content → build |
+| Hosting | **Vercel** via its Git integration, SPA rewrite in `vercel.json` |
+| License | MIT |
+
+### 10.1 Persistence now, backend later
+
+- **v1:** progress is saved in the browser (**localStorage**), with *Export / Import progress* as JSON.
+- All saving goes through a `ProgressRepository` interface. v1 has a `LocalProgressRepository`,
+  and v2 adds an `ApiProgressRepository` without touching game code.
+
+### 10.2 v2 (next release): login and leaderboard, answering Q5.2
+
+Yes, **MongoDB Atlas free tier (M0)** works well for this:
+
+- **API:** Vercel Functions (`/api/*`) in the same repo. The browser never talks to MongoDB
+  directly, and the connection string stays in Vercel environment variables.
+- **Login:** OAuth (GitHub / Google) through Auth.js, or a similar library.
+- **Data:** `users`, `progress` (synced from local), `scores` (leaderboard entries).
+- **Anti-cheat caveat:** a purely client-side game can always fake scores. To keep it
+  reasonable, the server hands out a signed session for each level or daily challenge and
+  checks the submitted answers against the server's copy of the content before recording a
+  score. This will be designed in detail for v2.
+
+### 10.3 Folder layout
+
+```
+kubeward/
+├─ src/
+│  ├─ app/            # routes, layout, providers
+│  ├─ features/
+│  │  ├─ map/         # world map + regions
+│  │  ├─ level/       # level runner, boss logic
+│  │  ├─ questions/   # one component per format
+│  │  ├─ practice/    # practice + review modes
+│  │  ├─ stats/       # knowledge dashboard
+│  │  └─ profile/     # ranks, badges, settings, export/import
+│  ├─ engine/         # pure logic: normalizer, scoring, leitner, mastery (unit tested)
+│  ├─ content/        # question bank JSON + Zod schema + loader
+│  ├─ store/          # Zustand stores + ProgressRepository
+│  ├─ audio/          # Web Audio SFX
+│  └─ ui/             # shared components (Button, Panel, Terminal…)
+├─ scripts/validate-content.ts
+├─ docs/
+└─ .github/workflows/ci.yml
+```
+
+**Code comments:** a doc comment on every module, component and exported function, plus
+*why*-comments on non-obvious logic.
+
+## 11. Milestones (I check in with you after each one)
+
+Each milestone is built on a feature branch (`feat/…`), uses Conventional Commits, and is
+merged into `main` after your OK.
+
+| # | Milestone | Deliverable |
+|---|---|---|
+| M1 | **Skeleton** | Vite/React/TS app, Tailwind theme (dark/light), routing, layout shell, ESLint/Prettier, Vitest, CI workflow, `vercel.json` |
+| M2 | **Engine** | Content schema + loader + validator, command normalizer, scoring, Leitner, mastery. Fully unit tested |
+| M3 | **Gameplay** | The 5 question components, level runner, boss mode, hints, feedback and explanations |
+| M4 | **Meta-game** | World map, campaign unlocks, practice + review modes, XP/ranks/badges/streaks, persistence + export/import |
+| M5 | **Content** | ~300 items across the 5 domains, checked against the current curriculum and docs. Your review |
+| M6 | **Polish and ship** | Knowledge dashboard, SFX, animations, accessibility pass, mobile pass, Vercel deploy |
+
+To give you something playable early, M3 ships with ~20 sample items.
+
+## 12. Out of scope for v1
+
+Login, leaderboard and the backend (v2); daily challenge and exam simulation (next);
+match-pairs and spot-the-bug formats (next); translations; offline/PWA; a real cluster or
+command execution.
+
+## 13. Remaining small decisions (defaults apply unless you say otherwise)
+
+- **Q4.7 reference games:** none given. I'll design the feel from scratch.
+- **Q6.4 remote:** **public** GitHub repo; push to that one remote when you share the link.
+- **Exact names** of regions, bosses, ranks and badges above are proposals. Change any you like.
