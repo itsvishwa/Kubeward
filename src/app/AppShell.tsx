@@ -13,6 +13,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { QUESTIONS } from '@/content/bank'
 import { toDay } from '@/engine/dates'
 import { reviewQueue } from '@/engine/leitner'
+import { startMusic, stopMusic, unlockAudioOnGesture } from '@/lib/audio'
 import { applyTheme } from '@/lib/theme'
 import { useProgress } from '@/store/progressStore'
 import { useSettings } from '@/store/settingsStore'
@@ -61,6 +62,14 @@ export function AppShell() {
   // Keep <html data-theme> in sync with the stored setting.
   useEffect(() => applyTheme(theme), [theme])
 
+  // Ambient music follows its setting; audio unlocks on the first gesture.
+  const musicEnabled = useSettings((s) => s.musicEnabled)
+  useEffect(() => unlockAudioOnGesture(), [])
+  useEffect(() => {
+    if (musicEnabled) startMusic()
+    else stopMusic()
+  }, [musicEnabled])
+
   return (
     <div className="flex min-h-dvh flex-col">
       <div className="starfield" aria-hidden="true" />
@@ -108,7 +117,7 @@ export function AppShell() {
           </nav>
 
           <div className="ml-auto flex items-center gap-1">
-            <NavLink to="/profile" className="mr-2 rounded-xl" aria-label="Your rank and XP">
+            <NavLink to="/profile" className="mr-2 rounded-xl">
               <RankBadge xp={xp} compact />
             </NavLink>
             <IconButton

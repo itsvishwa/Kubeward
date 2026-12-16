@@ -72,11 +72,14 @@ export function ResultScreen({
         <p className="text-muted text-sm">
           {level.subtitle} · {level.title}
         </p>
-        <h1
-          className={`mt-2 text-4xl font-semibold tracking-tight ${headline.good ? 'text-success' : 'text-danger'}`}
-        >
-          {headline.title}
-        </h1>
+        <div className="relative">
+          {headline.good && <Burst />}
+          <h1
+            className={`relative mt-2 text-4xl font-semibold tracking-tight ${headline.good ? 'text-success' : 'text-danger'}`}
+          >
+            {headline.title}
+          </h1>
+        </div>
         <p className="text-muted mt-2">{headline.sub}</p>
 
         {isCampaign && (
@@ -208,6 +211,37 @@ function Stat({ label, value, detail }: { label: string; value: string; detail?:
       <dt className="text-muted text-xs">{label}</dt>
       <dd className="mt-1 font-mono text-xl font-semibold">{value}</dd>
       {detail && <dd className="text-muted text-xs">{detail}</dd>}
+    </div>
+  )
+}
+
+const SPARKS = 18
+
+/**
+ * A one-shot burst of sparks behind the headline for a win. Purely decorative,
+ * and reduced to a fade when the system asks for reduced motion.
+ */
+function Burst() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2">
+      {Array.from({ length: SPARKS }, (_, i) => {
+        const angle = (i / SPARKS) * Math.PI * 2
+        const distance = 150 + (i % 3) * 45
+        return (
+          <motion.span
+            key={i}
+            className={`absolute -mt-1.5 -ml-1.5 size-3 rounded-full ${i % 2 ? 'bg-accent' : 'bg-warning'}`}
+            initial={{ x: 0, y: 0, opacity: 1, scale: 1.3 }}
+            animate={{
+              x: Math.cos(angle) * distance,
+              y: Math.sin(angle) * distance * 0.45,
+              opacity: 0,
+              scale: 0.4,
+            }}
+            transition={{ duration: 1.1, ease: 'easeOut', delay: 0.05 }}
+          />
+        )
+      })}
     </div>
   )
 }

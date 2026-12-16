@@ -63,13 +63,18 @@ export function ProfilePage() {
                 <li
                   key={b.id}
                   className={`rounded-xl border p-3 text-center ${
-                    day ? 'border-accent/40 bg-accent/5' : 'border-line opacity-50'
+                    day ? 'border-accent/40 bg-accent/5' : 'border-line border-dashed'
                   }`}
                 >
-                  <span aria-hidden="true" className={`block text-3xl ${day ? '' : 'grayscale'}`}>
+                  <span
+                    aria-hidden="true"
+                    className={`block text-3xl ${day ? '' : 'opacity-40 grayscale'}`}
+                  >
                     {day ? b.icon : '❔'}
                   </span>
-                  <p className="mt-2 text-sm font-semibold">{b.name}</p>
+                  <p className={`mt-2 text-sm font-semibold ${day ? '' : 'text-muted'}`}>
+                    {b.name}
+                  </p>
                   <p className="text-muted mt-0.5 text-xs">{b.description}</p>
                   <p className="text-muted mt-1 font-mono text-[11px]">
                     {day ? `earned ${day}` : <span className="sr-only">not earned yet</span>}

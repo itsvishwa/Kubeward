@@ -165,7 +165,7 @@ function RegionPanel({ island, save }: { island: IslandState; save: SaveData }) 
                 </span>
                 <span className="ml-auto shrink-0">
                   {open ? (
-                    <span aria-label={`${stars} of 3 stars`}>
+                    <span role="img" aria-label={`${stars} of 3 stars`}>
                       {[1, 2, 3].map((s) => (
                         <span
                           key={s}
@@ -177,7 +177,7 @@ function RegionPanel({ island, save }: { island: IslandState; save: SaveData }) 
                       ))}
                     </span>
                   ) : (
-                    <span className="text-muted" aria-label="Locked">
+                    <span className="text-muted" role="img" aria-label="Locked">
                       <LockIcon />
                     </span>
                   )}
@@ -189,13 +189,12 @@ function RegionPanel({ island, save }: { island: IslandState; save: SaveData }) 
                 {open ? (
                   <Link
                     to={`/play/${region.id}/${n}`}
-                    aria-label={`Play ${boss ? 'boss' : `level ${n}`}: ${name}`}
                     className="border-line hover:bg-surface-2 flex items-center gap-3 rounded-xl border px-4 py-3 transition hover:border-[var(--region)]"
                   >
                     {content}
                   </Link>
                 ) : (
-                  <div className="border-line flex items-center gap-3 rounded-xl border border-dashed px-4 py-3 opacity-60">
+                  <div className="border-line text-muted flex items-center gap-3 rounded-xl border border-dashed px-4 py-3">
                     {content}
                   </div>
                 )}

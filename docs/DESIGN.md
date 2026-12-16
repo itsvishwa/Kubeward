@@ -111,7 +111,7 @@ accepted answer with a **diff** (missing or extra tokens highlighted).
 ## 7. Knowledge dashboard ("check my knowledge")
 
 - **Readiness score**, with the weighted mastery shown per domain.
-- Mastery per **domain** (bars) and per **topic** (drill-down).
+- Mastery per **domain** (bars) and per **topic** (drill-down), each topic with a Practice link.
 - **Accuracy over time** (last 30 days).
 - **Weakest 10 items/topics**, each with a "Review now" button.
 - Totals: items seen, mastered, time played, current streak.

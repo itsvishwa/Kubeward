@@ -26,6 +26,13 @@
   --accent-2: #8b7bff; /* nebula violet: secondary highlights */
   --success: #3ddc97;
   --danger: #ff6b7a;
+  /* Region colours for charts: the map colours stepped into a lightness band
+     that passes the colour-blind checks on this theme's surface. */
+  --chart-architecture: #8b7bff;
+  --chart-workloads: #22ab98;
+  --chart-networking: #3d8ef0;
+  --chart-storage: #d98a1f;
+  --chart-troubleshooting: #ff5d73;
   --warning: #ffc861;
   --terminal: #03060f;
   --glow-strength: 1;
@@ -40,10 +47,15 @@
   --line: #d3dbf0;
   --text: #0d1533;
   --muted: #56618c;
-  --accent: #0b84a5;
+  --accent: #08728f; /* darker than the dark theme's cyan, for 4.5:1 text contrast */
   --accent-2: #5b4de0;
   --success: #11865a;
   --danger: #cc3047;
+  --chart-architecture: #6a5ae0;
+  --chart-workloads: #0f9483;
+  --chart-networking: #2a6ad8;
+  --chart-storage: #c47c0e;
+  --chart-troubleshooting: #e0475d;
   --warning: #a86a12;
   /* The terminal stays dark in both themes, like a real terminal. */
   --terminal: #0b1023;

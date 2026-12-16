@@ -82,6 +82,32 @@ export function buildPracticeSession(
   }
 }
 
+/** Most question ids a focus session accepts from the URL. */
+export const FOCUS_LIMIT = 20
+
+/**
+ * Builds a practice session from specific questions, in the given order, e.g.
+ * the weakest questions listed on the Stats page. Unknown ids are skipped.
+ */
+export function buildFocusSession(
+  ids: readonly string[],
+  questions: readonly Question[] = QUESTIONS,
+): SessionDef | undefined {
+  const byId = new Map(questions.map((q) => [q.id, q]))
+  const picked = [...new Set(ids)]
+    .map((id) => byId.get(id))
+    .filter((q): q is Question => q !== undefined)
+    .slice(0, FOCUS_LIMIT)
+  if (picked.length === 0) return undefined
+  return {
+    kind: 'practice',
+    title: 'Weakest questions',
+    subtitle: 'Practice',
+    boss: false,
+    questions: picked,
+  }
+}
+
 /** Builds today's review session, or undefined if nothing is due. */
 export function buildReviewSession(
   items: Readonly<Record<string, ItemProgress>>,
