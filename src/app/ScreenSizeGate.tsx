@@ -20,7 +20,6 @@ export function ScreenSizeGate({ children }: { children: ReactNode }) {
       <div className="hidden lg:contents">{children}</div>
 
       <div className="flex min-h-dvh flex-col items-center justify-center p-8 text-center lg:hidden">
-        <div className="starfield" aria-hidden="true" />
         <Logo height={36} />
         <h1 className="mt-8 text-2xl font-semibold tracking-tight">Your screen is too small</h1>
         <p className="text-muted mt-3 max-w-sm">

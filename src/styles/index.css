@@ -88,47 +88,6 @@
   }
 }
 
-/* ---------- Ambient background ---------- */
-
-/*
- * Deep-space backdrop: pure black with three layers of tiny "stars"
- * drawn with repeating radial gradients (no images to load).
- */
-.starfield {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  /* Pure black, with only the faint stars below drawn over it. */
-  background: var(--bg);
-}
-
-.starfield::before,
-.starfield::after {
-  content: '';
-  position: absolute;
-  inset: -50%;
-  opacity: calc(0.7 * var(--glow-strength));
-  background-image:
-    radial-gradient(1px 1px at 20px 30px, var(--text), transparent),
-    radial-gradient(1px 1px at 120px 80px, var(--muted), transparent),
-    radial-gradient(1.5px 1.5px at 200px 160px, var(--accent), transparent);
-  background-size: 240px 200px;
-  animation: drift 160s linear infinite;
-}
-
-.starfield::after {
-  background-size: 380px 330px;
-  opacity: calc(0.45 * var(--glow-strength));
-  animation-duration: 260s;
-}
-
-@keyframes drift {
-  to {
-    transform: translate3d(240px, 200px, 0);
-  }
-}
-
 /* ---------- World map ---------- */
 
 /* Islands drift gently (each gets its own animation-delay, so they're out of step). */

@@ -65,8 +65,6 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <div className="starfield" aria-hidden="true" />
-
       <a
         href="#main"
         className="bg-accent text-bg sr-only z-50 rounded-lg px-3 py-2 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
