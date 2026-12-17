@@ -79,10 +79,11 @@ export function MapPage() {
   return (
     // Exactly the window's height under the header (5rem + its 1px border),
     // minus main's 2rem of padding, so the map screen never scrolls.
-    <div className="flex h-[calc(100dvh-7rem-1px)] min-h-[28rem] flex-col">
+    // The sea fills everything under the header; the final-battle bar floats on it.
+    <div className="relative h-[calc(100dvh-5rem-1px)] min-h-[28rem]">
       <h1 className="sr-only">Take back the cluster</h1>
 
-      <div className="min-h-0 flex-1">
+      <div className="absolute inset-0">
         <WorldMap islands={islands} selected={selected} onSelect={selectRegion} />
       </div>
 
@@ -373,7 +374,7 @@ function FinalBattleBar({
     <button
       type="button"
       onClick={onOpen}
-      className="border-line bg-surface/80 hover:bg-surface-2 mx-auto mt-3 flex shrink-0 items-center gap-6 rounded-2xl border px-6 py-2.5 text-sm backdrop-blur-md transition"
+      className="border-line bg-surface/80 hover:bg-surface-2 absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-6 rounded-2xl border px-6 py-2.5 text-sm whitespace-nowrap shadow-[0_8px_30px_-8px_rgb(0_0_0/0.8)] backdrop-blur-md transition"
       style={{ ['--region' as string]: 'var(--accent)' }}
     >
       <span className="text-accent text-xs font-bold tracking-[0.25em] uppercase">

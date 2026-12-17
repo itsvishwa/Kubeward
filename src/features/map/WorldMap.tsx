@@ -2,23 +2,24 @@
  * WorldMap: the painted chart of the five regions.
  *
  * Layers, back to front:
- *   1. the painted sea chart (src/assets/map/sea-chart.webp): a torn-edged
- *      night sea with a glowing swirl for each region, in its colour, and
- *      lamp-lit stepping stones for the routes between them,
+ *   1. the painted night sea (src/assets/map/sea-backdrop.webp): open water
+ *      around a misty chart, with a glow in each region's colour where that
+ *      region's island stands,
  *   2. one island painting per region, standing on its spot (src/assets/islands,
  *      with a drawn placeholder if one is missing); the selected one gets a ring,
  *   3. one tag per region: its step on the route, name and status. The tag is
  *      the real button, so the map works with the keyboard and screen readers.
  *
- * The chart is laid out once on a fixed stage the shape of the painting, and the
- * whole stage is scaled to the width it gets, so everything lines up the same
- * way at any screen size.
+ * The scene is laid out once on a fixed stage the shape of the painting, and
+ * the whole stage is scaled to cover the space it gets (cropping a little sea
+ * at the edges), so the sea fills the screen and everything lines up the same
+ * way at any size.
  */
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { DomainId, Region } from '@/content/regions'
 import { AnchorIcon, LockIcon } from '@/ui/icons'
-import seaChart from '@/assets/map/sea-chart.webp'
+import seaBackdrop from '@/assets/map/sea-backdrop.webp'
 import { islandImage } from './islandArt'
 
 export interface IslandState {
@@ -39,15 +40,18 @@ interface WorldMapProps {
 }
 
 /**
- * Where each region sits, in % of the chart: the island's centre and width
- * (each island stands on its painted spot), and the top-left of its label.
+ * Where each island stands, in % of the painting: its centre and width (and,
+ * for two neighbours, a sideways nudge for the banner so theirs never touch
+ * on narrow screens). Each
+ * centre is just above the middle of its region's glow (measured from the
+ * painting), so the island's base sits in the glow.
  */
-const LAYOUT: Record<DomainId, { x: number; y: number; w: number }> = {
-  architecture: { x: 27.5, y: 30, w: 17 },
-  workloads: { x: 55, y: 19.7, w: 17 },
-  networking: { x: 78.5, y: 39.5, w: 16 },
-  storage: { x: 63, y: 69.5, w: 15 },
-  troubleshooting: { x: 31, y: 67.8, w: 16 },
+const LAYOUT: Record<DomainId, { x: number; y: number; w: number; bannerDx?: number }> = {
+  architecture: { x: 30.4, y: 35, w: 13 },
+  workloads: { x: 53.1, y: 27.5, w: 13 },
+  networking: { x: 72, y: 43.5, w: 12.5 },
+  storage: { x: 60.1, y: 66.5, w: 12, bannerDx: 2.5 },
+  troubleshooting: { x: 34.5, y: 63.5, w: 12.5, bannerDx: -2 },
 }
 
 const pct = (n: number) => `${n}%`
@@ -57,18 +61,18 @@ const pct = (n: number) => `${n}%`
  * island's base a little, in % of the chart.
  */
 function bannerSpot(id: DomainId) {
-  const { x, y, w } = LAYOUT[id]
+  const { x, y, w, bannerDx = 0 } = LAYOUT[id]
   // The island box is square, so its height in % of the chart is w × (stage width / height).
   const bottom = y + (w * STAGE.w) / STAGE.h / 2
-  return { left: x, top: bottom - 3 }
+  return { left: x + bannerDx, top: bottom - 3 }
 }
 
 /** The design size of the chart; it is scaled to fit its container. */
-const STAGE = { w: 1000, h: 604 }
+const STAGE = { w: 1000, h: 562.5 }
 
 /**
- * Fit the stage inside the element: the largest scale at which the whole
- * chart fits both its width and its height, plus the offsets that centre it.
+ * Fit the stage to the element: the smallest scale at which the painting
+ * covers both its width and its height, plus the offsets that centre it.
  */
 function useStageScale() {
   const ref = useRef<HTMLDivElement>(null)
@@ -79,7 +83,7 @@ function useStageScale() {
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return
       const { width, height } = entry.contentRect
-      const scale = Math.min(width / STAGE.w, height / STAGE.h)
+      const scale = Math.max(width / STAGE.w, height / STAGE.h)
       setFit({ scale, x: (width - STAGE.w * scale) / 2, y: (height - STAGE.h * scale) / 2 })
     })
     observer.observe(el)
@@ -95,8 +99,8 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
   const { ref, fit } = useStageScale()
 
   return (
-    // Fills the box its parent gives it; the chart is scaled to fit inside and centred.
-    <div ref={ref} className="text-text relative h-full w-full">
+    // Fills the box its parent gives it; the painting covers it, centred.
+    <div ref={ref} className="text-text relative h-full w-full overflow-hidden">
       <div
         className="absolute top-0 left-0 origin-top-left"
         style={{
@@ -107,22 +111,12 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
           visibility: fit === null ? 'hidden' : 'visible',
         }}
       >
-        {/* The sea around the chart: a wide glow, and each region's aura. */}
-        <div className="map-sea-glow" aria-hidden="true" />
-        {islands.map((island) => (
-          <Aura key={island.region.id} island={island} />
-        ))}
-
         <img
-          src={seaChart}
+          src={seaBackdrop}
           alt=""
           draggable={false}
           className="pointer-events-none absolute inset-0 h-full w-full select-none"
         />
-
-        {/* Slow sea mist over the chart's edges, under the islands. */}
-        <div className="map-mist" aria-hidden="true" />
-        <div className="map-mist map-mist-slow" aria-hidden="true" />
 
         {islands.map((island, i) => (
           <IslandArt
@@ -138,10 +132,13 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
           {islands.map((island) => (
             <li
               key={island.region.id}
-              className="absolute -translate-x-1/2"
+              className="absolute origin-top"
               style={{
                 left: pct(bannerSpot(island.region.id).left),
                 top: pct(bannerSpot(island.region.id).top),
+                // Undo the stage's scale, so banners stay the same size on any
+                // screen instead of growing (and overlapping) on big ones.
+                transform: `translateX(-50%) scale(${fit ? 1 / fit.scale : 1})`,
               }}
             >
               <IslandLabel
@@ -154,31 +151,6 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
         </ul>
       </div>
     </div>
-  )
-}
-
-/**
- * A region's aura: a soft glow in its colour behind its island, wide enough
- * to reach past the chart's edge into the page. Locked regions glow faintly;
- * open ones more, and freed ones most, so the sea lights up as the player
- * wins the island back.
- */
-function Aura({ island }: { island: IslandState }) {
-  const { x, y, w } = LAYOUT[island.region.id]
-  const size = w * 2.6
-  return (
-    <span
-      aria-hidden="true"
-      className="map-aura"
-      style={{
-        ['--region' as string]: island.region.color,
-        left: pct(x - size / 2),
-        top: pct(y - (size * STAGE.w) / STAGE.h / 2),
-        width: pct(size),
-        height: pct((size * STAGE.w) / STAGE.h),
-        opacity: island.freed ? 0.5 : island.unlocked ? 0.38 : 0.14,
-      }}
-    />
   )
 }
 

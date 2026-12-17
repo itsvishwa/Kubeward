@@ -215,67 +215,6 @@
     0 0 18px color-mix(in oklab, var(--accent) 55%, transparent);
 }
 
-/* ---------- Map: the sea around the chart ---------- */
-
-/*
- * A wide, soft night-sea glow behind the whole chart, reaching past its torn
- * edges, so the painting melts into the black page instead of stopping.
- */
-.map-sea-glow {
-  position: absolute;
-  inset: -22% -16%;
-  pointer-events: none;
-  background: radial-gradient(
-    closest-side,
-    rgb(30 70 140 / 0.42),
-    rgb(24 34 92 / 0.22) 50%,
-    transparent 100%
-  );
-  filter: blur(12px);
-}
-
-/* A region's aura: its colour, glowing softly behind its island (--region). */
-.map-aura {
-  position: absolute;
-  pointer-events: none;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, var(--region), transparent);
-  filter: blur(30px);
-  transition: opacity 0.6s;
-}
-
-/*
- * Sea mist over the chart's edges: two slow-drifting layers of soft haze that
- * blur the line between the painting and the page.
- */
-.map-mist {
-  position: absolute;
-  /* A box much larger than the chart, so every haze patch fades out fully
-     inside it (a patch cut off by the box's edge would show as a seam). */
-  inset: -30% -25%;
-  pointer-events: none;
-  background:
-    radial-gradient(18.7% 13.75% at 20.7% 43.75%, rgb(150 175 230 / 0.12), transparent 70%),
-    radial-gradient(17.3% 12.5% at 79.3% 55%, rgb(150 175 230 / 0.11), transparent 70%),
-    radial-gradient(20% 11.25% at 50% 80%, rgb(150 175 230 / 0.1), transparent 70%),
-    radial-gradient(16% 10% at 42% 20.6%, rgb(150 175 230 / 0.08), transparent 70%);
-  animation: mist-drift 38s ease-in-out infinite alternate;
-}
-.map-mist-slow {
-  animation-duration: 57s;
-  animation-direction: alternate-reverse;
-  transform: scaleX(-1);
-}
-
-@keyframes mist-drift {
-  from {
-    translate: -1.5% 0.5%;
-  }
-  to {
-    translate: 1.5% -0.5%;
-  }
-}
-
 /* ---------- Map: region banners ---------- */
 
 /*
