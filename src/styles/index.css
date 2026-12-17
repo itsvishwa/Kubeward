@@ -395,6 +395,95 @@
   box-shadow: inset 0 0 160px 40px rgb(0 0 0 / 0.7);
 }
 
+/* ---------- Boss monsters ---------- */
+
+/*
+ * A boss monster in its arena (the mission briefing): it stands on a glow in
+ * its region's colour (--region) and breathes, rising and swelling a little
+ * on a slow idle loop, as bosses do in strategy games.
+ */
+.monster-idle {
+  transform-origin: 50% 100%;
+  animation: monster-idle 4.2s ease-in-out infinite;
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.65))
+    drop-shadow(0 0 22px color-mix(in oklab, var(--region) 45%, transparent));
+}
+@keyframes monster-idle {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.025);
+  }
+}
+
+/* The glowing floor the monster stands on, pulsing gently. */
+.monster-floor {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--region) 70%, transparent),
+    transparent
+  );
+  animation: monster-floor 4.2s ease-in-out infinite;
+}
+@keyframes monster-floor {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scaleX(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scaleX(1.08);
+  }
+}
+
+/* A locked region's boss: an unknown threat, only a dark silhouette rimmed in its colour. */
+.monster-silhouette {
+  filter: brightness(0) drop-shadow(0 0 1.5px color-mix(in oklab, var(--region) 90%, white))
+    drop-shadow(0 0 16px color-mix(in oklab, var(--region) 60%, transparent));
+  opacity: 0.9;
+}
+
+/* A defeated boss: turned to grey stone. */
+.monster-stone {
+  filter: grayscale(1) brightness(0.62) contrast(1.15) drop-shadow(0 10px 16px rgb(0 0 0 / 0.6));
+}
+
+/* The red "Defeated" stamp across a beaten boss. */
+.monster-stamp {
+  transform: rotate(-14deg);
+  border: 3px solid #ff4d5e;
+  color: #ff4d5e;
+  background: rgb(10 4 8 / 0.55);
+  box-shadow:
+    0 0 18px rgb(255 77 94 / 0.35),
+    inset 0 0 0 2px rgb(255 77 94 / 0.25);
+  letter-spacing: 0.3em;
+}
+
+/* The boss's portrait in a fight, flinching red each time it is hit. */
+.monster-hit {
+  animation: monster-hit 0.45s ease-out;
+}
+@keyframes monster-hit {
+  0% {
+    transform: translateX(0);
+    filter: brightness(1.8) sepia(1) hue-rotate(-50deg) saturate(5);
+  }
+  30% {
+    transform: translateX(-5px) rotate(-4deg);
+  }
+  60% {
+    transform: translateX(4px) rotate(3deg);
+  }
+  100% {
+    transform: translateX(0);
+    filter: none;
+  }
+}
+
 /* ---------- Map: locked regions ---------- */
 
 /*
