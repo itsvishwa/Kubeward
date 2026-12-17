@@ -48,7 +48,7 @@ export function FlashcardView({
             initial={{ opacity: 0, rotateX: -60 }}
             animate={{ opacity: 1, rotateX: 0 }}
             transition={{ duration: 0.3 }}
-            className="text-accent font-mono text-xl"
+            className="text-text text-lg leading-relaxed"
           >
             {question.data.back}
           </motion.p>

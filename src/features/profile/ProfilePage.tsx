@@ -140,7 +140,7 @@ function SettingsPanel() {
       <div className="divide-line mt-2 divide-y">
         <Toggle
           label="Sound effects"
-          description="Short sounds for answers and level-ups."
+          description="Short sounds for answers, hits and rank-ups."
           checked={soundEnabled}
           onChange={setSoundEnabled}
         />

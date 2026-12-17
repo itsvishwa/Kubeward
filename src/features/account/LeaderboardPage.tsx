@@ -26,7 +26,12 @@ export function LeaderboardPage() {
       .leaderboard()
       .then((b) => live && (setBoard(b), setError(undefined)))
       .catch((e: unknown) => {
-        if (live) setError(e instanceof ApiError ? e.message : 'Could not load the leaderboard.')
+        if (live)
+          setError(
+            e instanceof ApiError
+              ? e.message
+              : 'The leaderboard could not be loaded. Please try again in a moment.',
+          )
       })
     return () => {
       live = false

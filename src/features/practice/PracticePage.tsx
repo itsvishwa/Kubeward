@@ -4,6 +4,7 @@
  * button behave as expected.
  */
 import { useNavigate } from 'react-router'
+import { topicName } from '@/content/topics'
 import { useState, type ReactNode } from 'react'
 import { REGIONS } from '@/content/regions'
 import type { QuestionFormat } from '@/content/schema'
@@ -62,7 +63,7 @@ export function PracticePage() {
           </Choice>
           {topics.map((t) => (
             <Choice key={t} selected={filter.topic === t} onClick={() => update({ topic: t })}>
-              <span className="font-mono">{t}</span>
+              {topicName(t)}
             </Choice>
           ))}
         </Field>
