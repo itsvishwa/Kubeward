@@ -88,7 +88,7 @@ export function McqView({ question, result, onSubmit }: QuestionViewProps<McqQue
               <kbd className="border-line text-muted flex h-7 w-7 shrink-0 items-center justify-center rounded-md border font-mono text-xs">
                 {displayIndex + 1}
               </kbd>
-              <span className="font-mono text-sm">{choices[choice]}</span>
+              <span className="text-[15px] leading-snug">{choices[choice]}</span>
               {correctSet && isCorrect && (
                 <span className="text-success ml-auto text-sm">✓ correct</span>
               )}

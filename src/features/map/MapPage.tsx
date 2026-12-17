@@ -464,7 +464,7 @@ function FinalBattleDialog({
               ? 'Every region of the island is free, and you remember what you learned. You are ready for the real fight. Book your CKA exam, and go win it!'
               : open
                 ? `Every region of the island is free! Keep reviewing until you are ${EXAM_READY_AT}% exam ready, then book your CKA exam.`
-                : 'This is the real fight. When all five regions are free, you will know everything the exam asks you to remember.'}
+                : 'The real CKA exam waits beyond the last region. Free all five regions to face it, then keep reviewing until you are ready to book it.'}
           </p>
         </div>
 

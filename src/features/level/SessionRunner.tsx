@@ -9,6 +9,7 @@
  * Keyboard: Enter submits / continues, H shows a hint, Esc pauses.
  */
 import { AnimatePresence, motion } from 'motion/react'
+import { topicName } from '@/content/topics'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { sfx } from '@/lib/audio'
 import { useNavigate } from 'react-router'
@@ -141,7 +142,7 @@ export function SessionRunner({ session, onRetry, exitTo, exitLabel }: SessionRu
                 {FORMAT_LABELS[question.format]}
               </p>
               <p className="text-muted font-mono text-xs">
-                {question.topic} · {'◆'.repeat(question.difficulty)}
+                {topicName(question.topic)} · {'◆'.repeat(question.difficulty)}
                 <span className="sr-only">difficulty {question.difficulty} of 3</span>
               </p>
             </div>

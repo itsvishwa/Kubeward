@@ -6,6 +6,7 @@
  *  - the 10 weakest questions, with a "Review now" session.
  */
 import { useState } from 'react'
+import { topicName } from '@/content/topics'
 import { Link } from 'react-router'
 import { getQuestion, QUESTIONS, questionsInDomain } from '@/content/bank'
 import { getRegion, REGIONS, type DomainId } from '@/content/regions'
@@ -150,7 +151,7 @@ function TopicList({ domain, items }: { domain: DomainId; items: Items }) {
         return (
           <li key={topic} className="grid grid-cols-[164px_1fr_90px] items-center gap-4 py-1">
             <span>
-              <span className="block font-mono text-xs">{topic}</span>
+              <span className="block text-xs">{topicName(topic)}</span>
               <span className="text-muted text-[11px]">
                 {seen}/{inTopic.length} seen
               </span>
@@ -203,8 +204,8 @@ function WeakestPanel({ items }: { items: Items }) {
               <li key={w.id} className="border-line border-t py-2.5">
                 <p className="line-clamp-2 text-sm">{q.prompt}</p>
                 <p className="text-muted mt-1 text-xs">
-                  {region.name} · <span className="font-mono">{q.topic}</span> · missed{' '}
-                  {p.seen - p.correct} of {p.seen} · box {p.box}/{MAX_BOX}
+                  {region.name} · {topicName(q.topic)} · missed {p.seen - p.correct} of {p.seen} ·
+                  box {p.box}/{MAX_BOX}
                 </p>
               </li>
             )

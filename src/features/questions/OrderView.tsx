@@ -53,34 +53,57 @@ export function OrderView({ question, result, onSubmit }: QuestionViewProps<Orde
       }}
       className="grid grid-cols-2 gap-6"
     >
-      <section aria-labelledby="pool-heading">
-        <h2
-          id="pool-heading"
-          className="text-muted mb-3 text-xs font-semibold tracking-widest uppercase"
-        >
-          Steps
-        </h2>
-        <ul className="grid gap-2">
-          {remaining.map((step, i) => (
-            <li key={step}>
-              <button
-                type="button"
-                onClick={() => place(step)}
-                disabled={locked}
-                className="border-line hover:border-accent/60 hover:bg-surface-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition"
+      {/* After checking, the empty pool gives way to the correct order. */}
+      {locked && marks && !result?.correct ? (
+        <section aria-labelledby="correct-heading">
+          <h2
+            id="correct-heading"
+            className="text-muted mb-3 text-xs font-semibold tracking-widest uppercase"
+          >
+            Correct order
+          </h2>
+          <ol className="grid gap-2">
+            {steps.map((s, i) => (
+              <li
+                key={s}
+                className="border-success/50 bg-success/5 flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm"
               >
-                <kbd className="border-line text-muted flex h-6 w-6 shrink-0 items-center justify-center rounded-md border font-mono text-xs">
-                  {i + 1}
-                </kbd>
-                {step}
-              </button>
-            </li>
-          ))}
-          {remaining.length === 0 && !locked && (
-            <li className="text-muted text-sm">All steps placed. Submit when ready.</li>
-          )}
-        </ul>
-      </section>
+                <span className="text-success w-5 shrink-0 font-mono text-xs">{i + 1}.</span>
+                {s}
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : (
+        <section aria-labelledby="pool-heading">
+          <h2
+            id="pool-heading"
+            className="text-muted mb-3 text-xs font-semibold tracking-widest uppercase"
+          >
+            Steps
+          </h2>
+          <ul className="grid gap-2">
+            {remaining.map((step, i) => (
+              <li key={step}>
+                <button
+                  type="button"
+                  onClick={() => place(step)}
+                  disabled={locked}
+                  className="border-line hover:border-accent/60 hover:bg-surface-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition"
+                >
+                  <kbd className="border-line text-muted flex h-6 w-6 shrink-0 items-center justify-center rounded-md border font-mono text-xs">
+                    {i + 1}
+                  </kbd>
+                  {step}
+                </button>
+              </li>
+            ))}
+            {remaining.length === 0 && !locked && (
+              <li className="text-muted text-sm">All steps placed. Submit when ready.</li>
+            )}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="order-heading">
         <h2
@@ -122,19 +145,6 @@ export function OrderView({ question, result, onSubmit }: QuestionViewProps<Orde
             />
           ))}
         </ol>
-
-        {marks && !result?.correct && (
-          <div className="mt-4">
-            <p className="text-muted mb-2 text-xs font-semibold tracking-widest uppercase">
-              Correct order
-            </p>
-            <ol className="text-success list-decimal space-y-1 pl-5 text-sm">
-              {steps.map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ol>
-          </div>
-        )}
       </section>
 
       {!locked && (

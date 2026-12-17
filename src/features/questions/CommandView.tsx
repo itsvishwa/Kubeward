@@ -54,7 +54,7 @@ export function CommandView({ question, result, onSubmit }: QuestionViewProps<Co
       {!locked && (
         <div className="mt-4 flex items-center justify-between gap-4">
           <p id="command-help" className="text-muted text-xs">
-            Nothing is executed. <code className="font-mono">k</code> works for kubectl, and flag
+            Commands aren't run. <code className="font-mono">k</code> works for kubectl, and flag
             order doesn't matter.
           </p>
           <Button type="submit" disabled={!input.trim()}>

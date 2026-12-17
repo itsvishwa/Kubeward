@@ -140,7 +140,7 @@ function BossHealth({
         </motion.span>
       )}
       <div className="text-muted flex justify-between text-xs">
-        <span>{name}</span>
+        <span>Boss health</span>
         <span className="font-mono">
           {remaining}/{total} HP
         </span>

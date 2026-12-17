@@ -23,7 +23,7 @@ export function AccountPage() {
         <p className="text-muted mt-2">
           {status === 'signed-in'
             ? 'Your progress is saved to your account and follows you to any browser.'
-            : 'Sign in to save your progress to the cloud and join the leaderboard. It is optional: you can keep playing as a guest.'}
+            : 'Sign in to save your progress online and appear on the leaderboard. Signing in is optional: you can keep playing as a guest.'}
         </p>
       </div>
       {status === 'checking' && <p className="text-muted">Checking your account…</p>}

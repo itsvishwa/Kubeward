@@ -24,7 +24,7 @@ const HEADLINES: Record<Outcome, { title: string; sub: string; good: boolean }> 
   },
   failed: {
     title: 'Not this time',
-    sub: 'You need 70% to clear a stage. Train a little and attack again.',
+    sub: 'You need 70% to clear a stage. Review what you missed, then attack again.',
     good: false,
   },
   victory: {

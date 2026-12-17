@@ -83,8 +83,15 @@ export function ReviewPage() {
           ))}
         </ol>
         <p className="text-muted mt-4 text-xs">
-          Example: a question answered right today in box 3 comes back on{' '}
-          {addDays(today, BOX_INTERVAL_DAYS[4])}.
+          For example, a question you answer correctly today from box 3 comes back on{' '}
+          {new Date(addDays(today, BOX_INTERVAL_DAYS[4]) + 'T00:00:00').toLocaleDateString(
+            'en-GB',
+            {
+              day: 'numeric',
+              month: 'long',
+            },
+          )}
+          .
         </p>
       </Panel>
     </div>
