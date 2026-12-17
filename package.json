@@ -1,7 +1,7 @@
 {
   "name": "kubeward",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Kubeward: a browser game for memorizing and self-testing CKA exam knowledge.",
   "license": "MIT",
   "type": "module",
