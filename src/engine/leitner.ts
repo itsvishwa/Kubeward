@@ -5,11 +5,12 @@
  * which makes it come back later; getting it wrong sends it back to box 0.
  * Box 5 counts as "mastered".
  *
- * Answers are turned into one of four ratings, the same ones flashcards use:
+ * Graded answers are turned into a rating:
  *   wrong answer            → again (box 0)
  *   correct but used a hint → hard  (stay in the same box)
  *   correct                 → good  (+1 box)
- *   flashcard "easy"        → easy  (+2 boxes)
+ * The `easy` rating (+2 boxes) is kept for the scheduler, though no answer
+ * produces it now that every question is graded by the game.
  */
 import { addDays, type DayString } from './dates.js'
 

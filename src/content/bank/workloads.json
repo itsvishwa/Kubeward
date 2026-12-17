@@ -173,11 +173,17 @@
     "id": "work-rolling-update-defaults",
     "domain": "workloads",
     "topic": "rollouts",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
-    "prompt": "Default maxSurge and maxUnavailable of a Deployment's RollingUpdate strategy?",
+    "prompt": "What are the default maxSurge and maxUnavailable of a Deployment's RollingUpdate strategy?",
     "data": {
-      "back": "25% each (maxSurge 25%, maxUnavailable 25%)"
+      "choices": [
+        "maxSurge 1, maxUnavailable 0",
+        "maxSurge 25%, maxUnavailable 25%",
+        "maxSurge 50%, maxUnavailable 0",
+        "maxSurge 100%, maxUnavailable 50%"
+      ],
+      "answer": [1]
     },
     "explanation": "With the defaults, at least 75% of the desired Pods stay available and at most 125% exist during a rollout. maxSurge rounds up and maxUnavailable rounds down, and they cannot both be 0.",
     "docs": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment"
@@ -333,11 +339,17 @@
     "id": "work-secret-base64-not-encrypted",
     "domain": "workloads",
     "topic": "config",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
     "prompt": "Are the values in a Secret's data field encrypted?",
     "data": {
-      "back": "No. They are only base64-encoded (decode with base64 -d). Use stringData to write plain text."
+      "choices": [
+        "Yes, with AES by the API server before they're returned",
+        "Yes, with the cluster CA's key",
+        "Only once a Secret is mounted into a Pod",
+        "No. They are only base64-encoded"
+      ],
+      "answer": [3]
     },
     "explanation": "Secrets are stored unencrypted in etcd by default, so anyone with API or etcd access can read them. Encryption at rest and RBAC must be set up separately.",
     "docs": "https://kubernetes.io/docs/concepts/configuration/secret/"
@@ -415,11 +427,12 @@
     "id": "work-hpa-scale-down-window",
     "domain": "workloads",
     "topic": "autoscaling",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 3,
-    "prompt": "Default HPA scale-down stabilization window?",
+    "prompt": "What is the default HPA scale-down stabilization window?",
     "data": {
-      "back": "300 seconds (5 minutes); set it with spec.behavior.scaleDown.stabilizationWindowSeconds"
+      "choices": ["30 seconds", "60 seconds", "300 seconds (5 minutes)", "15 minutes"],
+      "answer": [2]
     },
     "explanation": "The HPA uses the highest recommendation from the last 5 minutes before scaling down, to avoid flapping when metrics bounce. Scale-up has no stabilization window by default.",
     "docs": "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/#stabilization-window"
@@ -510,11 +523,17 @@
     "id": "work-startup-probe",
     "domain": "workloads",
     "topic": "self-healing",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 2,
     "prompt": "What does a startupProbe do to the liveness and readiness probes, and what happens if it never succeeds?",
     "data": {
-      "back": "They don't run until the startup probe succeeds. If it fails failureThreshold times, the kubelet kills the container and the restartPolicy applies."
+      "choices": [
+        "They run alongside it; if it fails, the Pod is only marked not ready",
+        "They don't run until it succeeds; if it fails failureThreshold times, the container is killed",
+        "It replaces them for the Pod's whole life; if it fails, the Pod is evicted",
+        "It delays them by initialDelaySeconds; if it fails, the node is cordoned"
+      ],
+      "answer": [1]
     },
     "explanation": "A startup probe gives slow-starting apps up to failureThreshold × periodSeconds to come up, without loosening the liveness probe that catches deadlocks later.",
     "docs": "https://kubernetes.io/docs/concepts/workloads/pods/probes/#startup-probe"
@@ -577,11 +596,17 @@
     "id": "work-statefulset-identity",
     "domain": "workloads",
     "topic": "self-healing",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 2,
     "prompt": "A StatefulSet named db has 3 replicas. What are its Pod names, and what kind of Service gives them stable DNS names?",
     "data": {
-      "back": "db-0, db-1, db-2; a headless Service (clusterIP: None) named in spec.serviceName, which you create yourself"
+      "choices": [
+        "db-0, db-1, db-2, with a headless Service (clusterIP: None) named in spec.serviceName",
+        "db-a1b2c, db-d3e4f, db-g5h6i, with a ClusterIP Service",
+        "db-1, db-2, db-3, with a NodePort Service",
+        "db-0, db-1, db-2, with a LoadBalancer Service created automatically"
+      ],
+      "answer": [0]
     },
     "explanation": "StatefulSet Pods keep their ordinal name and DNS entry (db-0.<service>.<namespace>.svc.cluster.local) across rescheduling, unlike Deployment Pods with random suffixes.",
     "docs": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/#stable-network-id"
@@ -717,11 +742,17 @@
     "id": "work-resource-units",
     "domain": "workloads",
     "topic": "resources",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
     "prompt": "What do cpu: 250m and memory: 128Mi mean?",
     "data": {
-      "back": "250 millicores = 0.25 CPU; 128 mebibytes (128 × 2^20 bytes)"
+      "choices": [
+        "250 MHz of CPU; 128 megabytes (128 × 10^6 bytes)",
+        "250 milliseconds of CPU per second; 128 megabits",
+        "0.25 CPU (250 millicores); 128 mebibytes (128 × 2^20 bytes)",
+        "250 CPU shares; 128 MiB of swap"
+      ],
+      "answer": [2]
     },
     "explanation": "1 CPU is 1000m. Memory suffixes Ki, Mi, Gi are powers of two, while k, M, G are powers of ten, so 128M is less than 128Mi.",
     "docs": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#resource-units-in-kubernetes"

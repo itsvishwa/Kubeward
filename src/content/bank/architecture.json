@@ -24,11 +24,12 @@
     "id": "arch-apiserver-port",
     "domain": "architecture",
     "topic": "ports",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
-    "prompt": "Default secure port of the kube-apiserver on a kubeadm cluster?",
+    "prompt": "What is the default secure port of the kube-apiserver on a kubeadm cluster?",
     "data": {
-      "back": "6443 (TCP)"
+      "choices": ["443", "6443", "8080", "10250"],
+      "answer": [1]
     },
     "explanation": "kubeadm configures the API server to listen on 6443. It is the port in every kubeconfig's server URL.",
     "docs": "https://kubernetes.io/docs/reference/networking/ports-and-protocols/",
@@ -290,11 +291,17 @@
     "id": "arch-rbac-serviceaccount-username",
     "domain": "architecture",
     "topic": "rbac",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
-    "prompt": "RBAC username of the ServiceAccount robot in namespace qa, and the group holding all ServiceAccounts of qa?",
+    "prompt": "What are the RBAC username of the ServiceAccount robot in namespace qa, and the group that holds every ServiceAccount in qa?",
     "data": {
-      "back": "User: system:serviceaccount:qa:robot — group: system:serviceaccounts:qa"
+      "choices": [
+        "User: robot@qa.serviceaccount — group: serviceaccounts:qa",
+        "User: system:sa:qa:robot — group: system:sa:qa",
+        "User: system:serviceaccount:qa:robot — group: system:serviceaccounts:qa",
+        "User: serviceaccount:robot — group: system:serviceaccounts"
+      ],
+      "answer": [2]
     },
     "explanation": "The username prefix is singular (system:serviceaccount:) and the group prefix is plural (system:serviceaccounts:). Use the username with kubectl auth can-i --as, and the group to bind every ServiceAccount in a namespace at once.",
     "docs": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/#referring-to-subjects"
@@ -303,11 +310,17 @@
     "id": "arch-kubeadm-ip-forward-sysctl",
     "domain": "architecture",
     "topic": "kubeadm",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
-    "prompt": "Which sysctl must be set to 1 on a Linux node so it can route IPv4 packets for Pods, and how do you apply sysctl files without a reboot?",
+    "prompt": "Which sysctl must be 1 on a Linux node so it can route IPv4 packets for Pods, and how do you apply sysctl files without a reboot?",
     "data": {
-      "back": "net.ipv4.ip_forward = 1 (e.g. in /etc/sysctl.d/k8s.conf), then sysctl --system"
+      "choices": [
+        "net.ipv4.ip_forward = 1, then sysctl --system",
+        "net.bridge.forwarding = 1, then systemctl restart kubelet",
+        "net.ipv4.conf.all.route = 1, then sysctl -w --all",
+        "kernel.ip_forward = 1, then modprobe br_netfilter"
+      ],
+      "answer": [0]
     },
     "explanation": "By default the Linux kernel does not forward IPv4 packets between interfaces, which Pod networking needs. Writing the setting to a file under /etc/sysctl.d makes it survive reboots.",
     "docs": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/#prerequisite-ipv4-forwarding-optional",
@@ -428,11 +441,17 @@
     "id": "arch-upgrade-plan",
     "domain": "architecture",
     "topic": "kubeadm-upgrade",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
-    "prompt": "Which kubeadm command, run on the first control-plane node after upgrading the kubeadm package, checks that the cluster can be upgraded and lists the target versions?",
+    "prompt": "After upgrading the kubeadm package on the first control-plane node, which command checks the cluster can be upgraded and lists the target versions?",
     "data": {
-      "back": "kubeadm upgrade plan"
+      "choices": [
+        "kubeadm upgrade apply --dry-run",
+        "kubeadm version --check",
+        "kubectl version --upgrades",
+        "kubeadm upgrade plan"
+      ],
+      "answer": [3]
     },
     "explanation": "kubeadm upgrade plan checks the cluster is upgradeable and shows the versions you can move to plus the component config state. It is only needed on the first control-plane node.",
     "docs": "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/#call-kubeadm-upgrade"
@@ -760,11 +779,17 @@
     "id": "arch-certs-check-expiration",
     "domain": "architecture",
     "topic": "certificates",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
     "prompt": "Which command lists when each kubeadm-managed certificate and CA on a control-plane node expires?",
     "data": {
-      "back": "kubeadm certs check-expiration"
+      "choices": [
+        "kubeadm certs list",
+        "kubeadm certs check-expiration",
+        "kubectl get certificates -A",
+        "openssl x509 -list /etc/kubernetes/pki"
+      ],
+      "answer": [1]
     },
     "explanation": "It reports the certificates in /etc/kubernetes/pki and the client certificates embedded in admin.conf, controller-manager.conf and scheduler.conf. kubelet.conf is not listed because the kubelet rotates its own client certificate.",
     "docs": "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/#check-certificate-expiration"
@@ -1051,11 +1076,17 @@
     "id": "arch-helm-template",
     "domain": "architecture",
     "topic": "helm",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
-    "prompt": "Which Helm command renders a chart's templates locally and prints the resulting manifests, without installing anything?",
+    "prompt": "Which Helm command renders a chart's templates locally and prints the manifests, without installing anything?",
     "data": {
-      "back": "helm template RELEASE CHART (e.g. helm template web example/nginx -f values.yaml)"
+      "choices": [
+        "helm template RELEASE CHART",
+        "helm show manifest CHART",
+        "helm get manifest RELEASE",
+        "helm package --render CHART"
+      ],
+      "answer": [0]
     },
     "explanation": "helm template fakes any lookups it would normally make against the cluster and prints plain YAML, which you can inspect or pipe to kubectl apply -f -. It accepts the same --set and -f flags as helm install.",
     "docs": "https://helm.sh/docs/helm/helm_template/"
@@ -1078,11 +1109,17 @@
     "id": "arch-kustomize-build",
     "domain": "architecture",
     "topic": "kustomize",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
     "prompt": "Which kubectl command prints the manifests a kustomization directory produces, without applying them?",
     "data": {
-      "back": "kubectl kustomize <dir> (apply them with kubectl apply -k <dir>)"
+      "choices": [
+        "kubectl apply -k <dir> --print",
+        "kubectl get -k <dir>",
+        "kubectl kustomize <dir>",
+        "kubectl render <dir>"
+      ],
+      "answer": [2]
     },
     "explanation": "kubectl kustomize renders the kustomization to stdout so you can check it before running kubectl apply -k on the same directory.",
     "docs": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/#overview-of-kustomize"
@@ -1155,11 +1192,17 @@
     "id": "arch-ext-cni-paths",
     "domain": "architecture",
     "topic": "extension-interfaces",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
-    "prompt": "Default directories for CNI configuration files and for CNI plugin binaries on a node?",
+    "prompt": "What are the default directories for CNI configuration files and for CNI plugin binaries on a node?",
     "data": {
-      "back": "Config: /etc/cni/net.d — binaries: /opt/cni/bin"
+      "choices": [
+        "Config: /etc/kubernetes/cni — binaries: /usr/bin/cni",
+        "Config: /opt/cni/conf — binaries: /opt/cni/plugins",
+        "Config: /var/lib/cni — binaries: /usr/local/bin",
+        "Config: /etc/cni/net.d — binaries: /opt/cni/bin"
+      ],
+      "answer": [3]
     },
     "explanation": "The container runtime, not the kubelet, loads the CNI plugins named in the config files under /etc/cni/net.d and runs the matching binaries from /opt/cni/bin. Both paths can be changed in the runtime's configuration.",
     "docs": "https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/",
@@ -1190,11 +1233,17 @@
     "id": "arch-ext-cri-cni-csi",
     "domain": "architecture",
     "topic": "extension-interfaces",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
     "prompt": "What do CRI, CNI and CSI each plug into Kubernetes?",
     "data": {
-      "back": "CRI: container runtimes (kubelet ↔ containerd/CRI-O over gRPC). CNI: Pod networking plugins. CSI: storage drivers for volumes."
+      "choices": [
+        "CRI: container runtimes. CNI: Pod networking. CSI: storage drivers for volumes.",
+        "CRI: cluster resource indexing. CNI: container images. CSI: cluster security.",
+        "CRI: certificate rotation. CNI: cluster DNS. CSI: Service ingress.",
+        "CRI: container registries. CNI: node identity. CSI: control-plane scheduling."
+      ],
+      "answer": [0]
     },
     "explanation": "These interfaces let runtimes, network plugins and storage drivers be swapped without recompiling Kubernetes. The kubelet is the CRI gRPC client; CNI plugins are loaded by the container runtime; CSI drivers run out-of-tree and csi is the recommended volume type.",
     "docs": "https://kubernetes.io/docs/concepts/architecture/cri/"
@@ -1349,11 +1398,17 @@
     "id": "arch-ports-scheduler-controller-manager",
     "domain": "architecture",
     "topic": "ports",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 2,
-    "prompt": "Default secure ports of kube-scheduler and kube-controller-manager, and of the kubelet API?",
+    "prompt": "What are the default secure ports of kube-scheduler, kube-controller-manager and the kubelet API?",
     "data": {
-      "back": "kube-scheduler 10259, kube-controller-manager 10257, kubelet 10250 (all TCP)"
+      "choices": [
+        "scheduler 10257, controller-manager 10259, kubelet 10255",
+        "scheduler 10259, controller-manager 10257, kubelet 10250",
+        "scheduler 10251, controller-manager 10252, kubelet 10250",
+        "scheduler 6443, controller-manager 6444, kubelet 10248"
+      ],
+      "answer": [1]
     },
     "explanation": "The ports page lists 10259 and 10257 as used only by the component itself on the control-plane node. The kubelet API on 10250 runs on every node and must be reachable from the control plane.",
     "docs": "https://kubernetes.io/docs/reference/networking/ports-and-protocols/",

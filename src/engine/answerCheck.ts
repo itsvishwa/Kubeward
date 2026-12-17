@@ -3,7 +3,8 @@
  * a format-specific shape and calls {@link checkAnswer}; this module decides
  * right or wrong and returns the details the feedback screen needs.
  *
- * Flashcards are self-graded: the player's rating *is* the result.
+ * Every format is graded by the game, never by the player's own judgement,
+ * so a "correct" always means the player really produced the answer.
  */
 import type {
   CommandQuestion,
@@ -14,7 +15,6 @@ import type {
 } from '../content/schema.js'
 import { YAML_BLANK_PATTERN } from '../content/yamlBlanks.js'
 import { matchCommand, type CommandMatchResult } from './command/index.js'
-import type { Rating } from './leitner.js'
 
 /** What the player submitted, per format. */
 export type PlayerAnswer =
@@ -22,14 +22,12 @@ export type PlayerAnswer =
   | { format: 'command'; input: string }
   | { format: 'yaml'; values: string[] }
   | { format: 'order'; steps: string[] }
-  | { format: 'flashcard'; rating: Rating }
 
 export type CheckResult =
   | { format: 'mcq'; correct: boolean; correctIndexes: number[] }
   | { format: 'command'; correct: boolean; match: CommandMatchResult }
   | { format: 'yaml'; correct: boolean; blanksCorrect: boolean[] }
   | { format: 'order'; correct: boolean; stepsCorrect: boolean[] }
-  | { format: 'flashcard'; correct: boolean; rating: Rating }
 
 /**
  * Grades an answer.
@@ -48,9 +46,6 @@ export function checkAnswer(question: Question, answer: PlayerAnswer): CheckResu
       return checkYaml(question as YamlQuestion, answer.values)
     case 'order':
       return checkOrder(question as OrderQuestion, answer.steps)
-    case 'flashcard':
-      // "Again" means the player didn't know it; every other rating counts as recalled.
-      return { format: 'flashcard', correct: answer.rating !== 'again', rating: answer.rating }
   }
 }
 

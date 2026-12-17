@@ -29,7 +29,6 @@ export const PAR_SECONDS: Record<QuestionFormat, number> = {
   command: 45,
   yaml: 40,
   order: 45,
-  flashcard: 15,
 }
 
 export interface AnswerScoreInput {

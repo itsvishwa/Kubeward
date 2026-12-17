@@ -35,7 +35,7 @@ export interface AnswerRecord {
   correct: boolean
   hintsUsed: number
   xp: number
-  /** Leitner rating derived from the answer (or chosen, for flashcards). */
+  /** Leitner rating derived from the graded answer. */
   rating: Rating
 }
 

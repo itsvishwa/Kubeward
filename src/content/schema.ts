@@ -23,7 +23,7 @@ export const DOMAIN_IDS = [
   'troubleshooting',
 ] as const
 
-export const QUESTION_FORMATS = ['mcq', 'command', 'yaml', 'order', 'flashcard'] as const
+export const QUESTION_FORMATS = ['mcq', 'command', 'yaml', 'order'] as const
 
 /** Kebab-case identifier, e.g. `net-nodeport-range`. */
 const kebab = z
@@ -119,16 +119,7 @@ const order = z.object({
   }),
 })
 
-/** Flip a card and self-rate. The `prompt` is the front. */
-const flashcard = z.object({
-  ...base,
-  format: z.literal('flashcard'),
-  data: z.object({
-    back: nonEmpty,
-  }),
-})
-
-export const questionSchema = z.discriminatedUnion('format', [mcq, command, yaml, order, flashcard])
+export const questionSchema = z.discriminatedUnion('format', [mcq, command, yaml, order])
 
 export type Question = z.infer<typeof questionSchema>
 export type QuestionFormat = Question['format']
@@ -137,4 +128,3 @@ export type McqQuestion = Extract<Question, { format: 'mcq' }>
 export type CommandQuestion = Extract<Question, { format: 'command' }>
 export type YamlQuestion = Extract<Question, { format: 'yaml' }>
 export type OrderQuestion = Extract<Question, { format: 'order' }>
-export type FlashcardQuestion = Extract<Question, { format: 'flashcard' }>

@@ -96,10 +96,7 @@ export function levelReducer(state: LevelState, action: LevelAction): LevelState
         hintsUsed: state.hintsShown - state.hintsFromTokens,
         combo: state.combo,
       })
-      const rating =
-        result.format === 'flashcard'
-          ? result.rating
-          : ratingForAnswer(result.correct, state.hintsShown > 0)
+      const rating = ratingForAnswer(result.correct, state.hintsShown > 0)
 
       return {
         ...state,

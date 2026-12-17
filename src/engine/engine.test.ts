@@ -169,12 +169,12 @@ function q(id: string, domain: Question['domain'], topic: string, extra: object 
     id,
     domain,
     topic,
-    format: 'flashcard',
+    format: 'mcq',
     difficulty: 1,
     prompt: 'p',
     explanation: 'e',
     docs: 'https://kubernetes.io/',
-    data: { back: 'b' },
+    data: { choices: ['a', 'b'], answer: [0] },
     ...extra,
   } as Question
 }
@@ -262,14 +262,8 @@ describe('checkAnswer', () => {
     })
   })
 
-  it('treats flashcard "again" as not recalled', () => {
-    const card = q('f', 'storage', 't')
-    expect(checkAnswer(card, { format: 'flashcard', rating: 'again' }).correct).toBe(false)
-    expect(checkAnswer(card, { format: 'flashcard', rating: 'hard' }).correct).toBe(true)
-  })
-
   it('refuses an answer of the wrong format', () => {
-    expect(() => checkAnswer(q('f', 'storage', 't'), { format: 'mcq', selected: [0] })).toThrow()
+    expect(() => checkAnswer(q('f', 'storage', 't'), { format: 'order', steps: [] })).toThrow()
   })
 })
 
