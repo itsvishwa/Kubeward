@@ -34,11 +34,17 @@
     "id": "net-service-dns-name",
     "domain": "networking",
     "topic": "dns",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
-    "prompt": "Fully qualified DNS name of the Service db in namespace prod (default cluster domain)?",
+    "prompt": "What is the fully qualified DNS name of the Service db in namespace prod (default cluster domain)?",
     "data": {
-      "back": "db.prod.svc.cluster.local"
+      "choices": [
+        "db.svc.prod.cluster.local",
+        "prod.db.svc.cluster.local",
+        "db.prod.svc.cluster.local",
+        "db.prod.cluster.local.svc"
+      ],
+      "answer": [2]
     },
     "explanation": "Services get the DNS name <service>.<namespace>.svc.<cluster-domain>. The default cluster domain is cluster.local.",
     "docs": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#services"
@@ -122,11 +128,12 @@
     "id": "net-kube-proxy-default-mode",
     "domain": "networking",
     "topic": "pod-networking",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 2,
     "prompt": "On Linux, which mode does kube-proxy use if you don't set one?",
     "data": {
-      "back": "iptables (other modes: nftables, and the deprecated ipvs)"
+      "choices": ["ipvs", "iptables", "userspace", "ebpf"],
+      "answer": [1]
     },
     "explanation": "Without --proxy-mode or the mode field in its config file, kube-proxy picks the recommended default, iptables. The ipvs mode is deprecated since v1.35, and the docs say a future release will make nftables the default.",
     "docs": "https://kubernetes.io/docs/reference/networking/virtual-ips/#proxy-modes"
@@ -135,11 +142,17 @@
     "id": "net-service-cidr-flag",
     "domain": "networking",
     "topic": "pod-networking",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 2,
     "prompt": "Which kube-apiserver flag sets the range that Service cluster IPs come from?",
     "data": {
-      "back": "--service-cluster-ip-range"
+      "choices": [
+        "--cluster-cidr",
+        "--pod-network-cidr",
+        "--service-node-port-range",
+        "--service-cluster-ip-range"
+      ],
+      "answer": [3]
     },
     "explanation": "The API server allocates every Service's cluster IP from this CIDR. It must not overlap the Pod range that the network plugin hands out.",
     "docs": "https://kubernetes.io/docs/reference/networking/virtual-ips/#avoiding-collisions",
@@ -403,11 +416,17 @@
     "id": "net-dns-service-name",
     "domain": "networking",
     "topic": "dns",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
-    "prompt": "Name and namespace of the Service in front of CoreDNS?",
+    "prompt": "What are the name and namespace of the Service in front of CoreDNS?",
     "data": {
-      "back": "kube-dns, in kube-system"
+      "choices": [
+        "kube-dns, in kube-system",
+        "coredns, in kube-dns",
+        "coredns, in default",
+        "cluster-dns, in kube-system"
+      ],
+      "answer": [0]
     },
     "explanation": "The Service keeps the legacy name kube-dns for compatibility, even though CoreDNS runs behind it. Its cluster IP is the nameserver the kubelet writes into every Pod's /etc/resolv.conf.",
     "docs": "https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/#introduction"
@@ -501,11 +520,17 @@
     "id": "net-dns-statefulset-pod",
     "domain": "networking",
     "topic": "dns",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 2,
-    "prompt": "StatefulSet web uses the headless Service nginx in namespace default. DNS name of its first Pod?",
+    "prompt": "StatefulSet web uses the headless Service nginx in namespace default. What is the DNS name of its first Pod?",
     "data": {
-      "back": "web-0.nginx.default.svc.cluster.local"
+      "choices": [
+        "web-1.nginx.default.svc.cluster.local",
+        "nginx-0.web.default.svc.cluster.local",
+        "web-0.default.nginx.svc.cluster.local",
+        "web-0.nginx.default.svc.cluster.local"
+      ],
+      "answer": [3]
     },
     "explanation": "StatefulSet Pods are named <statefulset>-<ordinal>, and each gets the DNS name <pod>.<service>.<namespace>.svc.<cluster-domain> under the governing headless Service set in serviceName.",
     "docs": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/#stable-network-id"
@@ -647,11 +672,12 @@
     "id": "net-netpol-endport",
     "domain": "networking",
     "topic": "network-policy",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 2,
-    "prompt": "In a NetworkPolicy ports entry, which field together with port allows a range such as 32000-32768?",
+    "prompt": "In a NetworkPolicy ports entry, which field, together with port, allows a range such as 32000-32768?",
     "data": {
-      "back": "endPort (port: 32000, endPort: 32768)"
+      "choices": ["endPort", "portRange", "toPort", "maxPort"],
+      "answer": [0]
     },
     "explanation": "endPort must be at least port, needs port to be set, and both must be numbers. A plugin that doesn't support endPort applies the rule to the single port only.",
     "docs": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#targeting-a-range-of-ports",
@@ -881,11 +907,17 @@
     "id": "net-gw-apiversion",
     "domain": "networking",
     "topic": "gateway-api",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
-    "prompt": "apiVersion of GatewayClass, Gateway and HTTPRoute?",
+    "prompt": "What is the apiVersion of GatewayClass, Gateway and HTTPRoute?",
     "data": {
-      "back": "gateway.networking.k8s.io/v1"
+      "choices": [
+        "networking.k8s.io/v1",
+        "gateway.k8s.io/v1beta1",
+        "gateway.networking.k8s.io/v1",
+        "networking.x-k8s.io/v1"
+      ],
+      "answer": [2]
     },
     "explanation": "These kinds are GA in Gateway API's standard channel. Ingress lives in networking.k8s.io/v1, so don't mix the two groups up.",
     "docs": "https://kubernetes.io/docs/concepts/services-networking/gateway/#resource-model",

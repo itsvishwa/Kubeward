@@ -13,7 +13,7 @@ import {
   topicsFor,
 } from './sessions'
 
-const q = (id: string, domain: Question['domain'], topic: string, format = 'flashcard') =>
+const q = (id: string, domain: Question['domain'], topic: string, format = 'command') =>
   ({ id, domain, topic, format, difficulty: 1 }) as Question
 
 const bank = [

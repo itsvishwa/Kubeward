@@ -121,11 +121,17 @@
     "id": "trbl-node-kubelet-config-path",
     "domain": "troubleshooting",
     "topic": "nodes",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
     "prompt": "On a kubeadm node, which file holds the kubelet's configuration (its KubeletConfiguration)?",
     "data": {
-      "back": "/var/lib/kubelet/config.yaml"
+      "choices": [
+        "/etc/kubernetes/kubelet.conf",
+        "/var/lib/kubelet/config.yaml",
+        "/etc/default/kubelet",
+        "/etc/kubernetes/manifests/kubelet.yaml"
+      ],
+      "answer": [1]
     },
     "explanation": "kubeadm writes the KubeletConfiguration to /var/lib/kubelet/config.yaml and passes it with --config. Settings like staticPodPath, clusterDNS and cgroupDriver live there.",
     "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/#the-kubelet-drop-in-file-for-systemd",
@@ -156,11 +162,17 @@
     "id": "trbl-node-kubelet-extra-args",
     "domain": "troubleshooting",
     "topic": "nodes",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 3,
     "prompt": "On a Debian/Ubuntu kubeadm node, which file should you edit to add your own kubelet flags through KUBELET_EXTRA_ARGS?",
     "data": {
-      "back": "/etc/default/kubelet (on RPM-based systems: /etc/sysconfig/kubelet)"
+      "choices": [
+        "/var/lib/kubelet/kubeadm-flags.env",
+        "/etc/kubernetes/kubelet.conf",
+        "/etc/default/kubelet",
+        "/lib/systemd/system/kubelet.service"
+      ],
+      "answer": [2]
     },
     "explanation": "The kubeadm drop-in sources this file, so flags put there survive kubeadm runs. /var/lib/kubelet/kubeadm-flags.env is rewritten by kubeadm, so manual edits to it can be lost.",
     "docs": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/#the-kubelet-drop-in-file-for-systemd",
@@ -256,11 +268,17 @@
     "id": "trbl-node-not-ready-taint",
     "domain": "troubleshooting",
     "topic": "nodes",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 3,
     "prompt": "Which taints does the control plane add to a node whose Ready condition is False, and to one whose Ready condition is Unknown?",
     "data": {
-      "back": "False → node.kubernetes.io/not-ready; Unknown → node.kubernetes.io/unreachable"
+      "choices": [
+        "False → node.kubernetes.io/unreachable; Unknown → node.kubernetes.io/not-ready",
+        "False → node.kubernetes.io/unhealthy; Unknown → node.kubernetes.io/lost",
+        "Both → node.kubernetes.io/unschedulable",
+        "False → node.kubernetes.io/not-ready; Unknown → node.kubernetes.io/unreachable"
+      ],
+      "answer": [3]
     },
     "explanation": "The node controller turns these conditions into taints, so the scheduler stops placing new Pods there and NoExecute taints can evict running ones. Seeing these taints in describe node points you to the node's health, not to the Pod.",
     "docs": "https://kubernetes.io/docs/reference/node/node-status/#condition",
@@ -401,11 +419,17 @@
     "id": "trbl-comp-pod-log-dir",
     "domain": "troubleshooting",
     "topic": "components",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 2,
     "prompt": "On a Linux node, in which directory does the container runtime write Pod container logs by default (useful when the API server is down)?",
     "data": {
-      "back": "/var/log/pods"
+      "choices": [
+        "/var/log/pods",
+        "/var/lib/kubelet/logs",
+        "/var/log/kubernetes",
+        "/etc/kubernetes/logs"
+      ],
+      "answer": [0]
     },
     "explanation": "The kubelet tells the runtime to write logs under /var/log/pods, one directory per Pod. You can read a crashed control-plane container's log there with cat or tail even when kubectl is unusable.",
     "docs": "https://kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node",
@@ -535,11 +559,17 @@
     "id": "trbl-comp-mirror-pod-name",
     "domain": "troubleshooting",
     "topic": "components",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
-    "prompt": "A static Pod defined as kube-apiserver runs on the node named controlplane. What is the name of its Pod in kubectl get pods -n kube-system?",
+    "prompt": "A static Pod defined as kube-apiserver runs on the node named controlplane. What is its Pod's name in kubectl get pods -n kube-system?",
     "data": {
-      "back": "kube-apiserver-controlplane (the node name is appended)"
+      "choices": [
+        "kube-apiserver",
+        "controlplane-kube-apiserver",
+        "kube-apiserver-controlplane",
+        "kube-apiserver-static"
+      ],
+      "answer": [2]
     },
     "explanation": "The kubelet appends the node's hostname to the mirror Pod name, with a dash. That suffix tells you which node runs the static Pod, and you need the full name for kubectl logs or describe.",
     "docs": "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
@@ -588,11 +618,17 @@
     "id": "trbl-pod-crashloopbackoff",
     "domain": "troubleshooting",
     "topic": "pods",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
     "prompt": "What does the status CrashLoopBackOff mean?",
     "data": {
-      "back": "The container keeps exiting, and the kubelet waits longer before each restart (10s, 20s, 40s … up to 5 minutes)."
+      "choices": [
+        "The image can't be pulled, so the kubelet keeps retrying the download",
+        "The container keeps exiting, and the kubelet waits longer before each restart",
+        "The Pod can't be scheduled, so the scheduler backs off between attempts",
+        "The node is out of memory and is evicting the Pod in a loop"
+      ],
+      "answer": [1]
     },
     "explanation": "CrashLoopBackOff is not the cause, only the back-off between restarts. Find the cause with kubectl logs --previous and the Last State / exit code in kubectl describe pod.",
     "docs": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#container-restarts"
@@ -970,11 +1006,17 @@
     "id": "trbl-logs-streams",
     "domain": "troubleshooting",
     "topic": "logs",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
     "prompt": "Which output streams of a container does kubectl logs show?",
     "data": {
-      "back": "Its standard output (stdout) and standard error (stderr)."
+      "choices": [
+        "Only standard error (stderr)",
+        "Only files under /var/log in the container",
+        "Its standard output (stdout) and standard error (stderr)",
+        "Only standard output (stdout)"
+      ],
+      "answer": [2]
     },
     "explanation": "The runtime captures stdout and stderr into the container log that kubectl logs reads. An app that only writes to a file inside the container shows nothing there, which is why sidecars stream such files to stdout.",
     "docs": "https://kubernetes.io/docs/concepts/cluster-administration/logging/#basic-logging-in-kubernetes"
@@ -1083,11 +1125,12 @@
     "id": "trbl-mon-metrics-api-group",
     "domain": "troubleshooting",
     "topic": "monitoring",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 3,
     "prompt": "Which API group does metrics-server serve, the one kubectl top reads from?",
     "data": {
-      "back": "metrics.k8s.io"
+      "choices": ["monitoring.k8s.io", "metrics.k8s.io", "custom.metrics.k8s.io", "top.k8s.io"],
+      "answer": [1]
     },
     "explanation": "metrics-server registers the Metrics API (metrics.k8s.io) through the API aggregation layer. You can query it directly with kubectl get --raw /apis/metrics.k8s.io/... to check it works.",
     "docs": "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/#metrics-api"
@@ -1378,11 +1421,17 @@
     "id": "trbl-kctl-get-contexts",
     "domain": "troubleshooting",
     "topic": "kubectl-skills",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
     "prompt": "Which command lists all contexts in your kubeconfig and marks the current one with *?",
     "data": {
-      "back": "kubectl config get-contexts"
+      "choices": [
+        "kubectl config view --contexts",
+        "kubectl get contexts",
+        "kubectl config current-context",
+        "kubectl config get-contexts"
+      ],
+      "answer": [3]
     },
     "explanation": "get-contexts shows each context with its cluster, user and namespace, with * on the active one. kubectl config current-context prints only the active name.",
     "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_get-contexts/",
@@ -1507,11 +1556,12 @@
     "id": "trbl-kctl-all-namespaces",
     "domain": "troubleshooting",
     "topic": "kubectl-skills",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
-    "prompt": "Short form of kubectl's --all-namespaces flag?",
+    "prompt": "What is the short form of kubectl's --all-namespaces flag?",
     "data": {
-      "back": "-A"
+      "choices": ["-a", "-n all", "-A", "--all"],
+      "answer": [2]
     },
     "explanation": "kubectl get pods -A lists Pods in every namespace and adds a NAMESPACE column. When you do not know where a broken Pod lives, start there.",
     "docs": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/"

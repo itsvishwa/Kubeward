@@ -49,7 +49,7 @@ free, you are ready for the final battle: the real exam.
 
 ![A mission briefing: the region's story, exam weight, mastery and its three stages](docs/images/briefing.webp)
 
-### Five question formats
+### Four question formats
 
 - **Multiple choice**
 - **Typed commands**, checked the way the tools read them: `k` for `kubectl`,
@@ -59,7 +59,9 @@ free, you are ready for the final battle: the real exam.
 - **YAML blanks** inside real manifests
 - **Ordering** the steps of a procedure, such as an etcd restore or a cluster
   upgrade
-- **Flashcards** you rate yourself
+
+Every answer is checked by the game, never self-rated, so your mastery and
+exam readiness reflect what you can really recall.
 
 ### Learning that sticks
 

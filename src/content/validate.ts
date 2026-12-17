@@ -119,9 +119,6 @@ export function checkFormat(q: Question): string[] {
       if (new Set(q.data.steps).size !== q.data.steps.length) problems.push('steps must be unique')
       break
     }
-
-    case 'flashcard':
-      break
   }
 
   return problems

@@ -27,5 +27,4 @@ export const FORMAT_LABELS: Record<Question['format'], string> = {
   command: 'Type the command',
   yaml: 'Fill in the YAML',
   order: 'Put the steps in order',
-  flashcard: 'Flashcard',
 }

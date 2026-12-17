@@ -8,7 +8,8 @@
  */
 import { QUESTIONS } from '@/content/bank'
 import { REGIONS, type DomainId } from '@/content/regions'
-import type { Question, QuestionFormat } from '@/content/schema'
+import { QUESTION_FORMATS, type Question, type QuestionFormat } from '@/content/schema'
+import { topicName } from '@/content/topics'
 import type { DayString } from '@/engine/dates'
 import { reviewQueue, type ItemProgress } from '@/engine/leitner'
 import { shuffle } from '@/lib/shuffle'
@@ -74,7 +75,7 @@ export function buildPracticeSession(
   const region = REGIONS.find((r) => r.id === filter.domain)
   return {
     kind: 'practice',
-    title: filter.topic === 'all' ? (region?.name ?? 'All regions') : filter.topic,
+    title: filter.topic === 'all' ? (region?.name ?? 'All regions') : topicName(filter.topic),
     subtitle: 'Practice',
     color: region?.color,
     boss: false,
@@ -139,7 +140,7 @@ export function filterFromParams(params: URLSearchParams): PracticeFilter {
   return {
     domain: REGIONS.some((r) => r.id === domain) ? (domain as DomainId) : 'all',
     topic: params.get('topic') || 'all',
-    format: ['mcq', 'command', 'yaml', 'order', 'flashcard'].includes(format ?? '')
+    format: (QUESTION_FORMATS as readonly string[]).includes(format ?? '')
       ? (format as QuestionFormat)
       : 'all',
     count: Number.isInteger(count) && count > 0 && count <= 50 ? count : DEFAULT_FILTER.count,

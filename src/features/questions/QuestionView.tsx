@@ -3,7 +3,6 @@
  * component by question so each question starts with fresh input state.
  */
 import { CommandView } from './CommandView'
-import { FlashcardView } from './FlashcardView'
 import { McqView } from './McqView'
 import { OrderView } from './OrderView'
 import type { QuestionViewProps } from './types'
@@ -20,7 +19,5 @@ export function QuestionView(props: QuestionViewProps) {
       return <YamlView {...props} question={question} />
     case 'order':
       return <OrderView {...props} question={question} />
-    case 'flashcard':
-      return <FlashcardView {...props} question={question} />
   }
 }

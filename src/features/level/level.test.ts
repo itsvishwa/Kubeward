@@ -51,19 +51,19 @@ describe('buildLevel', () => {
   })
 })
 
-/** Flashcards make the reducer easy to drive: the rating decides correctness. */
+/** Two-choice questions make the reducer easy to drive: choice 0 is right, 1 is wrong. */
 function card(id: string, hints: string[] = []): Question {
   return {
     id,
     domain: 'storage',
     topic: 't',
-    format: 'flashcard',
+    format: 'mcq',
     difficulty: 1,
     prompt: 'p',
     hints,
     explanation: 'e',
     docs: 'https://kubernetes.io/',
-    data: { back: 'b' },
+    data: { choices: ['right', 'wrong'], answer: [0] },
   }
 }
 
@@ -79,8 +79,8 @@ function level(count: number, boss = false): SessionDef {
   }
 }
 
-const right: LevelAction = { type: 'submit', answer: { format: 'flashcard', rating: 'good' } }
-const wrong: LevelAction = { type: 'submit', answer: { format: 'flashcard', rating: 'again' } }
+const right: LevelAction = { type: 'submit', answer: { format: 'mcq', selected: [0] } }
+const wrong: LevelAction = { type: 'submit', answer: { format: 'mcq', selected: [1] } }
 const next: LevelAction = { type: 'next' }
 const run = (state: LevelState, ...actions: LevelAction[]) => actions.reduce(levelReducer, state)
 
@@ -109,7 +109,7 @@ describe('levelReducer: normal level', () => {
   it('charges for hints, resets the combo, and records a "hard" rating', () => {
     const s = run(initialLevelState(level(2)), { type: 'hint' }, right)
     expect(s).toMatchObject({ lastXp: 8, combo: 0 })
-    expect(s.records[0]).toMatchObject({ hintsUsed: 1, rating: 'good' })
+    expect(s.records[0]).toMatchObject({ hintsUsed: 1, rating: 'hard' })
   })
 
   it('never reveals more hints than the question has', () => {

@@ -17,11 +17,12 @@
     "id": "stor-default-reclaim-dynamic",
     "domain": "storage",
     "topic": "reclaim-policies",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 2,
-    "prompt": "Default reclaim policy of a dynamically provisioned PersistentVolume?",
+    "prompt": "What is the default reclaim policy of a dynamically provisioned PersistentVolume?",
     "data": {
-      "back": "Delete (inherited from the StorageClass, whose reclaimPolicy defaults to Delete)"
+      "choices": ["Retain", "Delete", "Recycle", "Archive"],
+      "answer": [1]
     },
     "explanation": "Dynamically provisioned PVs inherit the StorageClass reclaimPolicy, which defaults to Delete. Manually created PVs default to Retain.",
     "docs": "https://kubernetes.io/docs/concepts/storage/storage-classes/#reclaim-policy"
@@ -80,11 +81,12 @@
     "id": "stor-sc-binding-mode-default",
     "domain": "storage",
     "topic": "storage-classes",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
-    "prompt": "StorageClass volumeBindingMode when the field is not set?",
+    "prompt": "Which volumeBindingMode does a StorageClass use when the field is not set?",
     "data": {
-      "back": "Immediate: binding and dynamic provisioning happen as soon as the PVC is created"
+      "choices": ["WaitForFirstConsumer", "Immediate", "OnDemand", "Lazy"],
+      "answer": [1]
     },
     "explanation": "Immediate ignores where the Pod will run, which can leave Pods unschedulable with topology-constrained storage. WaitForFirstConsumer avoids that by waiting for a Pod that uses the claim.",
     "docs": "https://kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode"
@@ -156,11 +158,17 @@
     "id": "stor-sc-default-annotation",
     "domain": "storage",
     "topic": "storage-classes",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
-    "prompt": "Annotation that marks a StorageClass as the cluster default?",
+    "prompt": "Which annotation marks a StorageClass as the cluster default?",
     "data": {
-      "back": "storageclass.kubernetes.io/is-default-class: \"true\""
+      "choices": [
+        "storageclass.kubernetes.io/is-default-class: \"true\"",
+        "storage.k8s.io/default: \"true\"",
+        "kubernetes.io/default-storageclass: \"yes\"",
+        "storageclass.beta.kubernetes.io/default: \"enabled\""
+      ],
+      "answer": [0]
     },
     "explanation": "Any other value or no annotation means not default; kubectl get sc shows the default with (default) next to its name. PVCs that leave out storageClassName get the default class.",
     "docs": "https://kubernetes.io/docs/concepts/storage/storage-classes/#default-storageclass"
@@ -253,11 +261,17 @@
     "id": "stor-vol-emptydir-lifetime",
     "domain": "storage",
     "topic": "volumes",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
     "prompt": "When is the data in an emptyDir volume deleted?",
     "data": {
-      "back": "When the Pod is removed from its node. It survives container crashes and restarts."
+      "choices": [
+        "Each time the container restarts",
+        "When the node reboots, even if the Pod stays",
+        "When the Pod is removed from its node; it survives container crashes",
+        "Never: it is kept until you delete the PVC"
+      ],
+      "answer": [2]
     },
     "explanation": "An emptyDir is created when the Pod is assigned to a node and shared by all its containers. A crashing container does not remove the Pod, so the data stays until the Pod itself goes away.",
     "docs": "https://kubernetes.io/docs/reference/storage/volume-types/#emptydir"
@@ -291,11 +305,17 @@
     "id": "stor-vol-projected-sources",
     "domain": "storage",
     "topic": "volumes",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 2,
     "prompt": "Which volume sources can a projected volume combine into one directory?",
     "data": {
-      "back": "secret, configMap, downwardAPI and serviceAccountToken (recent versions add clusterTrustBundle and podCertificate)"
+      "choices": [
+        "secret, configMap, downwardAPI and serviceAccountToken",
+        "emptyDir, hostPath, secret and configMap",
+        "persistentVolumeClaim, secret and configMap",
+        "configMap, csi and nfs"
+      ],
+      "answer": [0]
     },
     "explanation": "A projected volume lists these under projected.sources and maps them into a single mount. All the sources must be in the same namespace as the Pod.",
     "docs": "https://kubernetes.io/docs/concepts/storage/projected-volumes/"
@@ -324,11 +344,17 @@
     "id": "stor-access-mode-abbreviations",
     "domain": "storage",
     "topic": "access-modes",
-    "format": "flashcard",
+    "format": "mcq",
     "difficulty": 1,
     "prompt": "What do RWO, ROX, RWX and RWOP stand for?",
     "data": {
-      "back": "ReadWriteOnce, ReadOnlyMany, ReadWriteMany, ReadWriteOncePod"
+      "choices": [
+        "ReadWriteOnly, ReadOnlyExclusive, ReadWriteExclusive, ReadWriteOnPod",
+        "ReadWriteOnce, ReadOnlyMany, ReadWriteMany, ReadWriteOncePod",
+        "ReadWriteOwner, ReadOnlyExternal, ReadWriteExternal, ReadWriteOwnerPod",
+        "ReadWriteOnce, ReadOnlyOnce, ReadWriteMany, ReadWriteOnePod"
+      ],
+      "answer": [1]
     },
     "explanation": "kubectl get pv and kubectl get pvc show the short forms; YAML must use the full names. A volume is mounted with only one access mode at a time, even if it supports several.",
     "docs": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes"

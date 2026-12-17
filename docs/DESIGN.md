@@ -50,13 +50,12 @@ a famous Sri Lankan place paired with its Kubernetes topic.
 
 ## 3. Question formats (MVP)
 
-| Format              | What the player does                                  | Example                                                       |
-| ------------------- | ----------------------------------------------------- | ------------------------------------------------------------- |
-| **Multiple choice** | Pick 1 of 4 (or several, if marked)                   | "Which port does the kube-scheduler serve on?"                |
-| **Command**         | Type into a fake terminal                             | "Create a deployment `web` with image `nginx` and 3 replicas" |
-| **YAML fill-in**    | Fill blanks in a YAML snippet                         | `tolerations: - key: … operator: ___ effect: ___`             |
-| **Order the steps** | Drag or keyboard-sort steps                           | kubeadm control-plane upgrade order                           |
-| **Flashcard**       | Flip, then rate yourself (Again / Hard / Good / Easy) | "Static Pod manifest directory?"                              |
+| Format              | What the player does                | Example                                                       |
+| ------------------- | ----------------------------------- | ------------------------------------------------------------- |
+| **Multiple choice** | Pick 1 of 4 (or several, if marked) | "Which port does the kube-scheduler serve on?"                |
+| **Command**         | Type into a fake terminal           | "Create a deployment `web` with image `nginx` and 3 replicas" |
+| **YAML fill-in**    | Fill blanks in a YAML snippet       | `tolerations: - key: … operator: ___ effect: ___`             |
+| **Order the steps** | Drag or keyboard-sort steps         | kubeadm control-plane upgrade order                           |
 
 Next release: **Match pairs**, **Spot the bug**.
 
@@ -112,9 +111,11 @@ accepted answer with a **diff** (missing or extra tokens highlighted).
 ## 6. Learning engine
 
 - **Spaced repetition:** a simple Leitner system with boxes 0–5 for each item. Correct → up one
-  box, wrong → back to box 0, correct with a hint → stays in its box (at least box 1). Flashcard
-  ratings map the same way (Again / Hard / Good / Easy = 0 / stay / +1 / +2). Review intervals
-  are 0, 1, 2, 4, 8 and 16 days.
+  box, wrong → back to box 0, correct with a hint → stays in its box (at least box 1). Review
+  intervals are 0, 1, 2, 4, 8 and 16 days.
+- **Every answer is graded by the game.** There is no self-rated format: the earlier flashcards
+  (flip, then rate yourself) let a player mark an answer known without proving it, which inflated
+  mastery and readiness, so all 39 became multiple-choice questions with the same ids.
 - **Mastery:** topic mastery = average box / 5. Domain mastery = mean over its topics.
   Overall readiness = domain mastery weighted by exam weight.
 - **Explanation after every answer:** 1–3 sentences plus a link to the relevant **kubernetes.io** page.
@@ -146,7 +147,7 @@ accepted answer with a **diff** (missing or extra tokens highlighted).
   "id": "net-svc-nodeport-range", // stable, unique, used for progress tracking
   "domain": "networking",
   "topic": "services",
-  "format": "mcq", // mcq | command | yaml | order | flashcard
+  "format": "mcq", // mcq | command | yaml | order
   "difficulty": 1, // 1-3
   "prompt": "What is the default NodePort range?",
   "data": { "choices": ["30000-32767", "..."], "answer": [0] }, // shape depends on format
