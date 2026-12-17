@@ -11,10 +11,10 @@ import type {
   OrderQuestion,
   Question,
   YamlQuestion,
-} from '../content/schema'
-import { YAML_BLANK_PATTERN } from '../content/yamlBlanks'
-import { matchCommand, type CommandMatchResult } from './command'
-import type { Rating } from './leitner'
+} from '../content/schema.js'
+import { YAML_BLANK_PATTERN } from '../content/yamlBlanks.js'
+import { matchCommand, type CommandMatchResult } from './command/index.js'
+import type { Rating } from './leitner.js'
 
 /** What the player submitted, per format. */
 export type PlayerAnswer =

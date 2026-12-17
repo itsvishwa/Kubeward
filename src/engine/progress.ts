@@ -6,13 +6,13 @@
  * calls {@link applySession} and persists the result. In v2 the same save
  * data will sync to an account.
  */
-import { REGIONS, type DomainId, type Region } from '../content/regions'
-import type { Question, QuestionFormat } from '../content/schema'
-import { evaluateBadges, type BadgeId } from './badges'
-import type { DayString } from './dates'
-import { review, type ItemProgress, type Rating } from './leitner'
-import { rankFor } from './ranks'
-import { EMPTY_STREAK, recordActivity, type Streak } from './streak'
+import { REGIONS, type DomainId, type Region } from '../content/regions.js'
+import type { Question, QuestionFormat } from '../content/schema.js'
+import { evaluateBadges, type BadgeId } from './badges.js'
+import type { DayString } from './dates.js'
+import { review, type ItemProgress, type Rating } from './leitner.js'
+import { rankFor } from './ranks.js'
+import { EMPTY_STREAK, recordActivity, type Streak } from './streak.js'
 
 /** Bump when the save format changes, and add a migration in {@link sanitizeSave}. */
 export const SAVE_VERSION = 1

@@ -56,6 +56,18 @@ const router = createBrowserRouter([
         lazy: () =>
           import('@/features/profile/ProfilePage').then((m) => ({ Component: m.ProfilePage })),
       },
+      {
+        path: '/leaderboard',
+        lazy: () =>
+          import('@/features/account/LeaderboardPage').then((m) => ({
+            Component: m.LeaderboardPage,
+          })),
+      },
+      {
+        path: '/account',
+        lazy: () =>
+          import('@/features/account/AccountPage').then((m) => ({ Component: m.AccountPage })),
+      },
       { path: '*', element: <NotFound /> },
     ],
   },

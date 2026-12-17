@@ -1,8 +1,8 @@
 /**
  * Game progress store: XP, Leitner state, level results, streak, badges, stats.
  *
- * State changes only through `finishSession`, `importSave` and `reset`. Each
- * one writes through to the ProgressRepository. The rules themselves live in
+ * State changes only through `finishSession`, `importSave`, `replaceSave` and
+ * `reset`. Each one writes through to the ProgressRepository. The rules themselves live in
  * engine/progress.ts, so this file stays a thin adapter.
  */
 import { create } from 'zustand'
@@ -29,6 +29,8 @@ export interface ProgressState {
   finishSession: (summary: SessionSummary, sessionId: string, now?: Date) => SessionRewards
   /** Replaces progress with an exported file's contents. Returns false if the file isn't a valid save. */
   importSave: (raw: unknown) => boolean
+  /** Replaces progress with a save that is already valid (e.g. merged by cloud sync). */
+  replaceSave: (save: SaveData) => void
   /** Deletes all progress. */
   reset: () => void
 }
@@ -56,6 +58,11 @@ export function createProgressStore(repository: ProgressRepository) {
       repository.save(save)
       set({ save })
       return true
+    },
+
+    replaceSave: (save) => {
+      repository.save(save)
+      set({ save })
     },
 
     reset: () => {

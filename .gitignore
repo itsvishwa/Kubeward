@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local secrets (MongoDB connection string etc.): never commit these.
+.env
+.env.*
+!.env.example

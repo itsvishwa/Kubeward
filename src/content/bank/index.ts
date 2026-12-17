@@ -5,8 +5,8 @@
  * re-validated at runtime (that would ship Zod to players); CI guarantees
  * they match the schema via `npm run validate:content` and bank.test.ts.
  */
-import type { DomainId } from '../regions'
-import type { Question } from '../schema'
+import type { DomainId } from '../regions.js'
+import type { Question } from '../schema.js'
 import architecture from './architecture.json'
 import networking from './networking.json'
 import storage from './storage.json'

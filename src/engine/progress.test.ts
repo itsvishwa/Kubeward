@@ -1,8 +1,8 @@
 /** Tests for saved-progress rules: unlocks, applying sessions, badges and import validation. */
 import { describe, expect, it } from 'vitest'
-import { getRegion, REGIONS } from '../content/regions'
-import type { Question } from '../content/schema'
-import { BADGES } from './badges'
+import { getRegion, REGIONS } from '../content/regions.js'
+import type { Question } from '../content/schema.js'
+import { BADGES } from './badges.js'
 import {
   applySession,
   emptySave,
@@ -15,7 +15,7 @@ import {
   type ApplyContext,
   type SaveData,
   type SessionSummary,
-} from './progress'
+} from './progress.js'
 
 const ctx: ApplyContext = { today: '2026-12-16', hour: 14, questions: [] }
 

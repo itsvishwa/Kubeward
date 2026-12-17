@@ -34,8 +34,8 @@ import {
   PROGRAM_ALIASES,
   PROGRAM_FLAGS,
   RESOURCE_CANONICAL,
-} from './tables'
-import { tokenize } from './tokenize'
+} from './tables.js'
+import { tokenize } from './tokenize.js'
 
 /** One simple command inside a pipeline. */
 export interface NormalizedSegment {

@@ -3,7 +3,7 @@
  *
  * The numbers are kept here so balancing the game is a one-file change.
  */
-import type { Difficulty, QuestionFormat } from '../content/schema'
+import type { Difficulty, QuestionFormat } from '../content/schema.js'
 
 /** Base XP for a correct answer, by difficulty. */
 export const BASE_XP: Record<Difficulty, number> = { 1: 10, 2: 20, 3: 30 }

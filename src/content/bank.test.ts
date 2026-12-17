@@ -3,9 +3,9 @@
  * question fails `npm test` (and CI) with a readable message.
  */
 import { describe, expect, it } from 'vitest'
-import { matchCommand } from '../engine/command'
-import { BANK_FILES, QUESTIONS } from './bank'
-import { checkDomainsMatchRegions, validateBank } from './validate'
+import { matchCommand } from '../engine/command/index.js'
+import { BANK_FILES, QUESTIONS } from './bank/index.js'
+import { checkDomainsMatchRegions, validateBank } from './validate.js'
 
 describe('question bank', () => {
   it('passes validation', () => {

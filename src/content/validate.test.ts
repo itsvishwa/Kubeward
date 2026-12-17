@@ -1,6 +1,6 @@
 /** Tests that the validator catches each kind of broken question. */
 import { describe, expect, it } from 'vitest'
-import { validateBank } from './validate'
+import { validateBank } from './validate.js'
 
 /** A valid MCQ to mutate in tests. */
 const mcq = {

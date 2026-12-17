@@ -2,8 +2,8 @@
  * Command matching: is a typed command equivalent to any accepted answer?
  * If not, which accepted answer was closest, and what was missing or extra?
  */
-import { commandKey, commandTokens, normalizeCommand, type NormalizeOptions } from './normalize'
-import { TokenizeError } from './tokenize'
+import { commandKey, commandTokens, normalizeCommand, type NormalizeOptions } from './normalize.js'
+import { TokenizeError } from './tokenize.js'
 
 export interface CommandMatchResult {
   correct: boolean

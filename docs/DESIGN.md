@@ -199,18 +199,28 @@ accepted answer with a **diff** (missing or extra tokens highlighted).
 - All saving goes through a `ProgressRepository` interface. v1 has a `LocalProgressRepository`,
   and v2 adds an `ApiProgressRepository` without touching game code.
 
-### 10.2 v2 (next release): login and leaderboard, answering Q5.2
+### 10.2 Accounts, cloud save and leaderboard
 
-Yes, **MongoDB Atlas free tier (M0)** works well for this:
+Built on **MongoDB Atlas**, behind **Vercel Functions** in `api/` (code in `server/`). The browser
+never talks to MongoDB; the connection string lives only in Vercel's environment variables
+and a local, git-ignored `.env.local` (see `.env.example`).
 
-- **API:** Vercel Functions (`/api/*`) in the same repo. The browser never talks to MongoDB
-  directly, and the connection string stays in Vercel environment variables.
-- **Login:** OAuth (GitHub / Google) through Auth.js, or a similar library.
-- **Data:** `users`, `progress` (synced from local), `scores` (leaderboard entries).
-- **Anti-cheat caveat:** a purely client-side game can always fake scores. To keep it
-  reasonable, the server hands out a signed session for each level or daily challenge and
-  checks the submitted answers against the server's copy of the content before recording a
-  score. This will be designed in detail for v2.
+- **Sign-in is optional.** Guests play as before, with progress in the browser.
+- **Username and password** (the owner's choice over GitHub/Google sign-in). Usernames are
+  3–20 letters, digits, `_` or `-`, unique ignoring case. Passwords are 8–128 characters,
+  hashed with scrypt and a per-user salt. Ten failed sign-ins lock a name for 15 minutes.
+- **Sessions** are random 256-bit tokens in an `HttpOnly`, `SameSite=Lax`, `Secure` cookie,
+  valid for 30 days. The database keeps only their SHA-256 hash. Requests that change data
+  must be JSON, which with `SameSite=Lax` blocks cross-site forgery.
+- **Cloud save:** signing in uploads this browser's progress and merges it with the account's
+  (`engine/merge.ts`: keeps the best of both, and merging again changes nothing). After that,
+  every change is uploaded a moment later. Signing out clears the browser's copy.
+- **Leaderboard:** the top 50 by XP, plus your own place. Regions freed are computed on the
+  server. **Caveat:** scores still come from the player's browser, so a determined player can
+  fake them; server-checked sessions are the next step.
+- **Data:** `users`, `sessions` (TTL), `progress` (indexed by XP), `loginFailures` (TTL).
+- **Local development:** `vite dev` serves `/api/*` with the same handlers. On WSL, set
+  `MONGODB_DNS_SERVERS` if `mongodb+srv://` addresses don't resolve.
 
 ### 10.3 Folder layout
 
@@ -256,7 +266,7 @@ To give you something playable early, M3 ships with ~20 sample items.
 
 ## 12. Out of scope for v1
 
-Login, leaderboard and the backend (v2); daily challenge and exam simulation (next);
+Server-checked scores for the leaderboard; daily challenge and exam simulation (next);
 match-pairs and spot-the-bug formats (next); translations; offline/PWA; a real cluster or
 command execution.
 

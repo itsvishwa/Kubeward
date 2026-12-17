@@ -2,9 +2,9 @@
  * Numbers for the knowledge dashboard (design spec §7). Pure functions over
  * saved progress, so they are easy to test and cheap to recompute on render.
  */
-import type { Question } from '../content/schema'
-import { addDays, type DayString } from './dates'
-import { isMastered, type ItemProgress } from './leitner'
+import type { Question } from '../content/schema.js'
+import { addDays, type DayString } from './dates.js'
+import { isMastered, type ItemProgress } from './leitner.js'
 
 export interface DayActivity {
   day: DayString
