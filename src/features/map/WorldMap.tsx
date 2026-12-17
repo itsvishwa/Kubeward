@@ -2,24 +2,26 @@
  * WorldMap: the painted chart of the five regions.
  *
  * Layers, back to front:
- *   1. the painted night sea (src/assets/map/sea-backdrop.webp): open water
- *      around a misty chart, with a glow in each region's colour where that
- *      region's island stands,
+ *   0. the painted night sea (src/assets/map/sea-backdrop.webp), covering the
+ *      whole screen behind the chart,
+ *   1. the painted sea chart (src/assets/map/sea-chart.webp): a torn-edged
+ *      night sea with a glowing swirl for each region, in its colour, and
+ *      lamp-lit stepping stones for the routes between them,
  *   2. one island painting per region, standing on its spot (src/assets/islands,
  *      with a drawn placeholder if one is missing); the selected one gets a ring,
  *   3. one tag per region: its step on the route, name and status. The tag is
  *      the real button, so the map works with the keyboard and screen readers.
  *
- * The scene is laid out once on a fixed stage the shape of the painting, and
- * the whole stage is scaled to cover the space it gets (cropping a little sea
- * at the edges), so the sea fills the screen and everything lines up the same
- * way at any size.
+ * The chart is laid out once on a fixed stage the shape of the painting, and
+ * the whole stage is scaled to fit inside the sea (leaving room for the
+ * final-battle bar below), so everything lines up the same way at any size.
  */
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { DomainId, Region } from '@/content/regions'
 import { AnchorIcon, LockIcon } from '@/ui/icons'
 import seaBackdrop from '@/assets/map/sea-backdrop.webp'
+import seaChart from '@/assets/map/sea-chart.webp'
 import { islandImage } from './islandArt'
 
 export interface IslandState {
@@ -40,18 +42,16 @@ interface WorldMapProps {
 }
 
 /**
- * Where each island stands, in % of the painting: its centre and width (and,
- * for two neighbours, a sideways nudge for the banner so theirs never touch
- * on narrow screens). Each
- * centre is just above the middle of its region's glow (measured from the
- * painting), so the island's base sits in the glow.
+ * Where each island stands, in % of the chart: its centre and width. Each
+ * island stands on its painted swirl. Two neighbours also nudge their banners
+ * sideways (bannerDx) so those never touch.
  */
 const LAYOUT: Record<DomainId, { x: number; y: number; w: number; bannerDx?: number }> = {
-  architecture: { x: 30.4, y: 35, w: 13 },
-  workloads: { x: 53.1, y: 27.5, w: 13 },
-  networking: { x: 72, y: 43.5, w: 12.5 },
-  storage: { x: 60.1, y: 66.5, w: 12, bannerDx: 2.5 },
-  troubleshooting: { x: 34.5, y: 63.5, w: 12.5, bannerDx: -2 },
+  architecture: { x: 27.5, y: 30, w: 17 },
+  workloads: { x: 55, y: 19.7, w: 17 },
+  networking: { x: 78.5, y: 39.5, w: 16 },
+  storage: { x: 63, y: 69.5, w: 15, bannerDx: 2 },
+  troubleshooting: { x: 31, y: 67.8, w: 16, bannerDx: -2 },
 }
 
 const pct = (n: number) => `${n}%`
@@ -68,11 +68,14 @@ function bannerSpot(id: DomainId) {
 }
 
 /** The design size of the chart; it is scaled to fit its container. */
-const STAGE = { w: 1000, h: 562.5 }
+const STAGE = { w: 1000, h: 604 }
+
+/** Space kept clear around the chart, in px: the bottom leaves room for the final-battle bar. */
+const MARGIN = { x: 24, top: 16, bottom: 76 }
 
 /**
- * Fit the stage to the element: the smallest scale at which the painting
- * covers both its width and its height, plus the offsets that centre it.
+ * Fit the stage inside the element: the largest scale at which the whole
+ * chart fits inside the margins, plus the offsets that centre it.
  */
 function useStageScale() {
   const ref = useRef<HTMLDivElement>(null)
@@ -83,8 +86,13 @@ function useStageScale() {
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return
       const { width, height } = entry.contentRect
-      const scale = Math.max(width / STAGE.w, height / STAGE.h)
-      setFit({ scale, x: (width - STAGE.w * scale) / 2, y: (height - STAGE.h * scale) / 2 })
+      const room = { w: width - 2 * MARGIN.x, h: height - MARGIN.top - MARGIN.bottom }
+      const scale = Math.max(0.1, Math.min(room.w / STAGE.w, room.h / STAGE.h))
+      setFit({
+        scale,
+        x: (width - STAGE.w * scale) / 2,
+        y: MARGIN.top + (room.h - STAGE.h * scale) / 2,
+      })
     })
     observer.observe(el)
     return () => observer.disconnect()
@@ -99,8 +107,14 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
   const { ref, fit } = useStageScale()
 
   return (
-    // Fills the box its parent gives it; the painting covers it, centred.
+    // Fills the box its parent gives it: the sea covers it, and the chart fits inside.
     <div ref={ref} className="text-text relative h-full w-full overflow-hidden">
+      <img
+        src={seaBackdrop}
+        alt=""
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
+      />
       <div
         className="absolute top-0 left-0 origin-top-left"
         style={{
@@ -112,7 +126,7 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
         }}
       >
         <img
-          src={seaBackdrop}
+          src={seaChart}
           alt=""
           draggable={false}
           className="pointer-events-none absolute inset-0 h-full w-full select-none"
