@@ -259,8 +259,8 @@
 
 /*
  * The open sea behind the chart, painted in CSS so it is made for this map:
- * deep blue water, lightest under the chart and fading to near-black at the
- * screen's edges, with a faint band of moonlight above the chart.
+ * a clean night sea like the sea in a mobile strategy game. Smooth dark
+ * blue water, lit a little under the chart and deepening towards the edges.
  */
 .map-ocean {
   position: absolute;
@@ -268,47 +268,109 @@
   overflow: hidden;
   pointer-events: none;
   background:
-    /* moonlight on the water, above the chart */
-    radial-gradient(14% 30% at 50% 0%, rgb(170 200 255 / 0.16), transparent 70%),
-    radial-gradient(30% 22% at 50% 12%, rgb(120 160 230 / 0.08), transparent 70%),
-    /* the water itself: lit under the chart, dark at the edges */
-    radial-gradient(75% 70% at 50% 50%, #12305a 0%, #0b1d3a 38%, #06101f 70%, #020509 100%);
+    /* moonlight on the water, top centre */
+    radial-gradient(45% 35% at 50% 8%, rgb(120 190 255 / 0.14), transparent 72%),
+    /* the water: deep blue under the chart, navy, near-black at the edges */
+    radial-gradient(
+        80% 75% at 50% 52%,
+        #123f66 0%,
+        #0c2c4f 34%,
+        #081c36 62%,
+        #040e1e 86%,
+        #02060d 100%
+      );
 }
 
 /*
- * Waves: a soft noise texture (SVG turbulence), stretched wide like ripples
- * seen from above, drifting slowly. Two copies at different scales and speeds
- * so the movement never repeats visibly. The noise frequencies are whole
- * cycles per tile (0.0125 × 480 = 6, 0.0458333 × 240 = 11), which
- * `stitchTiles` needs to make the tiles join without seams.
+ * Waves: small, clean cartoon wave marks (white curls drawn in SVG), in two
+ * layers drifting at different speeds, so the sea feels alive without any
+ * noise or grain.
  */
 .map-ocean::before,
 .map-ocean::after {
   content: '';
   position: absolute;
   inset: -10%;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='240'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0125 0.0458333' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.72 0 0 0 0 1 0 0 0 1.6 -0.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
-  background-size: 480px 240px;
-  opacity: 0.22;
-  mix-blend-mode: screen;
-  /* Waves fade out towards the screen's edges, like the light does. */
-  mask-image: radial-gradient(80% 75% at 50% 50%, black 30%, transparent 100%);
-  animation: ocean-drift 60s linear infinite;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='120'%3E%3Cg fill='none' stroke='white' stroke-linecap='round' stroke-width='3'%3E%3Cpath d='M18 34q11-10 22 0t22 0' stroke-opacity='0.55'/%3E%3Cpath d='M128 92q11-10 22 0t22 0' stroke-opacity='0.45'/%3E%3Cpath d='M150 22q8-7 16 0' stroke-opacity='0.35'/%3E%3Cpath d='M60 96q8-7 16 0' stroke-opacity='0.3'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 220px 120px;
+  opacity: 0.16;
+  animation: wave-drift 40s linear infinite;
 }
 .map-ocean::after {
-  background-size: 760px 380px;
-  opacity: 0.14;
-  animation-duration: 95s;
-  animation-direction: reverse;
+  background-size: 330px 180px;
+  background-position: 110px 60px;
+  opacity: 0.1;
+  animation: wave-drift-slow 64s linear infinite;
 }
 
-@keyframes ocean-drift {
+@keyframes wave-drift {
   from {
     background-position: 0 0;
   }
   to {
-    background-position: 480px 120px;
+    background-position: 220px 0;
   }
+}
+@keyframes wave-drift-slow {
+  from {
+    background-position: 110px 60px;
+  }
+  to {
+    background-position: -220px 60px;
+  }
+}
+
+/*
+ * Light ripples: soft bands of brighter water that swell and fade slowly,
+ * like moonlight moving across the sea.
+ */
+.map-shimmer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.map-shimmer::before,
+.map-shimmer::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(50px);
+  background: radial-gradient(closest-side, rgb(110 190 255 / 0.12), transparent);
+}
+.map-shimmer::before {
+  left: 4%;
+  top: 18%;
+  width: 34%;
+  height: 40%;
+  animation: shimmer 11s ease-in-out infinite alternate;
+}
+.map-shimmer::after {
+  right: 6%;
+  bottom: 10%;
+  width: 30%;
+  height: 36%;
+  animation: shimmer 14s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes shimmer {
+  from {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+/*
+ * The chart's torn edge meets the sea with a faint blue glow, like surf
+ * catching the moonlight along a shore, so the chart sits in the water instead of
+ * looking cut out of it.
+ */
+.map-chart {
+  filter: drop-shadow(0 0 10px rgb(140 210 255 / 0.28)) drop-shadow(0 0 28px rgb(70 150 230 / 0.22));
 }
 
 /*
@@ -330,7 +392,96 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  box-shadow: inset 0 0 160px 40px rgb(0 0 0 / 0.75);
+  box-shadow: inset 0 0 160px 40px rgb(0 0 0 / 0.7);
+}
+
+/* ---------- Boss monsters ---------- */
+
+/*
+ * A boss monster in its arena (the mission briefing): it stands on a glow in
+ * its region's colour (--region) and breathes, rising and swelling a little
+ * on a slow idle loop, as bosses do in strategy games.
+ */
+.monster-idle {
+  transform-origin: 50% 100%;
+  animation: monster-idle 4.2s ease-in-out infinite;
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.65))
+    drop-shadow(0 0 22px color-mix(in oklab, var(--region) 45%, transparent));
+}
+@keyframes monster-idle {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.025);
+  }
+}
+
+/* The glowing floor the monster stands on, pulsing gently. */
+.monster-floor {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--region) 70%, transparent),
+    transparent
+  );
+  animation: monster-floor 4.2s ease-in-out infinite;
+}
+@keyframes monster-floor {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scaleX(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scaleX(1.08);
+  }
+}
+
+/* A locked region's boss: an unknown threat, only a dark silhouette rimmed in its colour. */
+.monster-silhouette {
+  filter: brightness(0) drop-shadow(0 0 1.5px color-mix(in oklab, var(--region) 90%, white))
+    drop-shadow(0 0 16px color-mix(in oklab, var(--region) 60%, transparent));
+  opacity: 0.9;
+}
+
+/* A defeated boss: turned to grey stone. */
+.monster-stone {
+  filter: grayscale(1) brightness(0.62) contrast(1.15) drop-shadow(0 10px 16px rgb(0 0 0 / 0.6));
+}
+
+/* The red "Defeated" stamp across a beaten boss. */
+.monster-stamp {
+  transform: rotate(-14deg);
+  border: 3px solid #ff4d5e;
+  color: #ff4d5e;
+  background: rgb(10 4 8 / 0.55);
+  box-shadow:
+    0 0 18px rgb(255 77 94 / 0.35),
+    inset 0 0 0 2px rgb(255 77 94 / 0.25);
+  letter-spacing: 0.3em;
+}
+
+/* The boss's portrait in a fight, flinching red each time it is hit. */
+.monster-hit {
+  animation: monster-hit 0.45s ease-out;
+}
+@keyframes monster-hit {
+  0% {
+    transform: translateX(0);
+    filter: brightness(1.8) sepia(1) hue-rotate(-50deg) saturate(5);
+  }
+  30% {
+    transform: translateX(-5px) rotate(-4deg);
+  }
+  60% {
+    transform: translateX(4px) rotate(3deg);
+  }
+  100% {
+    transform: translateX(0);
+    filter: none;
+  }
 }
 
 /* ---------- Map: locked regions ---------- */

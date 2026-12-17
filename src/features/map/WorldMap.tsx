@@ -2,7 +2,8 @@
  * WorldMap: the painted chart of the five regions.
  *
  * Layers, back to front:
- *   0. the open night sea, drawn in CSS (.map-ocean in index.css): deep blue
+ *   0. the open sea, drawn in CSS (.map-ocean and .map-shimmer in index.css):
+ *      a clean night sea with cartoon wave marks, deep blue
  *      water with drifting waves and moonlight, and each region's colour
  *      glowing in the water around the chart, so the chart's torn edges melt
  *      into the sea,
@@ -118,6 +119,7 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
     // Fills the box its parent gives it: the sea covers it, and the chart fits inside.
     <div ref={ref} className="text-text relative h-full w-full overflow-hidden">
       <div className="map-ocean" aria-hidden="true" />
+      <div className="map-shimmer" aria-hidden="true" />
       <div
         className="absolute top-0 left-0 origin-top-left"
         style={{
@@ -136,7 +138,7 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
           src={seaChart}
           alt=""
           draggable={false}
-          className="pointer-events-none absolute inset-0 h-full w-full select-none"
+          className="map-chart pointer-events-none absolute inset-0 h-full w-full select-none"
         />
 
         {islands.map((island, i) => (

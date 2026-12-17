@@ -30,6 +30,7 @@ import { useProgress } from '@/store/progressStore'
 import { useSettings } from '@/store/settingsStore'
 import { ArrowRightIcon, CloseIcon, LockIcon, SkullIcon } from '@/ui/icons'
 import { Ring } from '@/ui/Ring'
+import { monsterImage } from './islandArt'
 import { WorldMap, type IslandState } from './WorldMap'
 
 /** Story names of the three stages of an attack. */
@@ -213,6 +214,7 @@ function BriefingDialog({
         </div>
 
         <div>
+          <BossArena region={region} unlocked={unlocked} freed={island.freed} />
           <ol className="grid grid-cols-3 gap-4" aria-label="Stages">
             {LEVEL_NUMBERS.map((n) => (
               <li key={n} className="relative flex">
@@ -227,6 +229,92 @@ function BriefingDialog({
         </div>
       </div>
     </dialog>
+  )
+}
+
+/**
+ * The region's boss in its arena, at the top of the mission briefing. The
+ * monster stands on a glow in the region's colour and rises past the arena's
+ * top edge. While the region is locked it is only a dark silhouette, an
+ * unknown threat; once the region opens it is alive, breathing on a slow idle
+ * loop; once it is beaten it turns to grey stone under a "Defeated" stamp.
+ */
+function BossArena({
+  region,
+  unlocked,
+  freed,
+}: {
+  region: Region
+  unlocked: boolean
+  freed: boolean
+}) {
+  const art = monsterImage(region.id)
+  const look = freed ? 'monster-stone' : unlocked ? 'monster-idle' : 'monster-silhouette'
+  const status = freed
+    ? 'Defeated. The region is free again.'
+    : unlocked
+      ? 'Awake and guarding the region. Win the stages to reach it.'
+      : 'Lurking beyond the fog. Free the region before this one to face it.'
+
+  return (
+    <div
+      className="relative mt-16 mb-5 flex h-48 items-end rounded-2xl border"
+      style={{
+        borderColor: 'color-mix(in oklab, var(--region) 32%, var(--line))',
+        background:
+          'radial-gradient(70% 120% at 78% 100%, color-mix(in oklab, var(--region) 22%, transparent), transparent 70%), linear-gradient(180deg, #0d1228, #070912)',
+      }}
+    >
+      <div className="relative z-10 flex-1 self-center py-5 pr-4 pl-6">
+        <p className="text-muted text-xs font-bold tracking-[0.25em] uppercase">Region boss</p>
+        <p className="mt-1 text-3xl font-bold tracking-tight" style={{ color: REGION_INK }}>
+          {region.boss}
+        </p>
+        <p className="text-muted mt-2 max-w-xs text-sm leading-snug">{status}</p>
+        {/* The boss's health: full until it is beaten. */}
+        <div className="mt-3 flex max-w-xs items-center gap-2">
+          <span className="bg-line/70 block h-2 flex-1 overflow-hidden rounded-full">
+            <span
+              className="block h-full rounded-full"
+              style={{ width: freed ? '0%' : '100%', background: 'var(--region)' }}
+            />
+          </span>
+          <span className="text-muted font-mono text-xs">{freed ? '0 HP' : 'Full HP'}</span>
+        </div>
+      </div>
+      {art && (
+        <div aria-hidden="true" className="relative h-full w-[44%] shrink-0">
+          <div className="monster-floor absolute bottom-1 left-[8%] h-7 w-[84%] rounded-full" />
+          {/* The monster rises past the arena's top edge, like a boss reveal. */}
+          <div className="absolute inset-x-0 bottom-2 flex h-[150%] justify-center">
+            <img src={art} alt="" draggable={false} className={`h-full object-contain ${look}`} />
+          </div>
+          {freed && (
+            <span className="monster-stamp absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-lg px-4 py-1.5 text-xl font-black uppercase">
+              Defeated
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** A small round portrait of the region's boss, or a skull if it has no art yet. */
+function BossPortrait({ region }: { region: Region }) {
+  const art = monsterImage(region.id)
+  if (!art) return <SkullIcon className="text-muted" />
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full border"
+      style={{
+        borderColor: 'var(--region)',
+        background: 'color-mix(in oklab, var(--region) 22%, #070912)',
+      }}
+    >
+      <img src={art} alt="" className="size-full object-cover object-top" />
+    </span>
   )
 }
 
@@ -308,7 +396,7 @@ function StageCard({ region, n, save }: { region: Region; n: LevelNumber; save: 
       >
         {head}
         <span className="mt-1 flex items-center gap-1.5 text-sm">
-          <SkullIcon className="text-muted" /> {region.boss}
+          <BossPortrait region={region} /> {region.boss}
         </span>
         <span className="mt-auto flex items-end justify-between gap-3 pt-3">
           <span className="text-muted font-mono text-xs">
