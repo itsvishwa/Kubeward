@@ -88,31 +88,33 @@ export function AppShell() {
             <Logo compactBelowXl />
           </NavLink>
 
-          <nav aria-label="Main" className="flex-1">
-            <ul className="flex items-center gap-1.5 xl:gap-3">
+          {/*
+            The command dock: one recessed panel of large buttons, icon over
+            label, centred between the logo and the player's controls. The
+            current screen's button is lit in gold (.hud-dock in index.css).
+          */}
+          <nav aria-label="Main" className="flex flex-1 justify-center">
+            <ul className="hud-dock flex items-stretch">
               {NAV_ITEMS.map((item) => (
                 <li key={item.to}>
                   <NavLink
                     to={item.to}
                     end={item.to === '/'}
-                    title={item.label}
-                    // Each tab is a game button; the current one is a lit gold plate.
                     className={({ isActive }) =>
-                      `game-plate relative flex h-12 items-center gap-1.5 rounded-xl px-2.5 text-sm font-bold tracking-wide whitespace-nowrap uppercase xl:gap-2 xl:px-3.5 xl:tracking-wider 2xl:px-5 ${
-                        isActive ? 'game-plate-active' : 'text-muted hover:text-text'
+                      `dock-tab flex h-[58px] min-w-[64px] flex-col items-center justify-center gap-1 px-2 xl:min-w-[84px] ${
+                        isActive ? 'dock-tab-active' : ''
                       }`
                     }
                   >
-                    {({ isActive }) => (
+                    {() => (
                       <>
-                        <span className="text-lg">{item.icon}</span>
-                        {/* Below 1800px, only the current tab shows its label, so the bar fits. */}
-                        <span className={isActive ? '' : 'sr-only min-[1800px]:not-sr-only'}>
+                        <span className="dock-icon text-[22px] leading-none">{item.icon}</span>
+                        <span className="text-[10px] leading-none font-bold tracking-wider whitespace-nowrap uppercase xl:text-[11px]">
                           {item.label}
                         </span>
                         {/* Reviews due: a red notification bubble on the tab's corner. */}
                         {item.to === '/review' && due > 0 && (
-                          <span className="bg-danger text-bg ring-bg-raised absolute -top-2 -right-2 grid h-6 min-w-6 place-items-center rounded-full px-1.5 font-mono text-xs font-bold tracking-normal ring-2">
+                          <span className="bg-danger text-bg ring-bg-raised absolute top-0.5 right-1 grid h-5 min-w-5 place-items-center rounded-full px-1.5 font-mono text-xs font-bold tracking-normal ring-2">
                             {due}
                             <span className="sr-only"> due</span>
                           </span>
