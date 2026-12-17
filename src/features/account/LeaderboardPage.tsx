@@ -3,6 +3,7 @@
  * place. Guests can look, and are invited to sign in to join.
  */
 import { useEffect, useState } from 'react'
+import { RankEmblem } from '@/ui/RankBadge'
 import { Link } from 'react-router'
 import { REGIONS } from '@/content/regions'
 import { api, ApiError, type LeaderboardEntry } from '@/lib/api'
@@ -127,7 +128,13 @@ function Table({
                 {row.username}
                 {mine && <span className="text-accent ml-2 font-sans text-xs">(you)</span>}
               </td>
-              <td className="py-3">{row.rank}</td>
+              <td className="py-3">
+                {/* The rank's shield beside its title, as in the top bar. */}
+                <span className="flex items-center gap-2.5">
+                  <RankEmblem rank={row.rank} className="size-8" />
+                  {row.rank}
+                </span>
+              </td>
               <td className="py-3 font-mono">
                 {row.regionsFreed} / {REGIONS.length}
               </td>
