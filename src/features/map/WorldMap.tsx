@@ -2,8 +2,10 @@
  * WorldMap: the painted chart of the five regions.
  *
  * Layers, back to front:
- *   0. the painted night sea (src/assets/map/sea-backdrop.webp), covering the
- *      whole screen behind the chart,
+ *   0. the open night sea, drawn in CSS (.map-ocean in index.css): deep blue
+ *      water with drifting waves and moonlight, and each region's colour
+ *      glowing in the water around the chart, so the chart's torn edges melt
+ *      into the sea,
  *   1. the painted sea chart (src/assets/map/sea-chart.webp): a torn-edged
  *      night sea with a glowing swirl for each region, in its colour, and
  *      lamp-lit stepping stones for the routes between them,
@@ -17,10 +19,8 @@
  * final-battle bar below), so everything lines up the same way at any size.
  */
 import { motion } from 'motion/react'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import type { DomainId, Region } from '@/content/regions'
-import { AnchorIcon, LockIcon } from '@/ui/icons'
-import seaBackdrop from '@/assets/map/sea-backdrop.webp'
 import seaChart from '@/assets/map/sea-chart.webp'
 import { islandImage } from './islandArt'
 
@@ -109,12 +109,7 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
   return (
     // Fills the box its parent gives it: the sea covers it, and the chart fits inside.
     <div ref={ref} className="text-text relative h-full w-full overflow-hidden">
-      <img
-        src={seaBackdrop}
-        alt=""
-        draggable={false}
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
-      />
+      <div className="map-ocean" aria-hidden="true" />
       <div
         className="absolute top-0 left-0 origin-top-left"
         style={{
@@ -125,6 +120,10 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
           visibility: fit === null ? 'hidden' : 'visible',
         }}
       >
+        {islands.map((island) => (
+          <Aura key={island.region.id} island={island} />
+        ))}
+
         <img
           src={seaChart}
           alt=""
@@ -164,7 +163,31 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
           ))}
         </ul>
       </div>
+      <div className="map-vignette" aria-hidden="true" />
     </div>
+  )
+}
+
+/**
+ * A region's glow in the water around its island, wide enough to reach past
+ * the chart's edge into the open sea (see .map-aura).
+ */
+function Aura({ island }: { island: IslandState }) {
+  const { x, y, w } = LAYOUT[island.region.id]
+  const size = w * 2.4
+  return (
+    <span
+      aria-hidden="true"
+      className="map-aura"
+      style={{
+        ['--region' as string]: island.region.color,
+        left: pct(x - size / 2),
+        top: pct(y - (size * STAGE.w) / STAGE.h / 2),
+        width: pct(size),
+        height: pct((size * STAGE.w) / STAGE.h),
+        opacity: island.freed ? 0.45 : island.unlocked ? 0.32 : 0.12,
+      }}
+    />
   )
 }
 
@@ -216,7 +239,7 @@ function IslandArt({
           }}
         />
       )}
-      {/* Selection: a glowing ring on the water under the island, with an anchor. */}
+      {/* Selection: a glowing ring on the water under the island. */}
       {selected && (
         <>
           <span className="island-ring absolute inset-x-[2%] top-[40%] bottom-[6%] rounded-[50%] border-[3px] border-[var(--region)]" />
@@ -232,7 +255,7 @@ function IslandArt({
           // painting); the selected island glows. One filter, so both can apply.
           filter:
             [
-              unlocked ? '' : 'grayscale(1) brightness(0.85)',
+              unlocked ? '' : 'grayscale(0.9) brightness(0.62) contrast(0.9)',
               selected ? 'drop-shadow(0 0 14px var(--region))' : '',
             ]
               .filter(Boolean)
@@ -246,18 +269,64 @@ function IslandArt({
         )}
       </div>
       {/* Locked: a lock badge in the middle of the greyed-out painting. */}
+      {/* Locked: the island sits under drifting fog, sealed with a gold lock. */}
       {!unlocked && (
-        <span className="bg-bg/80 text-muted absolute top-1/2 left-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 text-xl backdrop-blur-sm">
-          <LockIcon />
-        </span>
-      )}
-      {/* The anchor sits on the left of the ring, in front of the island. */}
-      {selected && (
-        <span className="bg-bg absolute top-[56%] left-[-4%] grid size-10 place-items-center rounded-full border-2 border-[var(--region)] text-xl text-[var(--region)] shadow-[0_0_12px_var(--region)]">
-          <AnchorIcon />
-        </span>
+        <>
+          <span className="map-fog" aria-hidden="true" />
+          <span className="map-fog map-fog-slow" aria-hidden="true" />
+          <LockSeal />
+        </>
       )}
     </motion.div>
+  )
+}
+
+/**
+ * The seal on a locked island: a small bronze-rimmed shield with a dark
+ * enamel face and a padlock. Muted on purpose: the fog says "locked", and
+ * the seal only confirms it, without pulling the eye from the open regions.
+ */
+function LockSeal() {
+  const id = useId()
+  const rim = `${id}-rim`
+  const face = `${id}-face`
+  return (
+    <svg
+      viewBox="0 0 56 64"
+      aria-hidden="true"
+      className="lock-seal absolute top-[42%] left-1/2 w-[14%] -translate-x-1/2 -translate-y-1/2"
+    >
+      <defs>
+        <linearGradient id={rim} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#d9cfb4" />
+          <stop offset="0.45" stopColor="#a8936a" />
+          <stop offset="1" stopColor="#5c4c30" />
+        </linearGradient>
+        <linearGradient id={face} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#262f55" />
+          <stop offset="1" stopColor="#0b0e1a" />
+        </linearGradient>
+      </defs>
+      {/* Gold rim, then the enamel face inset inside it. */}
+      <path d="M28 2 52 10v20c0 16-11 27-24 32C15 57 4 46 4 30V10Z" fill={`url(#${rim})`} />
+      <path
+        d="M28 7.5 47 14v16c0 13-9 22.5-19 26.5C18 52.5 9 43 9 30V14Z"
+        fill={`url(#${face})`}
+        stroke="rgb(0 0 0 / 0.5)"
+        strokeWidth="1"
+      />
+      {/* The padlock: shackle, gold body and keyhole. */}
+      <path
+        d="M21 31v-5a7 7 0 0 1 14 0v5"
+        fill="none"
+        stroke={`url(#${rim})`}
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+      <rect x="17.5" y="29.5" width="21" height="16" rx="3" fill={`url(#${rim})`} />
+      <circle cx="28" cy="36" r="2.4" fill="#0b0e1a" />
+      <rect x="27" y="37" width="2" height="4.5" rx="1" fill="#0b0e1a" />
+    </svg>
   )
 }
 

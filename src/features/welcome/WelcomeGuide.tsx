@@ -13,7 +13,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { REGIONS } from '@/content/regions'
-import seaBackdrop from '@/assets/map/sea-backdrop.webp'
+import seaChart from '@/assets/map/sea-chart.webp'
 import { islandImage } from '@/features/map/islandArt'
 import { NovaFace, NovaFull, type NovaMood } from '@/features/nova/Nova'
 import { BadgeMedal } from '@/ui/BadgeMedal'
@@ -54,9 +54,9 @@ const STEPS: Step[] = [
       <div className="flex items-end gap-6">
         <NovaFull height={264} />
         <img
-          src={seaBackdrop}
+          src={seaChart}
           alt=""
-          className="border-line mb-6 h-48 w-auto max-w-full rounded-2xl border object-cover shadow-2xl"
+          className="mb-6 h-48 w-auto max-w-full object-contain drop-shadow-2xl"
         />
       </div>
     ),
