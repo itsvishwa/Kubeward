@@ -10,8 +10,43 @@ import { Panel } from './Panel'
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 
-/** Violet-to-cyan hexagon emblem with a cube inside: the rank insignia. */
-export function RankEmblem({ className = 'size-8' }: { className?: string }) {
+/** The painted rank shields in src/assets/ranks, keyed by file name. */
+const RANK_ART = import.meta.glob<string>('../assets/ranks/*.webp', {
+  eager: true,
+  import: 'default',
+})
+
+/** A rank title's file name: "Node Sentinel" → "node-sentinel". */
+function rankSlug(name: string): string {
+  return name.toLowerCase().replace(/\s+/g, '-')
+}
+
+/** The painted shield for a rank, if one has been supplied. */
+function rankImage(name: string): string | undefined {
+  return RANK_ART[`../assets/ranks/${rankSlug(name)}.webp`]
+}
+
+/**
+ * The rank insignia: the rank's painted shield when there is one, otherwise
+ * the drawn hexagon emblem below.
+ */
+export function RankEmblem({ className = 'size-8', rank }: { className?: string; rank?: string }) {
+  const art = rank ? rankImage(rank) : undefined
+  if (art)
+    return (
+      <img
+        src={art}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className={`${className} shrink-0 object-contain drop-shadow-[0_2px_6px_rgb(0_0_0/0.6)]`}
+      />
+    )
+  return <DrawnEmblem className={className} />
+}
+
+/** Violet-to-cyan hexagon emblem with a cube inside: the fallback insignia. */
+function DrawnEmblem({ className }: { className: string }) {
   const id = useId().replace(/:/g, '')
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true" focusable="false">
@@ -61,10 +96,10 @@ export function RankBadge({ xp, compact = false }: { xp: number; compact?: boole
   if (compact) {
     return (
       <span
-        className="game-plate flex h-12 w-48 items-center gap-2.5 rounded-xl px-3 xl:w-72 xl:gap-3 xl:px-3.5 2xl:w-80"
+        className="game-plate flex h-12 w-52 items-center gap-2 rounded-xl px-2.5 xl:w-72 xl:gap-3 xl:px-3.5 2xl:w-80"
         title={label}
       >
-        <RankEmblem />
+        <RankEmblem rank={rank.name} className="-my-1 size-10" />
         {/* The rank's title gets the whole first line; the XP sits beside the bar. */}
         <span className="min-w-0 flex-1" aria-hidden="true">
           <span className="block truncate leading-tight font-semibold">{rank.name}</span>
@@ -83,10 +118,9 @@ export function RankBadge({ xp, compact = false }: { xp: number; compact?: boole
 
   return (
     <Panel className="flex w-52 flex-col items-center justify-center text-center">
-      <p className="text-muted flex items-center gap-2 text-xs tracking-widest uppercase">
-        <RankEmblem className="size-6" /> Rank
-      </p>
-      <p className="mt-2 text-2xl font-bold tracking-tight">{rank.name}</p>
+      <RankEmblem rank={rank.name} className="size-16" />
+      <p className="text-muted mt-2 text-xs tracking-widest uppercase">Rank</p>
+      <p className="mt-0.5 text-2xl font-bold tracking-tight">{rank.name}</p>
       <div
         className="mt-3 w-full"
         role="progressbar"

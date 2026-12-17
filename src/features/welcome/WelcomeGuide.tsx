@@ -128,7 +128,7 @@ const STEPS: Step[] = [
     mood: 'excited',
     art: (
       <div className="flex items-center gap-6">
-        <RankEmblem className="size-28" />
+        <RankEmblem rank="Cluster Warden" className="size-28" />
         <BadgeMedal id="first-boss" earned size={120} />
         <BadgeMedal id="three-stars" earned size={120} />
       </div>
