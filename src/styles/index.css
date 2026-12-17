@@ -215,6 +215,74 @@
     0 0 18px color-mix(in oklab, var(--accent) 55%, transparent);
 }
 
+/* ---------- Top bar: the command dock ---------- */
+
+/*
+ * The main navigation as a game's command dock: a recessed, bronze-edged
+ * panel holding large buttons (icon over label). The current screen's
+ * button is lit from below in gold, with a glowing bar along its base.
+ */
+.hud-dock {
+  gap: 2px;
+  padding: 4px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in oklab, var(--accent) 28%, var(--line));
+  background: linear-gradient(180deg, rgb(6 8 18 / 0.92), rgb(17 21 42 / 0.92));
+  box-shadow:
+    inset 0 2px 8px rgb(0 0 0 / 0.65),
+    0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+.dock-tab {
+  position: relative;
+  border-radius: 12px;
+  color: var(--muted);
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    transform 0.15s;
+}
+.dock-tab:hover {
+  color: var(--text);
+  background-color: rgb(255 255 255 / 0.05);
+}
+.dock-tab:hover .dock-icon {
+  transform: translateY(-1px);
+}
+.dock-icon {
+  transition: transform 0.15s;
+}
+
+.dock-tab-active,
+.dock-tab-active:hover {
+  color: var(--accent);
+  background:
+    radial-gradient(
+      90% 85% at 50% 100%,
+      color-mix(in oklab, var(--accent) 26%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.01));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent),
+    0 0 18px -8px var(--accent);
+}
+.dock-tab-active .dock-icon {
+  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--accent) 70%, transparent));
+}
+/* The glowing bar along the lit button's base. */
+.dock-tab-active::after {
+  content: '';
+  position: absolute;
+  left: 24%;
+  right: 24%;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
 /* ---------- Map: the night sea ---------- */
 
 /*
