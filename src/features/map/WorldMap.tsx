@@ -22,7 +22,7 @@ import { motion } from 'motion/react'
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import type { DomainId, Region } from '@/content/regions'
 import seaChart from '@/assets/map/sea-chart.webp'
-import { islandImage } from './islandArt'
+import { islandImage, plaqueImage } from './islandArt'
 
 export interface IslandState {
   region: Region
@@ -100,6 +100,14 @@ function useStageScale() {
   return { ref, fit }
 }
 
+/**
+ * On-screen size of the banners, relative to their design size: full size
+ * once the map is drawn at 1.2× or more, and down to 72% on small maps.
+ */
+function bannerScale(stageScale: number): number {
+  return Math.min(1, Math.max(0.72, stageScale / 1.2))
+}
+
 /** Colour for a region on the chart: its own colour, or slate while locked. */
 const LOCKED_COLOR = '#5d6591'
 
@@ -149,9 +157,10 @@ export function WorldMap({ islands, selected, onSelect }: WorldMapProps) {
               style={{
                 left: pct(bannerSpot(island.region.id).left),
                 top: pct(bannerSpot(island.region.id).top),
-                // Undo the stage's scale, so banners stay the same size on any
-                // screen instead of growing (and overlapping) on big ones.
-                transform: `translateX(-50%) scale(${fit ? 1 / fit.scale : 1})`,
+                // Banners keep one size on big screens instead of growing with
+                // the map (and overlapping), and shrink a little with it on
+                // short screens, where the islands sit closer together.
+                transform: `translateX(-50%) scale(${fit ? bannerScale(fit.scale) / fit.scale : 1})`,
               }}
             >
               <IslandLabel
@@ -371,12 +380,11 @@ function IslandPlaceholder({ region }: { region: Region }) {
 }
 
 /**
- * The region's banner on the map, and the map's real button: a notched
- * nameplate under the island (.map-banner) with a stripe in the region's
- * colour. Open regions show their stars, freed ones a green tick. Locked ones
- * are just a dimmed name: the lock on the island already says so. The
- * selected region's banner glows. Mastery and the boss live in the mission
- * briefing popup, so the map stays calm.
+ * A region's nameplate on the map: its painted plaque (src/assets/plaques),
+ * with a small status line under it (stars, "New" or "Freed"). Locked plaques
+ * are greyed out and have no status. The plaque is the real button, so the
+ * map works with the keyboard and screen readers. Without artwork, it falls
+ * back to a drawn banner.
  */
 function IslandLabel({
   island,
@@ -391,6 +399,53 @@ function IslandLabel({
   const color = unlocked ? region.color : LOCKED_COLOR
   // A gated region that has just opened says "New" until its first star.
   const fresh = unlocked && region.unlock.kind !== 'open' && stars === 0
+  const plaque = plaqueImage(region.id)
+  // Anuradhapura's plaque has the longest name, painted in smaller letters,
+  // so it is drawn wider to match the others' lettering.
+  const plaqueWidth = region.id === 'storage' ? 330 : 280
+
+  const status = unlocked && (
+    <span className="text-[11px] leading-none font-semibold tracking-wider uppercase">
+      {freed ? (
+        <span className="text-success">✓ Freed</span>
+      ) : fresh ? (
+        <span style={{ color }}>New</span>
+      ) : (
+        <span className="text-muted">
+          <span className="text-warning">★</span> {stars}/9
+          <span className="sr-only"> stars</span>
+        </span>
+      )}
+    </span>
+  )
+
+  if (plaque) {
+    return (
+      <span className="flex flex-col items-center" style={{ ['--region' as string]: color }}>
+        <button
+          type="button"
+          onClick={onSelect}
+          aria-pressed={selected}
+          aria-label={`${region.name}${unlocked ? '' : ' (locked)'}`}
+          className={`map-plaque block rounded-lg ${selected ? 'map-plaque-selected' : ''}`}
+          style={{ width: plaqueWidth }}
+        >
+          <img
+            src={plaque}
+            alt=""
+            draggable={false}
+            className="block w-full select-none"
+            style={unlocked ? undefined : { filter: 'grayscale(1) brightness(0.6)' }}
+          />
+        </button>
+        {status && (
+          <span className="border-line/70 -mt-3.5 rounded-full border bg-[#070912]/85 px-2.5 py-1 backdrop-blur-sm">
+            {status}
+          </span>
+        )}
+      </span>
+    )
+  }
 
   return (
     <span
@@ -413,20 +468,7 @@ function IslandLabel({
           {region.name}
           {!unlocked && <span className="sr-only"> (locked)</span>}
         </span>
-        {unlocked && (
-          <span className="mt-0.5 text-[11px] leading-none font-semibold tracking-wider uppercase">
-            {freed ? (
-              <span className="text-success">✓ Freed</span>
-            ) : fresh ? (
-              <span style={{ color }}>New</span>
-            ) : (
-              <span className="text-muted">
-                <span className="text-warning">★</span> {stars}/9
-                <span className="sr-only"> stars</span>
-              </span>
-            )}
-          </span>
-        )}
+        {status && <span className="mt-0.5">{status}</span>}
       </button>
     </span>
   )
