@@ -61,19 +61,20 @@ export function RankBadge({ xp, compact = false }: { xp: number; compact?: boole
   if (compact) {
     return (
       <span
-        className="game-plate flex h-12 w-36 items-center gap-2.5 rounded-xl px-3 xl:w-72 xl:gap-3 xl:px-3.5 2xl:w-80"
+        className="game-plate flex h-12 w-48 items-center gap-2.5 rounded-xl px-3 xl:w-72 xl:gap-3 xl:px-3.5 2xl:w-80"
         title={label}
       >
         <RankEmblem />
+        {/* The rank's title gets the whole first line; the XP sits beside the bar. */}
         <span className="min-w-0 flex-1" aria-hidden="true">
-          <span className="flex items-baseline justify-between gap-2">
-            <span className="truncate font-semibold">{rank.name}</span>
-            <span className="text-muted hidden shrink-0 font-mono text-xs whitespace-nowrap xl:inline">
+          <span className="block truncate leading-tight font-semibold">{rank.name}</span>
+          <span className="mt-1 flex items-center gap-2">
+            <Bar progress={progress} className="flex-1" />
+            <span className="text-muted hidden shrink-0 font-mono text-[11px] leading-none whitespace-nowrap xl:inline">
               {fmt(xp)}
               {next ? ` / ${fmt(next.minXp)}` : ''} XP
             </span>
           </span>
-          <Bar progress={progress} className="mt-1.5" />
         </span>
         <span className="sr-only">{label}</span>
       </span>

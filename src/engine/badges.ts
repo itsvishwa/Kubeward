@@ -46,7 +46,7 @@ export const BADGES = [
   {
     id: 'control-plane',
     name: 'Promoted',
-    description: 'Reach the Control Plane rank.',
+    description: 'Reach the Control Marshal rank.',
     check: (save) => rankFor(save.xp).rank.minXp >= 4000,
   },
   // Campaign and bosses

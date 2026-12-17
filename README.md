@@ -71,8 +71,8 @@ free, you are ready for the final battle: the real exam.
 
 ### Rewards
 
-- **Ranks** from Pod to ReplicaSet, Deployment, Node, Control Plane and
-  Cluster Warden.
+- **Ranks** from Pod Cadet to Replica Ranger, Deploy Captain, Node Sentinel,
+  Control Marshal and Cluster Warden.
 - **16 badges** for great moments, such as beating a boss without hints or
   keeping a daily streak.
 - Sound effects and optional ambient music, all generated in code.

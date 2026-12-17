@@ -142,7 +142,7 @@ export function AppShell() {
                     {account.username}
                   </span>
                 ) : (
-                  <span className="tracking-wide uppercase">Sign in</span>
+                  <span className="hidden tracking-wide uppercase xl:inline">Sign in</span>
                 )}
               </NavLink>
             )}

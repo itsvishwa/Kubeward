@@ -151,7 +151,7 @@ describe('applySession', () => {
 
   it('reports a rank-up', () => {
     const save = { ...emptySave(), xp: 295 }
-    expect(applySession(save, summary(), ctx).rewards.rankUp).toBe('ReplicaSet')
+    expect(applySession(save, summary(), ctx).rewards.rankUp).toBe('Replica Ranger')
     expect(applySession(emptySave(), summary(), ctx).rewards.rankUp).toBeUndefined()
   })
 
