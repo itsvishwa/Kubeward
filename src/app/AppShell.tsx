@@ -125,9 +125,9 @@ export function AppShell() {
       <main
         id="main"
         tabIndex={-1}
-        // The map screen fits the window exactly (no scrolling), so it gets slim padding;
-        // its sea glow reaches past the map, so it is clipped at the window's edges.
-        className={`flex-1 px-8 outline-none ${location.pathname === '/' ? 'overflow-clip py-4' : 'pt-10 pb-16'}`}
+        // The map screen is a full-bleed sea that fits the window exactly (no
+        // scrolling, no padding); other screens are padded and centred.
+        className={`flex-1 outline-none ${location.pathname === '/' ? 'overflow-clip' : 'px-8 pt-10 pb-16'}`}
       >
         <motion.div
           // Re-keying on the path replays the entrance animation for every screen.
@@ -135,7 +135,7 @@ export function AppShell() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="mx-auto max-w-[90rem]"
+          className={location.pathname === '/' ? '' : 'mx-auto max-w-[90rem]'}
         >
           <Outlet />
         </motion.div>
