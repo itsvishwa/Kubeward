@@ -59,7 +59,7 @@ You attack in three stages. Every right answer is a hit on the monster.
 Score 70% to open the next stage. Beat the monster and the region is
 **freed**.
 
-Every win gives you **XP**, and XP raises your **rank**, from a tiny Pod to a
+Every win gives you **XP**, and XP raises your **rank**, from a Pod Cadet to a
 Cluster Warden. **Badges** mark great moments. **Review** brings back the
 questions you missed, just before you would forget them.
 

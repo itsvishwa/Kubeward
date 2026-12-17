@@ -122,7 +122,7 @@ const STEPS: Step[] = [
   {
     title: 'Grow stronger',
     lines: [
-      'Every win gives you XP. Earn XP to rank up, from a tiny Pod to a Cluster Warden.',
+      'Every win gives you XP. Earn XP to rank up, from a Pod Cadet to a Cluster Warden.',
       'You also collect badges for great moments, like beating a boss without hints.',
     ],
     mood: 'excited',

@@ -128,13 +128,13 @@ describe('scoring', () => {
 describe('ranks', () => {
   it('starts as a Pod', () => {
     expect(rankFor(0)).toMatchObject({
-      rank: { name: 'Pod' },
-      next: { name: 'ReplicaSet' },
+      rank: { name: 'Pod Cadet' },
+      next: { name: 'Replica Ranger' },
       progress: 0,
     })
   })
   it('reports progress to the next rank', () => {
-    expect(rankFor(650).rank.name).toBe('ReplicaSet')
+    expect(rankFor(650).rank.name).toBe('Replica Ranger')
     expect(rankFor(650).progress).toBeCloseTo(0.5)
   })
   it('tops out at Cluster Warden', () => {

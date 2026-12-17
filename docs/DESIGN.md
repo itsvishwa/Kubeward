@@ -101,8 +101,9 @@ accepted answer with a **diff** (missing or extra tokens highlighted).
 
 - **XP:** 10 / 20 / 30 for difficulty 1 / 2 / 3. A combo multiplier adds +10% per consecutive
   correct answer, up to +50%. Any hint resets the combo.
-- **Ranks**, named after Kubernetes objects:
-  `Pod` → `ReplicaSet` → `Deployment` → `Node` → `Control Plane` → `Cluster Warden`
+- **Ranks**, titles built on Kubernetes object names:
+  `Pod Cadet` (0 XP) → `Replica Ranger` (300) → `Deploy Captain` (1,000) → `Node Sentinel` (2,200)
+  → `Control Marshal` (4,000) → `Cluster Warden` (6,000)
   (reachable after ~1 full pass of the content, so there's no grinding).
 - **Badges** (~15 in MVP), e.g. _First Boss_, _Region Cleared ×5_, _Perfect Level_,
   _10 Combo_, _etcd Survivor_ (all etcd items mastered), _Night Shift_ (play after midnight).

@@ -212,7 +212,7 @@ describe('leaderboard', () => {
       me: { place: number } | null
     }
     expect(board.players.map((p) => p.username)).toEqual(['bravo', 'alpha'])
-    expect(board.players[0]!.rank).toBe('Node')
+    expect(board.players[0]!.rank).toBe('Node Sentinel')
     expect(board.players[1]!.regionsFreed).toBe(1)
     expect(board.me?.place).toBe(2)
   })

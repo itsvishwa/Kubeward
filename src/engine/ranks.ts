@@ -1,5 +1,6 @@
 /**
- * Player ranks, named after Kubernetes objects (design spec §5).
+ * Player ranks (design spec §5): titles built on Kubernetes object names,
+ * from Pod Cadet up to Cluster Warden.
  *
  * Thresholds are set so that one full pass through ~300 questions (about
  * 6,000 XP with typical combos) reaches the top rank, with no grinding needed.
@@ -12,11 +13,11 @@ export interface Rank {
 }
 
 export const RANKS: readonly Rank[] = [
-  { name: 'Pod', minXp: 0 },
-  { name: 'ReplicaSet', minXp: 300 },
-  { name: 'Deployment', minXp: 1000 },
-  { name: 'Node', minXp: 2200 },
-  { name: 'Control Plane', minXp: 4000 },
+  { name: 'Pod Cadet', minXp: 0 },
+  { name: 'Replica Ranger', minXp: 300 },
+  { name: 'Deploy Captain', minXp: 1000 },
+  { name: 'Node Sentinel', minXp: 2200 },
+  { name: 'Control Marshal', minXp: 4000 },
   { name: 'Cluster Warden', minXp: 6000 },
 ]
 
