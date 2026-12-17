@@ -8,6 +8,7 @@ import { toDay } from '@/engine/dates'
 import { BADGES } from '@/engine/badges'
 import { displayedStreak } from '@/engine/streak'
 import { formatClock } from '@/lib/useActiveTimer'
+import { useAccount } from '@/store/accountStore'
 import { useProgress } from '@/store/progressStore'
 import { NovaAvatar } from '@/features/nova/Nova'
 import { useSettings } from '@/store/settingsStore'
@@ -21,6 +22,7 @@ export function ProfilePage() {
   const { stats, streak, badges } = save
   const earned = BADGES.filter((b) => badges[b.id]).length
   const accuracy = stats.answered === 0 ? 0 : stats.correct / stats.answered
+  const signedIn = useAccount((s) => s.status === 'signed-in')
 
   return (
     <div className="grid grid-cols-[1fr_380px] gap-6">
@@ -28,7 +30,11 @@ export function ProfilePage() {
         <div className="flex items-end justify-between">
           <div>
             <h1 className="text-3xl font-semibold tracking-tight">Profile</h1>
-            <p className="text-muted mt-2">Your progress is saved in this browser.</p>
+            <p className="text-muted mt-2">
+              {signedIn
+                ? 'Your progress is saved to your account.'
+                : 'Your progress is saved in this browser. Sign in to keep it in your account.'}
+            </p>
           </div>
         </div>
 
@@ -180,7 +186,8 @@ type DataStatus =
 function DataPanel() {
   const save = useProgress((s) => s.save)
   const importSave = useProgress((s) => s.importSave)
-  const reset = useProgress((s) => s.reset)
+  const signedIn = useAccount((s) => s.status === 'signed-in')
+  const resetEverywhere = useAccount((s) => s.resetEverywhere)
   const fileInput = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState<DataStatus>({ kind: 'idle' })
 
@@ -213,7 +220,9 @@ function DataPanel() {
         Your data
       </h2>
       <p className="text-muted mt-1 text-sm">
-        Move progress to another browser by exporting it here and importing it there.
+        {signedIn
+          ? 'Keep a copy of your progress as a file, or add one from a file.'
+          : 'Move progress to another browser by exporting it here and importing it there.'}
       </p>
 
       <div className="mt-4 grid gap-2">
@@ -244,19 +253,26 @@ function DataPanel() {
       <div aria-live="polite">
         {status.kind === 'confirm-reset' && (
           <Confirm
-            text="Delete all XP, stars, badges and review history? This cannot be undone. Export first if you might want it back."
+            text={`Delete all XP, stars, badges and review history${signedIn ? ', in this browser and in your account' : ''}? This cannot be undone. Export first if you might want it back.`}
             action="Delete everything"
             onConfirm={() => {
-              reset()
-              setStatus({ kind: 'message', text: 'Progress reset.' })
+              resetEverywhere().then(
+                () => setStatus({ kind: 'message', text: 'Progress reset.' }),
+                (e: unknown) =>
+                  setStatus({ kind: 'message', text: (e as Error).message, error: true }),
+              )
             }}
             onCancel={() => setStatus({ kind: 'idle' })}
           />
         )}
         {status.kind === 'confirm-import' && (
           <Confirm
-            text={`Replace your current progress with ${status.fileName}?`}
-            action="Replace progress"
+            text={
+              signedIn
+                ? `Add the progress in ${status.fileName} to your account? It is merged with what you have, keeping the best of both.`
+                : `Replace your current progress with ${status.fileName}?`
+            }
+            action={signedIn ? 'Add progress' : 'Replace progress'}
             onConfirm={() =>
               setStatus(
                 importSave(status.data)

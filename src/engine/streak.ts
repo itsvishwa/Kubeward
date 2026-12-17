@@ -2,7 +2,7 @@
  * Daily streak: consecutive days with at least one completed level or review
  * session (design spec §5).
  */
-import { daysBetween, type DayString } from './dates'
+import { daysBetween, type DayString } from './dates.js'
 
 export interface Streak {
   /** Current run of consecutive days. */

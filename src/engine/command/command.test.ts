@@ -3,9 +3,9 @@
  * Each "accepts" case is a real way a CKA candidate might type a correct answer.
  */
 import { describe, expect, it } from 'vitest'
-import { matchCommand, multisetDiff } from './match'
-import { commandKey, commandTokens, normalizeCommand } from './normalize'
-import { tokenize, TokenizeError } from './tokenize'
+import { matchCommand, multisetDiff } from './match.js'
+import { commandKey, commandTokens, normalizeCommand } from './normalize.js'
+import { tokenize, TokenizeError } from './tokenize.js'
 
 const words = (s: string) => tokenize(s).map((t) => t.value)
 const key = (s: string) => commandKey(normalizeCommand(s))

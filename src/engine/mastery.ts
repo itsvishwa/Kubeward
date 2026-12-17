@@ -9,9 +9,9 @@
  * Topics are averaged (rather than all items) so that one big topic can't hide
  * a weak small one within the same domain.
  */
-import { REGIONS, type DomainId } from '../content/regions'
-import type { Question } from '../content/schema'
-import { MAX_BOX, type ItemProgress } from './leitner'
+import { REGIONS, type DomainId } from '../content/regions.js'
+import type { Question } from '../content/schema.js'
+import { MAX_BOX, type ItemProgress } from './leitner.js'
 
 export type ProgressMap = Readonly<Record<string, ItemProgress>>
 

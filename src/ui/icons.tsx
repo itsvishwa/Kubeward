@@ -149,3 +149,17 @@ export const FlameIcon = (p: IconProps) => (
     />
   </svg>
 )
+
+export const TrophyIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" />
+    <path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" />
+    <path d="M12 13v4M8 21h8M9.5 17h5" />
+  </Icon>
+)
+
+export const CloudIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1-.5 8.5H7Z" />
+  </Icon>
+)

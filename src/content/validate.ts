@@ -6,10 +6,10 @@
  * schema can't express: unique IDs, valid answer indexes, matching YAML blanks,
  * parseable commands, and items filed under the right domain.
  */
-import { normalizeCommand, commandKey, TokenizeError } from '../engine/command'
-import { REGIONS, type DomainId } from './regions'
-import { DOMAIN_IDS, questionSchema, type Question } from './schema'
-import { YAML_BLANK_PATTERN } from './yamlBlanks'
+import { normalizeCommand, commandKey, TokenizeError } from '../engine/command/index.js'
+import { REGIONS, type DomainId } from './regions.js'
+import { DOMAIN_IDS, questionSchema, type Question } from './schema.js'
+import { YAML_BLANK_PATTERN } from './yamlBlanks.js'
 
 export interface ValidationIssue {
   /** Where the problem is, e.g. `architecture.json #3 (arch-etcd-backup)`. */

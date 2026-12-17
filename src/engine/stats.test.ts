@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Question } from '../content/schema'
-import type { ItemProgress } from './leitner'
-import { accuracyOf, coverage, dailyActivity } from './stats'
+import type { Question } from '../content/schema.js'
+import type { ItemProgress } from './leitner.js'
+import { accuracyOf, coverage, dailyActivity } from './stats.js'
 
 describe('dailyActivity', () => {
   it('returns one entry per day, oldest first, filling gaps with zeros', () => {

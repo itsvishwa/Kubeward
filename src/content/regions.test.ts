@@ -3,7 +3,7 @@
  * readiness score and saved progress rely on.
  */
 import { describe, expect, it } from 'vitest'
-import { describeUnlock, getRegion, REGIONS } from './regions'
+import { describeUnlock, getRegion, REGIONS } from './regions.js'
 
 describe('REGIONS', () => {
   it('has exactly the five CKA domains', () => {

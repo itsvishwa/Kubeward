@@ -1,8 +1,9 @@
 /**
  * AppShell: the persistent frame around every screen.
  *
- * - Top bar: logo, main navigation (with a count of reviews due), rank chip,
- *   sound toggle.
+ * - Top bar: logo, main navigation (with a count of reviews due), account
+ *   (sign in, or the signed-in name), rank chip, sound toggle.
+ * - Checks the account once at start-up, which also starts cloud sync.
  *   Large screens only: ScreenSizeGate blocks small screens, so there is no mobile nav.
  * - A "skip to content" link for keyboard and screen-reader users.
  * - Animates page changes (Motion honours "reduce motion" through MotionConfig in main.tsx).
@@ -14,6 +15,7 @@ import { QUESTIONS } from '@/content/bank'
 import { toDay } from '@/engine/dates'
 import { reviewQueue } from '@/engine/leitner'
 import { startMusic, stopMusic, unlockAudioOnGesture } from '@/lib/audio'
+import { useAccount } from '@/store/accountStore'
 import { useProgress } from '@/store/progressStore'
 import { useSettings } from '@/store/settingsStore'
 import { IconButton } from '@/ui/Button'
@@ -23,6 +25,7 @@ import {
   MuteIcon,
   RepeatIcon,
   TargetIcon,
+  TrophyIcon,
   UserIcon,
   VolumeIcon,
 } from '@/ui/icons'
@@ -41,6 +44,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/practice', label: 'Practice', icon: <TargetIcon /> },
   { to: '/review', label: 'Review', icon: <RepeatIcon /> },
   { to: '/stats', label: 'Stats', icon: <ChartIcon /> },
+  { to: '/leaderboard', label: 'Leaderboard', icon: <TrophyIcon /> },
   { to: '/profile', label: 'Profile', icon: <UserIcon /> },
 ]
 
@@ -48,6 +52,12 @@ export function AppShell() {
   const location = useLocation()
   const soundEnabled = useSettings((s) => s.soundEnabled)
   const setSoundEnabled = useSettings((s) => s.setSoundEnabled)
+
+  const account = useAccount((s) => s.account)
+  const accountStatus = useAccount((s) => s.status)
+  useEffect(() => {
+    void useAccount.getState().init()
+  }, [])
 
   const xp = useProgress((s) => s.save.xp)
   const items = useProgress((s) => s.save.items)
@@ -85,6 +95,7 @@ export function AppShell() {
                   <NavLink
                     to={item.to}
                     end={item.to === '/'}
+                    title={item.label}
                     // Each tab is a game button; the current one is a lit gold plate.
                     className={({ isActive }) =>
                       `game-plate relative flex h-12 items-center gap-1.5 rounded-xl px-2.5 text-sm font-bold tracking-wide whitespace-nowrap uppercase xl:gap-2 xl:px-3.5 xl:tracking-wider 2xl:px-5 ${
@@ -92,14 +103,21 @@ export function AppShell() {
                       }`
                     }
                   >
-                    <span className="text-lg">{item.icon}</span>
-                    {item.label}
-                    {/* Reviews due: a red notification bubble on the tab's corner. */}
-                    {item.to === '/review' && due > 0 && (
-                      <span className="bg-danger text-bg ring-bg-raised absolute -top-2 -right-2 grid h-6 min-w-6 place-items-center rounded-full px-1.5 font-mono text-xs font-bold tracking-normal ring-2">
-                        {due}
-                        <span className="sr-only"> due</span>
-                      </span>
+                    {({ isActive }) => (
+                      <>
+                        <span className="text-lg">{item.icon}</span>
+                        {/* Below 1800px, only the current tab shows its label, so the bar fits. */}
+                        <span className={isActive ? '' : 'sr-only min-[1800px]:not-sr-only'}>
+                          {item.label}
+                        </span>
+                        {/* Reviews due: a red notification bubble on the tab's corner. */}
+                        {item.to === '/review' && due > 0 && (
+                          <span className="bg-danger text-bg ring-bg-raised absolute -top-2 -right-2 grid h-6 min-w-6 place-items-center rounded-full px-1.5 font-mono text-xs font-bold tracking-normal ring-2">
+                            {due}
+                            <span className="sr-only"> due</span>
+                          </span>
+                        )}
+                      </>
                     )}
                   </NavLink>
                 </li>
@@ -108,6 +126,26 @@ export function AppShell() {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-3">
+            {accountStatus !== 'checking' && (
+              <NavLink
+                to="/account"
+                aria-label={account ? `Account: ${account.username}` : 'Sign in'}
+                className={({ isActive }) =>
+                  `game-plate flex h-12 items-center gap-2 rounded-xl px-3 text-sm font-bold whitespace-nowrap ${
+                    isActive ? 'game-plate-active' : 'text-muted hover:text-text'
+                  }`
+                }
+              >
+                <UserIcon className="text-lg" />
+                {account ? (
+                  <span className="hidden max-w-28 truncate font-mono xl:inline">
+                    {account.username}
+                  </span>
+                ) : (
+                  <span className="tracking-wide uppercase">Sign in</span>
+                )}
+              </NavLink>
+            )}
             <NavLink to="/profile" className="rounded-xl">
               <RankBadge xp={xp} compact />
             </NavLink>

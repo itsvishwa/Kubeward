@@ -3,9 +3,9 @@
  * streaks, mastery and per-format answer checking.
  */
 import { describe, expect, it } from 'vitest'
-import type { Question } from '../content/schema'
-import { checkAnswer, normalizeYamlValue, splitYamlTemplate } from './answerCheck'
-import { addDays, daysBetween, toDay } from './dates'
+import type { Question } from '../content/schema.js'
+import { checkAnswer, normalizeYamlValue, splitYamlTemplate } from './answerCheck.js'
+import { addDays, daysBetween, toDay } from './dates.js'
 import {
   isDue,
   isMastered,
@@ -14,11 +14,11 @@ import {
   review,
   reviewQueue,
   type ItemProgress,
-} from './leitner'
-import { domainMastery, readiness, topicMastery, weakestItems } from './mastery'
-import { rankFor, RANKS } from './ranks'
-import { levelResult, parSecondsFor, scoreAnswer } from './scoring'
-import { displayedStreak, EMPTY_STREAK, recordActivity } from './streak'
+} from './leitner.js'
+import { domainMastery, readiness, topicMastery, weakestItems } from './mastery.js'
+import { rankFor, RANKS } from './ranks.js'
+import { levelResult, parSecondsFor, scoreAnswer } from './scoring.js'
+import { displayedStreak, EMPTY_STREAK, recordActivity } from './streak.js'
 
 describe('dates', () => {
   it('formats local dates', () => {

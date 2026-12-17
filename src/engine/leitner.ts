@@ -11,7 +11,7 @@
  *   correct                 → good  (+1 box)
  *   flashcard "easy"        → easy  (+2 boxes)
  */
-import { addDays, type DayString } from './dates'
+import { addDays, type DayString } from './dates.js'
 
 export type Rating = 'again' | 'hard' | 'good' | 'easy'
 

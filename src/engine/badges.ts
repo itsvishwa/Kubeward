@@ -6,10 +6,10 @@
  * follow it). Each badge has a pure check run after every finished session. Checks look at
  * the *updated* save plus the session that just ended.
  */
-import { REGIONS } from '../content/regions'
-import type { ApplyContext, SaveData, SessionSummary } from './progress'
-import { isMastered } from './leitner'
-import { rankFor } from './ranks'
+import { REGIONS } from '../content/regions.js'
+import type { ApplyContext, SaveData, SessionSummary } from './progress.js'
+import { isMastered } from './leitner.js'
+import { rankFor } from './ranks.js'
 
 export interface BadgeDef {
   id: string
