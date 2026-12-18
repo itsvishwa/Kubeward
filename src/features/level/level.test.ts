@@ -108,8 +108,13 @@ describe('levelReducer: normal level', () => {
 
   it('charges for hints, resets the combo, and records a "hard" rating', () => {
     const s = run(initialLevelState(level(2)), { type: 'hint' }, right)
-    expect(s).toMatchObject({ lastXp: 8, combo: 0 })
+    expect(s).toMatchObject({ lastXp: 8, lastHintCost: 2, combo: 0 })
     expect(s.records[0]).toMatchObject({ hintsUsed: 1, rating: 'hard' })
+  })
+
+  it('charges nothing for hints on a wrong answer, which earns no XP anyway', () => {
+    const s = run(initialLevelState(level(2)), { type: 'hint' }, wrong)
+    expect(s).toMatchObject({ lastXp: 0, lastHintCost: 0 })
   })
 
   it('never reveals more hints than the question has', () => {
@@ -135,7 +140,7 @@ describe('levelReducer: boss level', () => {
 
   it('pays for the first hints with free tokens', () => {
     const s = run(initialLevelState(level(2, true)), { type: 'hint' }, right)
-    expect(s).toMatchObject({ hintTokens: 1, lastXp: 10, combo: 1 })
+    expect(s).toMatchObject({ hintTokens: 1, lastXp: 10, lastHintCost: 0, combo: 1 })
   })
 
   it('ends on timeout', () => {

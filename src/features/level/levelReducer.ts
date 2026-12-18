@@ -33,6 +33,8 @@ export interface LevelState {
   xp: number
   /** XP earned by the last answer, for the feedback "+20 XP" pop. */
   lastXp: number
+  /** XP the last answer lost to paid hints (0 when none were used or it was wrong). */
+  lastHintCost: number
   records: AnswerRecord[]
   lastResult: CheckResult | undefined
   /** Boss only: hearts left. Undefined in normal levels. */
@@ -58,6 +60,7 @@ export function initialLevelState(level: SessionDef): LevelState {
     bestCombo: 0,
     xp: 0,
     lastXp: 0,
+    lastHintCost: 0,
     records: [],
     lastResult: undefined,
     hearts: level.boss ? BOSS_HEARTS : undefined,
@@ -96,6 +99,14 @@ export function levelReducer(state: LevelState, action: LevelAction): LevelState
         hintsUsed: state.hintsShown - state.hintsFromTokens,
         combo: state.combo,
       })
+      // What the same answer would have earned without paid hints, so the
+      // feedback can show exactly what the hints cost.
+      const withoutHints = scoreAnswer({
+        difficulty: question.difficulty,
+        correct: result.correct,
+        hintsUsed: 0,
+        combo: state.combo,
+      }).xp
       const rating = ratingForAnswer(result.correct, state.hintsShown > 0)
 
       return {
@@ -104,6 +115,7 @@ export function levelReducer(state: LevelState, action: LevelAction): LevelState
         lastResult: result,
         xp: state.xp + xp,
         lastXp: xp,
+        lastHintCost: withoutHints - xp,
         combo,
         bestCombo: Math.max(state.bestCombo, combo),
         hearts: state.hearts !== undefined && !result.correct ? state.hearts - 1 : state.hearts,
