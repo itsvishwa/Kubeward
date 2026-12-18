@@ -12,11 +12,20 @@ interface FeedbackPanelProps {
   question: Question
   result: CheckResult
   xp: number
+  /** XP lost to hints on this answer; shown next to the XP earned. */
+  hintCost: number
   isLast: boolean
   onContinue: () => void
 }
 
-export function FeedbackPanel({ question, result, xp, isLast, onContinue }: FeedbackPanelProps) {
+export function FeedbackPanel({
+  question,
+  result,
+  xp,
+  hintCost,
+  isLast,
+  onContinue,
+}: FeedbackPanelProps) {
   const correct = result.correct
 
   return (
@@ -39,9 +48,10 @@ export function FeedbackPanel({ question, result, xp, isLast, onContinue }: Feed
             initial={{ scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 300, damping: 15 }}
-            className="text-accent font-mono font-semibold"
+            className="flex items-baseline gap-2 font-mono"
           >
-            +{xp} XP
+            <span className="text-accent font-semibold">+{xp} XP</span>
+            {hintCost > 0 && <span className="text-warning text-sm">−{hintCost} XP for hints</span>}
           </motion.span>
         )}
       </div>

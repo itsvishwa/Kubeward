@@ -7,12 +7,14 @@
 A story-driven browser game for learning and self-testing the knowledge the
 Certified Kubernetes Administrator (CKA) exam expects you to know by heart.
 
+**[Play it now at kubeward.vercel.app](https://kubeward.vercel.app/)**
+
 [![CI](https://github.com/itsvishwa/Kubeward/actions/workflows/ci.yml/badge.svg)](https://github.com/itsvishwa/Kubeward/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-f5b83d.svg)](LICENSE)
 ![React 19](https://img.shields.io/badge/React-19-38d9f5.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-38d9f5.svg)
 
-![The Kubeward world map: five Sri Lankan regions on a night sea, joined by lamp-lit stepping stones](docs/images/map.webp)
+![The Kubeward world map: five Sri Lankan regions on a dark night sea, joined by lamp-lit stepping stones](docs/images/map.webp)
 
 </div>
 
@@ -44,10 +46,14 @@ free, you are ready for the final battle: the real exam.
   link to the official documentation.
 - **Three stages per region:** Scout, Raid and a timed **Boss battle** with
   three hearts. Score 70% to open the next stage.
+- **Five boss monsters**, from the etcd Leviathan to the CrashLoop Behemoth.
+  Each one waits in its region's briefing, shows only as a silhouette until
+  you reach it, turns to stone once beaten, and flinches beside its health bar
+  with every hit you land.
 - **One region at a time:** beating a region's boss opens the next one along
   the sea route, ending in Troubleshooting, which builds on everything else.
 
-![A mission briefing: the region's story, exam weight, mastery and its three stages](docs/images/briefing.webp)
+![A mission briefing: the region's story, its boss monster, exam weight, mastery and its three stages](docs/images/briefing.webp)
 
 ### Four question formats
 
@@ -63,6 +69,10 @@ free, you are ready for the final battle: the real exam.
 Every answer is checked by the game, never self-rated, so your mastery and
 exam readiness reflect what you can really recall.
 
+**Hints** are there when you're stuck (press `H`), but each one costs 25% of
+the question's XP and resets your combo. The feedback shows exactly what the
+hints cost. In a boss battle your first two hints are free.
+
 ### Learning that sticks
 
 - **Spaced repetition:** questions you miss come back just before you would
@@ -74,18 +84,27 @@ exam readiness reflect what you can really recall.
 ### Rewards
 
 - **Ranks** from Pod Cadet to Replica Ranger, Deploy Captain, Node Sentinel,
-  Control Marshal and Cluster Warden.
+  Control Marshal and Cluster Warden, each with its own painted shield.
 - **16 badges** for great moments, such as beating a boss without hints or
   keeping a daily streak.
 - Sound effects and optional ambient music, all generated in code.
+
+### Accounts and the leaderboard
+
+- **Play as a guest** with no sign-up: progress stays in your browser, and you
+  can export or import it from the Profile page.
+- **Or create an account** with a username and password to save your progress
+  to the cloud and pick it up in any browser. Signing in merges your guest
+  progress into the account, keeping the best of both.
+- **Leaderboard:** players ranked by XP, with each one's rank shield.
+- Passwords are hashed with scrypt and never stored or logged. Sessions use a
+  random token in an HttpOnly cookie, and the database keeps only its hash.
 
 ### Built for focus
 
 - Made for laptops and desktops (1024px and wider), playable entirely by
   keyboard, and checked for accessibility (WCAG AA contrast and an automated
   audit of every screen).
-- No account and no server: progress stays in your browser. Export or import
-  it from the Profile page.
 
 ## Getting started
 
@@ -99,6 +118,11 @@ npm run dev
 ```
 
 Then open the address Vite prints (by default http://localhost:5173).
+
+The game runs without any setup as a guest. To try accounts and the
+leaderboard locally, copy `.env.example` to `.env.local` (which git ignores)
+and fill in `MONGODB_URI` with a MongoDB connection string. The dev server
+serves the account API itself, so no separate backend is needed.
 
 ## Scripts
 
@@ -125,9 +149,10 @@ Then open the address Vite prints (by default http://localhost:5173).
 | Build    | Vite                                                           |
 | Styling  | Tailwind CSS v4, with design tokens in `src/styles/index.css`  |
 | State    | Zustand, with progress behind a swappable `ProgressRepository` |
+| Backend  | Vercel Functions (`api/`) and MongoDB Atlas, for accounts      |
 | Testing  | Vitest, plus palette checks for contrast and colour blindness  |
 | Quality  | ESLint, Prettier, GitHub Actions CI                            |
-| Hosting  | Vercel (static build)                                          |
+| Hosting  | Vercel                                                         |
 
 ## Project structure
 
@@ -136,7 +161,8 @@ src/
 ├─ app/        routes and the app shell (top bar, page transitions)
 ├─ features/   one folder per screen: map, level (runner, HUD, results),
 │              questions (one view per format), practice (and review),
-│              stats, profile, welcome guide, nova (the guide character)
+│              stats, account (sign-in and leaderboard), profile, welcome
+│              guide, nova (the guide character)
 ├─ engine/     pure game logic: command checker, grading, scoring, spaced
 │              repetition, mastery, ranks, badges, streaks
 ├─ content/    regions, the question schema and validator, and the question
@@ -144,8 +170,13 @@ src/
 ├─ store/      Zustand stores: settings, and progress
 ├─ lib/        small helpers: generated audio, shuffling, a pausable timer
 ├─ ui/         shared components and icons
-├─ assets/     artwork: islands, map, badges, Nova
+├─ assets/     artwork: islands, map, plaques, boss monsters, badges, rank
+│              shields, Nova
 └─ styles/     Tailwind entry and theme tokens
+api/           Vercel Functions: sign-up, sign-in, sign-out, cloud save,
+               leaderboard
+server/        the account API's handlers, password and session code, and
+               the MongoDB store
 scripts/       content validator, command tester, link checker, asset tests
 docs/          design spec, story guide, requirements
 ```
@@ -167,13 +198,19 @@ All player-facing text follows the story and word list in
 
 ## Deployment
 
-The game is a static site and is set up for Vercel:
+The game is set up for Vercel: a static site plus a few serverless functions
+for accounts.
 
 1. In Vercel, choose **Add New → Project** and import this repository.
 2. Keep the detected settings (framework Vite, build command
-   `npm run build`, output `dist`). `vercel.json` already sends every route to
+   `npm run build`, output `dist`). `vercel.json` already sends every page to
    `index.html` and caches the hashed files in `/assets` for a long time.
-3. Deploy. Every push to `main` then goes to production, and other branches
+3. For accounts and the leaderboard, add `MONGODB_URI` under
+   **Settings → Environment Variables**, and in MongoDB Atlas allow
+   connections from anywhere (`0.0.0.0/0`), since Vercel has no fixed
+   addresses. Redeploy after adding it. Without it, the game still works for
+   guests.
+4. Deploy. Every push to `main` then goes to production, and other branches
    get preview URLs.
 
 ## Documentation

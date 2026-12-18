@@ -191,6 +191,7 @@ export function SessionRunner({ session, onRetry, exitTo, exitLabel }: SessionRu
               question={question}
               result={state.lastResult}
               xp={state.lastXp}
+              hintCost={state.lastHintCost}
               isLast={isLast || state.hearts === 0}
               onContinue={() => dispatch({ type: 'next' })}
             />
